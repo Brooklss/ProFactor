@@ -1,0 +1,170 @@
+// Settings: profile, goal & program, targets, preferences, account, data.
+import { S, setSingle, getAuth, exportJSON, replaceAll, merge, resetAll, list, add, sync, syncStatus } from '../store.js';
+import { A, sheet, sheetHead, toast, icon, seg, confirmBox, promptBox } from '../ui.js';
+import { esc, num, r0, r1, today, kgTo, toKg, wUnit, fmtHeight, cmTo, toCm, mlTo, toMl, waterUnit, DOW_LONG, DOW, ago } from '../util.js';
+import { ACTIVITY, DIETS, PROTEIN_LEVELS, recommendTargets, targetsOn, currentWeight, ageOf, buildCheckin, tdeeOn } from '../calc.js';
+import { authHTML, signOut } from './friends.js';
+import { openImport } from './import.js';
+
+export function openSettings() {
+  sheet(sh => {
+    const p = S().profile || {}, plan = S().plan || {}, set = S().settings;
+    const u = p.units || 'imperial';
+    const tg = targetsOn(today());
+    const a = getAuth();
+    const row = (ic, label, val, fn) => `<button class="row-btn" data-a="${A(fn)}">${icon(ic, 18)}<span class="grow">${label}</span><span class="muted small">${val}</span>${icon('chevR', 16)}</button>`;
+    return `${sheetHead('Settings', sh)}<div class="pad">
+      <div class="section-label">Plan</div>
+      ${row('target', 'Goal', plan.goal === 'maintain' ? 'Maintain' : `${plan.goal === 'lose' ? 'Lose' : 'Gain'} ${plan.ratePct}%/wk`, () => openGoal(sh))}
+      ${row('book', 'Program', plan.program === 'manual' ? 'Manual' : 'Coached', () => openProgramSettings(sh))}
+      ${row('chart', 'Diet & protein', `${DIETS[plan.diet]?.label || 'Balanced'} · ${PROTEIN_LEVELS[plan.protein]?.label || 'Moderate'}`, () => openProgramSettings(sh))}
+      ${row('clock', 'Calorie shifting', plan.shift?.days?.length ? `+${plan.shift.kcal} on ${plan.shift.days.map(d => DOW[d]).join(', ')}` : 'Off', () => openShift(sh))}
+      <div class="muted small pad-y">Today's targets: <b>${num(tg.cal)} kcal</b> · ${tg.p}P / ${tg.c}C / ${tg.f}F</div>
+
+      <div class="section-label">Profile</div>
+      ${row('users', 'Name', esc(p.name || '–'), async () => { const v = await promptBox('Your name', { value: p.name || '' }); if (v != null) { setSingle('profile', { ...S().profile, name: v.trim() }); sh.update(); } })}
+      ${row('info', 'Sex · Age', `${p.sex === 'female' ? 'Female' : 'Male'} · ${ageOf(p)}`, () => openBody(sh))}
+      ${row('ruler', 'Height', fmtHeight(p.heightCm, u), () => openBody(sh))}
+      ${row('walk', 'Activity level', ACTIVITY[p.activity]?.label || '–', () => openBody(sh))}
+
+      <div class="section-label">Preferences</div>
+      <div class="row-btn">${icon('scale', 18)}<span class="grow">Units</span>${seg([{ v: 'imperial', label: 'lb / in' }, { v: 'metric', label: 'kg / cm' }], u, v => { setSingle('profile', { ...S().profile, units: v }); sh.update(); }, 'mini')}</div>
+      <div class="row-btn">${icon('moon', 18)}<span class="grow">Theme</span>${seg([{ v: 'dark', label: 'Dark' }, { v: 'light', label: 'Light' }, { v: 'auto', label: 'Auto' }], set.theme, v => { setSingle('settings', { ...S().settings, theme: v }); sh.update(); }, 'mini')}</div>
+      ${row('drop', 'Water goal', `${num(mlTo(set.waterGoalMl, u))} ${waterUnit(u)}`, async () => { const v = await promptBox(`Daily water goal (${waterUnit(u)})`, { type: 'number', value: r0(mlTo(set.waterGoalMl, u)) }); if (v) { setSingle('settings', { ...S().settings, waterGoalMl: toMl(Number(v), u) }); sh.update(); } })}
+      ${row('walk', 'Step goal', num(set.stepGoal), async () => { const v = await promptBox('Daily step goal', { type: 'number', value: set.stepGoal }); if (v) { setSingle('settings', { ...S().settings, stepGoal: Number(v) }); sh.update(); } })}
+      ${row('book', 'Meal names', (S().meals?.list || []).join(', '), () => openMeals(sh))}
+      <div class="row-btn">${icon('heart', 18)}<span class="grow">Workout beeps</span><input type="checkbox" class="toggle" ${set.sounds ? 'checked' : ''} data-ch="${A(el => setSingle('settings', { ...S().settings, sounds: el.checked }))}"></div>
+      <div class="row-btn">${icon('chat', 18)}<span class="grow">Voice coaching</span><input type="checkbox" class="toggle" ${set.voice ? 'checked' : ''} data-ch="${A(el => setSingle('settings', { ...S().settings, voice: el.checked }))}"></div>
+
+      <div class="section-label">Account & sync</div>
+      ${a ? `<div class="row-btn">${icon('users', 18)}<span class="grow">@${esc(a.user.username)}</span><span class="muted small">${syncStatus.at ? 'synced ' + ago(syncStatus.at) : ''}</span></div>
+        ${row('sync', 'Sync now', syncStatus.state === 'error' ? esc(syncStatus.error || 'error') : '', async () => { await sync(); toast(syncStatus.state === 'ok' ? 'Synced' : syncStatus.state === 'offline' ? 'You’re offline. It will sync when you reconnect.' : 'Sync failed: ' + syncStatus.error); sh.update(); })}
+        ${row('x', 'Sign out', '', () => signOut().then(() => sh.update()))}` : `<div class="mt">${authHTML()}</div>`}
+
+      <div class="section-label">Data</div>
+      ${row('copy', 'Export backup (JSON)', '', exportBackup)}
+      ${row('chart', 'Export diary (CSV)', '', exportCSV)}
+      <button class="row-btn" data-a="${A(() => openImport())}">${icon('upload', 18)}<span class="grow">Import CSV (Hevy, Strong, MyFitnessPal…)</span>${icon('chevR', 16)}</button>
+      <label class="row-btn">${icon('sync', 18)}<span class="grow">Import backup</span>${icon('chevR', 16)}<input type="file" accept="application/json,.json" hidden data-ch="${A(el => importBackup(el.files[0]))}"></label>
+      ${row('info', 'Add to iPhone home screen', '', openInstallHelp)}
+      <button class="row-btn danger-text" data-a="${A(async () => { if (await confirmBox('Erase ALL data on this device? Synced data stays on the server.', { ok: 'Erase', danger: true })) { resetAll(); location.reload(); } })}">${icon('trash', 18)}<span class="grow">Erase data on this device</span></button>
+      <p class="muted tiny center mt">ProFactor · personal nutrition & fitness coach</p>
+    </div>`;
+  }, { full: true });
+}
+
+function openGoal(parent) {
+  const p = S().profile, plan = { ...S().plan };
+  const u = p.units || 'imperial';
+  const st = { goal: plan.goal, rate: plan.ratePct ?? 0.5, target: plan.targetWeightKg ? r1(kgTo(plan.targetWeightKg, u)) : '' };
+  sheet(sh => {
+    const kg = currentWeight() || p.weightKg;
+    const perWk = st.rate / 100 * kg;
+    return `${sheetHead('Goal', sh)}<div class="pad">
+      ${seg([{ v: 'lose', label: 'Lose' }, { v: 'maintain', label: 'Maintain' }, { v: 'gain', label: 'Gain' }], st.goal, v => { st.goal = v; st.rate = v === 'gain' ? 0.25 : v === 'lose' ? 0.5 : 0; sh.update(); })}
+      ${st.goal !== 'maintain' ? `<label class="field"><span>Target weight (${wUnit(u)})</span><input class="input" type="number" inputmode="decimal" value="${esc(st.target)}" data-in="${A(el => { st.target = el.value; })}"></label>
+      <label class="field"><span>Rate: ${num(st.rate, 2)}% of body weight / week ≈ ${num(kgTo(perWk, u), 2)} ${wUnit(u)}/wk</span>
+        <input type="range" min="${st.goal === 'gain' ? 0.1 : 0.2}" max="${st.goal === 'gain' ? 0.75 : 1.25}" step="0.05" value="${st.rate}" data-ch="${A(el => { st.rate = Number(el.value); sh.update(); })}"></label>
+      <p class="muted small">${rateAdvice(st.goal, st.rate)}</p>` : '<p class="muted">Your targets will match your expenditure to keep your weight stable.</p>'}
+      <button class="btn block mt" data-a="${A(() => {
+        const np = { ...S().plan, goal: st.goal, ratePct: st.goal === 'maintain' ? 0 : st.rate, targetWeightKg: st.target ? toKg(Number(st.target), u) : null };
+        setSingle('plan', np); add('checkins', buildCheckin()); toast('Goal updated · new targets set'); sh.close(); parent.update();
+      })}">Save goal</button></div>`;
+  });
+}
+export function rateAdvice(goal, rate) {
+  if (goal === 'lose') return rate <= 0.4 ? 'Gentle: easiest to sustain, best muscle retention.' : rate <= 0.75 ? 'Moderate: a solid balance of speed and comfort.' : 'Aggressive: faster, but expect more hunger. Keep protein high and lift weights.';
+  if (goal === 'gain') return rate <= 0.25 ? 'Lean gain: minimizes fat gain. Ideal for experienced lifters.' : 'Faster gain: good for beginners or those who struggle to eat enough.';
+  return '';
+}
+
+function openProgramSettings(parent) {
+  const plan = { ...S().plan };
+  const st = { program: plan.program || 'coached', diet: plan.diet || 'balanced', protein: plan.protein || 'moderate', checkinDay: plan.checkinDay ?? 1, manual: JSON.parse(JSON.stringify(plan.manual || { all: targetsOn(today()), perDay: false, days: {} })) };
+  sheet(sh => {
+    const m = st.manual;
+    const macroIn = (obj, k, l) => `<label class="field"><span>${l}</span><input class="input" type="number" inputmode="numeric" value="${esc(obj?.[k] ?? '')}" data-in="${A(el => { obj[k] = Number(el.value); if (k !== 'cal') { obj.cal = r0((obj.p || 0) * 4 + (obj.c || 0) * 4 + (obj.f || 0) * 9); const c = el.closest('.macro-in')?.querySelector('.calc-cal'); if (c) c.textContent = `${obj.cal} kcal from macros`; } })}"></label>`;
+    const macroBox = (obj, label) => `<div class="macro-in card pad"><b>${label}</b><div class="grid3">${macroIn(obj, 'p', 'Protein')}${macroIn(obj, 'c', 'Carbs')}${macroIn(obj, 'f', 'Fat')}</div><div class="muted small calc-cal">${obj.cal || 0} kcal from macros</div></div>`;
+    return `${sheetHead('Program', sh)}<div class="pad">
+      ${seg([{ v: 'coached', label: 'Coached' }, { v: 'manual', label: 'Manual' }], st.program, v => { st.program = v; sh.update(); })}
+      <p class="muted small">${st.program === 'coached' ? 'Targets update every week based on your real expenditure and goal.' : 'You set the macros. The coach still estimates expenditure so you can compare.'}</p>
+      ${st.program === 'coached' ? `
+        <label class="field"><span>Diet style</span><select class="select" data-ch="${A(el => { st.diet = el.value; sh.update(); })}">${Object.entries(DIETS).map(([k, d]) => `<option value="${k}" ${k === st.diet ? 'selected' : ''}>${d.label} · ${d.desc}</option>`).join('')}</select></label>
+        <label class="field"><span>Protein</span>${seg(Object.entries(PROTEIN_LEVELS).map(([k, l]) => ({ v: k, label: l.label })), st.protein, v => { st.protein = v; sh.update(); })}</label>
+        <label class="field"><span>Check-in day</span><select class="select" data-ch="${A(el => { st.checkinDay = Number(el.value); })}">${DOW_LONG.map((d, i) => `<option value="${i}" ${i === st.checkinDay ? 'selected' : ''}>${d}</option>`).join('')}</select></label>`
+      : `<label class="row-btn"><span class="grow">Different macros per weekday</span><input type="checkbox" class="toggle" ${m.perDay ? 'checked' : ''} data-ch="${A(el => { m.perDay = el.checked; sh.update(); })}"></label>
+        ${m.perDay ? DOW_LONG.map((d, i) => { m.days[i] ||= { ...m.all }; return macroBox(m.days[i], d); }).join('') : macroBox(m.all, 'Every day')}`}
+      <button class="btn block mt" data-a="${A(() => {
+        const np = { ...S().plan, program: st.program, diet: st.diet, protein: st.protein, checkinDay: st.checkinDay, manual: st.manual };
+        setSingle('plan', np);
+        if (st.program === 'coached') add('checkins', buildCheckin());
+        toast('Program saved'); sh.close(); parent.update();
+      })}">Save</button></div>`;
+  }, { full: true });
+}
+
+function openShift(parent) {
+  const sh0 = S().plan.shift || { days: [], kcal: 300 };
+  const st = { days: [...(sh0.days || [])], kcal: sh0.kcal || 300 };
+  sheet(sh => `${sheetHead('Calorie shifting', sh)}<div class="pad">
+    <p class="muted small">Eat more on some days (weekends, long training days) and a bit less on the others. Your weekly total stays the same.</p>
+    <div class="chip-row">${DOW.map((d, i) => `<button class="chip ${st.days.includes(i) ? 'on' : ''}" data-a="${A(() => { st.days = st.days.includes(i) ? st.days.filter(x => x !== i) : [...st.days, i]; sh.update(); })}">${d}</button>`).join('')}</div>
+    <label class="field"><span>Extra on high days: ${st.kcal} kcal</span><input type="range" min="100" max="800" step="50" value="${st.kcal}" data-ch="${A(el => { st.kcal = Number(el.value); sh.update(); })}"></label>
+    ${st.days.length && st.days.length < 7 ? `<p class="small">Other days: −${r0(st.kcal * st.days.length / (7 - st.days.length))} kcal</p>` : ''}
+    <button class="btn block mt" data-a="${A(() => { setSingle('plan', { ...S().plan, shift: st.days.length ? st : null }); sh.close(); parent.update(); })}">Save</button>
+    <button class="btn ghost block mt" data-a="${A(() => { setSingle('plan', { ...S().plan, shift: null }); sh.close(); parent.update(); })}">Turn off</button></div>`);
+}
+
+function openBody(parent) {
+  const p = { ...S().profile };
+  const u = p.units || 'imperial';
+  const st = { sex: p.sex, birthDate: p.birthDate, heightCm: p.heightCm, activity: p.activity, ft: Math.floor(p.heightCm / 2.54 / 12), inch: r0(p.heightCm / 2.54 % 12) };
+  sheet(sh => `${sheetHead('Body & activity', sh)}<div class="pad">
+    <label class="field"><span>Sex (for metabolism estimates)</span>${seg([{ v: 'male', label: 'Male' }, { v: 'female', label: 'Female' }], st.sex, v => { st.sex = v; sh.update(); })}</label>
+    <label class="field"><span>Birth date</span><input class="input" type="date" value="${st.birthDate || ''}" data-ch="${A(el => { st.birthDate = el.value; })}"></label>
+    ${u === 'metric' ? `<label class="field"><span>Height (cm)</span><input class="input" type="number" inputmode="decimal" value="${r0(st.heightCm)}" data-in="${A(el => { st.heightCm = Number(el.value); })}"></label>`
+      : `<div class="grid2"><label class="field"><span>Height (ft)</span><input class="input" type="number" inputmode="numeric" value="${st.ft}" data-in="${A(el => { st.ft = Number(el.value); })}"></label><label class="field"><span>(in)</span><input class="input" type="number" inputmode="numeric" value="${st.inch}" data-in="${A(el => { st.inch = Number(el.value); })}"></label></div>`}
+    <label class="field"><span>Activity (only used for your starting estimate)</span><select class="select" data-ch="${A(el => { st.activity = el.value; })}">${Object.entries(ACTIVITY).map(([k, a]) => `<option value="${k}" ${k === st.activity ? 'selected' : ''}>${a.label}: ${a.desc}</option>`).join('')}</select></label>
+    <button class="btn block mt" data-a="${A(() => {
+      const heightCm = u === 'metric' ? st.heightCm : (st.ft * 12 + st.inch) * 2.54;
+      setSingle('profile', { ...S().profile, sex: st.sex, birthDate: st.birthDate, heightCm, activity: st.activity }); sh.close(); parent.update();
+    })}">Save</button></div>`);
+}
+
+function openMeals(parent) {
+  const st = { list: [...(S().meals?.list || [])] };
+  sheet(sh => `${sheetHead('Meals', sh)}<div class="pad">
+    ${st.list.map((m, i) => `<div class="row gap mb"><input class="input grow" value="${esc(m)}" data-in="${A(el => { st.list[i] = el.value; })}"><button class="icon-btn" data-a="${A(() => { st.list.splice(i, 1); sh.update(); })}">${icon('trash', 18)}</button></div>`).join('')}
+    <button class="btn ghost block" data-a="${A(() => { st.list.push(`Meal ${st.list.length + 1}`); sh.update(); })}">${icon('plus', 16)} Add meal</button>
+    <button class="btn block mt" data-a="${A(() => { const l = st.list.map(x => x.trim()).filter(Boolean); if (!l.length) return toast('Keep at least one meal'); setSingle('meals', { list: l }); sh.close(); parent.update(); })}">Save</button></div>`);
+}
+
+function download(name, text, type) {
+  const blob = new Blob([text], { type });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function exportBackup() { download(`profactor-backup-${today()}.json`, exportJSON(), 'application/json'); }
+function exportCSV() {
+  const rows = [['date', 'meal', 'food', 'brand', 'amount', 'unit', 'grams', 'calories', 'protein_g', 'carbs_g', 'fat_g', 'fiber_g', 'sodium_mg']];
+  for (const e of list('entries').sort((a, b) => (a.date < b.date ? -1 : 1))) rows.push([e.date, e.meal, e.name, e.food?.brand || '', e.qty, e.unit, r0(e.grams), r0(e.n?.cal), r1(e.n?.p), r1(e.n?.c), r1(e.n?.f), r1(e.n?.fiber), r0(e.n?.sodium)]);
+  download(`profactor-diary-${today()}.csv`, rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n'), 'text/csv');
+}
+async function importBackup(file) {
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    const st = data.state || data;
+    if (!st.entries && !st.profile) throw new Error('Not a ProFactor backup');
+    const mode = await confirmBox('Merge this backup with your current data? (Newer records win.)', { ok: 'Merge' });
+    if (!mode) return;
+    replaceAll(merge(S(), st));
+    toast('Backup imported');
+  } catch (e) { toast('Import failed: ' + e.message); }
+}
+export function openInstallHelp() {
+  sheet(sh => `${sheetHead('Install on iPhone', sh)}<div class="pad">
+    <ol class="steps"><li>Open this site in <b>Safari</b>.</li><li>Tap the <b>Share</b> button (square with arrow).</li><li>Scroll and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. ProFactor now opens full-screen like an app.</li></ol>
+    <p class="muted small">Tip: create an account so your data is backed up and syncs between your phone and other devices. Data saved in the home-screen app is separate from Safari's, so sign in there too.</p></div>`);
+}

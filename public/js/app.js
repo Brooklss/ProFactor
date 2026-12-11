@@ -1,0 +1,129 @@
+// App shell: routing, tab bar, render loop, startup.
+import { S, subscribe, isOnboarded, getAuth, sync, setSummariesProvider, apiFetch, hasUnsynced, syncStatus } from './store.js';
+import { A, mount, icon, topSheet, toast } from './ui.js';
+import { $ } from './util.js';
+import { dailySummaries } from './calc.js';
+import { renderToday } from './views/today.js';
+import { renderDiary } from './views/diary.js';
+import { renderTrain } from './views/train.js';
+import { renderProgress, progUI } from './views/progress.js';
+import { renderFriends, setFriendsConfig, loadChallenges } from './views/friends.js';
+import { renderOnboarding } from './views/onboarding.js';
+import { openAdd, setConfig } from './views/add.js';
+import { diaryUI } from './views/diary.js';
+import { liveBarHTML } from './views/lift.js';
+
+const TABS = [
+  { id: 'today', label: 'Today', icon: 'home', render: renderToday },
+  { id: 'diary', label: 'Diary', icon: 'book', render: renderDiary },
+  { id: 'train', label: 'Train', icon: 'dumbbell', render: renderTrain },
+  { id: 'progress', label: 'Progress', icon: 'chart', render: renderProgress },
+  { id: 'friends', label: 'Friends', icon: 'users', render: renderFriends },
+];
+let tab = (location.hash.slice(1) || 'today');
+if (!TABS.find(t => t.id === tab)) tab = 'today';
+
+export function go(id, sub) {
+  tab = id;
+  if (id === 'progress' && sub) progUI.sec = sub;
+  history.replaceState(null, '', '#' + id);
+  render();
+  window.scrollTo(0, 0);
+  if (id === 'friends' && getAuth()) loadChallenges();
+}
+
+const view = $('#view');
+const nav = $('#tabbar');
+let lastScrollKey = '';
+function render() {
+  applyTheme();
+  if (!isOnboarded()) {
+    nav.hidden = true; $('#fab').hidden = true; $('#livebar').innerHTML = '';
+    mount(view, renderOnboarding);
+    return;
+  }
+  nav.hidden = false; $('#fab').hidden = tab === 'friends' || tab === 'train';
+  const t = TABS.find(x => x.id === tab);
+  const y = window.scrollY;
+  mount(view, t.render);
+  if (lastScrollKey === tab) window.scrollTo(0, y);
+  lastScrollKey = tab;
+  mount(nav, () => TABS.map(x => `<button class="${x.id === tab ? 'on' : ''}" data-a="${A(() => go(x.id))}">${icon(x.icon, 24)}<span>${x.label}</span></button>`).join(''));
+  mount($('#livebar'), liveBarHTML);
+  netBar();
+  $('#fab').style.bottom = $('#livebar').innerHTML ? 'calc(136px + var(--safe-b))' : '';
+}
+// Re-render on state changes, but not while the user is typing in the main view.
+let pending = false;
+function scheduleRender() {
+  if (pending) return;
+  pending = true;
+  requestAnimationFrame(() => {
+    pending = false;
+    const ae = document.activeElement;
+    if (ae && view.contains(ae) && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA') && ae.type !== 'checkbox' && ae.type !== 'range') {
+      ae.addEventListener('blur', () => scheduleRender(), { once: true });
+      return;
+    }
+    render();
+  });
+}
+subscribe(scheduleRender);
+window.addEventListener('pf:render', scheduleRender);
+
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h !== tab && TABS.find(t => t.id === h)) go(h); });
+$('#fab').addEventListener('click', () => openAdd({ date: tab === 'diary' ? diaryUI.date : undefined }));
+
+function applyTheme() {
+  const th = S().settings?.theme || 'dark';
+  const dark = th === 'dark' || (th === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#000000' : '#ffffff');
+}
+
+// live ticking for fasting timer on Today
+setInterval(() => {
+  const el = document.getElementById('fast-tick');
+  const f = S().fastActive;
+  if (el && f) { const s = Math.floor((Date.now() - f.start) / 1000); el.textContent = `${Math.floor(s / 3600)}:${String(Math.floor(s % 3600 / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }
+}, 1000);
+
+// day rollover + periodic sync
+let lastDay = new Date().toDateString();
+setInterval(() => { if (new Date().toDateString() !== lastDay) { lastDay = new Date().toDateString(); render(); } }, 60000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { sync(); render(); } });
+setInterval(() => { if (document.visibilityState === 'visible') sync(); }, 5 * 60000);
+
+setSummariesProvider(() => dailySummaries(120));
+
+// ---- offline mode: everything is saved on the phone; sync catches up when the connection returns ----
+function netBar() {
+  const el = $('#netbar'); if (!el) return;
+  const off = !navigator.onLine;
+  el.hidden = !off;
+  if (off) el.innerHTML = `${icon('sync', 14)}<span><b>Offline</b> · everything still works and is saved on this phone${getAuth() ? '. It will sync when you’re back online.' : '.'}</span>`;
+}
+window.addEventListener('offline', () => { netBar(); render(); });
+window.addEventListener('online', async () => {
+  netBar();
+  const pending = hasUnsynced();
+  if (getAuth()) await sync();
+  try { const cfg = await apiFetch('/api/config'); localStorage.setItem('pf:cfg', JSON.stringify(cfg)); setConfig(cfg); setFriendsConfig(cfg); } catch { }
+  if (pending && syncStatus.state === 'ok') toast('Back online · your changes are synced');
+  render();
+});
+
+async function start() {
+  try { const c = JSON.parse(localStorage.getItem('pf:cfg') || 'null'); if (c) { setConfig(c); setFriendsConfig(c); } } catch { }
+  render();
+  try {
+    const cfg = await apiFetch('/api/config');
+    localStorage.setItem('pf:cfg', JSON.stringify(cfg));
+    setConfig(cfg); setFriendsConfig(cfg);
+  } catch { /* offline: use the saved config */ }
+  if (getAuth()) sync();
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    navigator.serviceWorker?.register('/sw.js').catch(() => { });
+  }
+}
+start();

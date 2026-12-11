@@ -1,0 +1,28 @@
+// Offline support. Every app file is cached; when online we fetch fresh copies (and update the cache),
+// but if the network is missing or slow (>2.5s) the cached copy is served so the app always opens.
+const CACHE = 'profactor-v7';
+const SHELL = ['/', '/index.html', '/css/app.css', '/manifest.webmanifest',
+  '/js/app.js', '/js/util.js', '/js/store.js', '/js/calc.js', '/js/foods.js', '/js/charts.js', '/js/ui.js', '/js/vo2.js', '/js/lift.js',
+  '/js/views/today.js', '/js/views/diary.js', '/js/views/add.js', '/js/views/logs.js', '/js/views/train.js', '/js/views/lift.js', '/js/views/progress.js',
+  '/js/views/period.js', '/js/views/import.js', '/js/views/friends.js', '/js/views/settings.js', '/js/views/onboarding.js', '/js/views/achievements.js',
+  '/icons/icon.svg', '/icons/apple-touch-icon.png', '/icons/icon-192.png', '/icons/icon-512.png'];
+self.addEventListener('install', e => {
+  // cache each file on its own so one missing file can't break the install
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => { })))).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', e => {
+  const req = e.request, url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
+  const key = req.mode === 'navigate' ? '/index.html' : req;
+  const net = fetch(req).then(res => {
+    if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(key, copy)); }
+    return res;
+  });
+  e.waitUntil(net.then(() => { }, () => { }));
+  const cached = () => caches.match(key, { ignoreSearch: true });
+  const slow = new Promise(r => setTimeout(r, 2500)).then(cached);
+  e.respondWith(Promise.race([net, slow]).then(r => r || net).catch(() => cached().then(r => r || caches.match('/index.html'))));
+});

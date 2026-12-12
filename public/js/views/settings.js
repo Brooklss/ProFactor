@@ -33,7 +33,8 @@ export function openSettings() {
       ${row('drop', 'Water goal', `${num(mlTo(set.waterGoalMl, u))} ${waterUnit(u)}`, async () => { const v = await promptBox(`Daily water goal (${waterUnit(u)})`, { type: 'number', value: r0(mlTo(set.waterGoalMl, u)) }); if (v) { setSingle('settings', { ...S().settings, waterGoalMl: toMl(Number(v), u) }); sh.update(); } })}
       ${row('walk', 'Step goal', num(set.stepGoal), async () => { const v = await promptBox('Daily step goal', { type: 'number', value: set.stepGoal }); if (v) { setSingle('settings', { ...S().settings, stepGoal: Number(v) }); sh.update(); } })}
       ${row('book', 'Meal names', (S().meals?.list || []).join(', '), () => openMeals(sh))}
-      <div class="row-btn">${icon('heart', 18)}<span class="grow">Workout beeps</span><input type="checkbox" class="toggle" ${set.sounds ? 'checked' : ''} data-ch="${A(el => setSingle('settings', { ...S().settings, sounds: el.checked }))}"></div>
+      <div class="row-btn">${icon('heart', 18)}<span class="grow">Workout sounds</span><input type="checkbox" class="toggle" ${set.sounds ? 'checked' : ''} data-ch="${A(el => setSingle('settings', { ...S().settings, sounds: el.checked }))}"></div>
+      <div class="row-btn">${icon('spark', 18)}<span class="grow">Workout haptics</span><input type="checkbox" class="toggle" ${set.haptics !== false ? 'checked' : ''} data-ch="${A(el => setSingle('settings', { ...S().settings, haptics: el.checked }))}"></div>
       <div class="row-btn">${icon('chat', 18)}<span class="grow">Voice coaching</span><input type="checkbox" class="toggle" ${set.voice ? 'checked' : ''} data-ch="${A(el => setSingle('settings', { ...S().settings, voice: el.checked }))}"></div>
 
       <div class="section-label">Account & sync</div>
@@ -42,6 +43,8 @@ export function openSettings() {
         ${row('x', 'Sign out', '', () => signOut().then(() => sh.update()))}` : `<div class="mt">${authHTML()}</div>`}
 
       <div class="section-label">Data</div>
+      ${a ? `<div class="row-btn">${icon('users', 18)}<span class="grow">Share workouts &amp; routines with followers</span><input type="checkbox" class="toggle" ${set.shareWorkouts !== false ? 'checked' : ''} data-ch="${A(el => setSingle('settings', { ...S().settings, shareWorkouts: el.checked }))}"></div>` : ''}
+      ${row('chart', 'Export everything (Excel, all sheets)', '', exportExcel)}
       ${row('copy', 'Export backup (JSON)', '', exportBackup)}
       ${row('chart', 'Export diary (CSV)', '', exportCSV)}
       <button class="row-btn" data-a="${A(() => openImport())}">${icon('upload', 18)}<span class="grow">Import CSV (Hevy, Strong, MyFitnessPal…)</span>${icon('chevR', 16)}</button>
@@ -139,8 +142,16 @@ function openMeals(parent) {
     <button class="btn block mt" data-a="${A(() => { const l = st.list.map(x => x.trim()).filter(Boolean); if (!l.length) return toast('Keep at least one meal'); setSingle('meals', { list: l }); sh.close(); parent.update(); })}">Save</button></div>`);
 }
 
+async function exportExcel() {
+  try {
+    const { buildWorkbook } = await import('../export.js');
+    const { blob, sheets } = buildWorkbook();
+    download(`profactor-export-${today()}.xlsx`, blob);
+    toast(`Exported ${sheets.length} sheets`);
+  } catch (e) { toast('Export failed: ' + e.message); }
+}
 function download(name, text, type) {
-  const blob = new Blob([text], { type });
+  const blob = text instanceof Blob ? text : new Blob([text], { type });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);

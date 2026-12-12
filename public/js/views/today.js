@@ -13,6 +13,7 @@ import { startTimer } from './train.js';
 import { go } from '../app.js';
 import { openSettings } from './settings.js';
 import { achievementsHTML } from './achievements.js';
+import { tipsHTML } from './tips.js';
 
 export function renderToday() {
   const st = S();
@@ -107,6 +108,7 @@ export function renderToday() {
   </div>
 
   ${avgCal ? `<p class="muted small" style="padding:0 4px">${insight(avgCal, tg, pHit, last7.length)}</p>` : ''}
+  ${tipsHTML()}
   ${achievementsHTML(true)}
   `;
 }

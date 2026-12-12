@@ -14,7 +14,7 @@ A personal nutrition coach + VO2 max trainer + friend challenges, built as an in
 **Food logging**
 - Search: 170+ built-in foods including 60+ Ethiopian/Eritrean dishes (injera, shiro, misir, doro wat, tibs, kitfo… searchable by Amharic/Tigrinya names), instant/offline, + USDA FoodData Central + Open Food Facts
 - Barcode scanning with the camera (needs HTTPS) or typed barcode
-- Quick add, AI meal estimate from a description or photo (optional, needs an Anthropic API key), favorites, recents
+- Quick add, AI meal estimate from a photo with optional notes (free with a Gemini key), or copy a prompt into any AI app and paste its JSON reply back, favorites, recents
 - Recipes (servings + cooked weight), custom foods, saved meals, copy meals/days, move meals, custom meal names
 - 30+ nutrients with daily/averaged nutrient report vs reference goals
 
@@ -59,7 +59,7 @@ The phone needs to reach the server over **HTTPS** (required for camera barcode 
 1. Push this folder to a GitHub repo.
 2. Create a service from the repo (it uses the `Dockerfile`).
 3. Attach a volume mounted at `/data` (your database lives there; without it data is lost on redeploy).
-4. Optional settings go in a `.env` file next to `server.js` (copy `.env.example`): `ANTHROPIC_API_KEY` (AI meal logging), `FDC_API_KEY` (free key from api.data.gov; the default demo key is rate-limited).
+4. Optional settings go in a `.env` file next to `server.js` (copy `.env.example`): `GEMINI_API_KEY` (free Photo AI meal logging; `ANTHROPIC_API_KEY` also works), `FDC_API_KEY` (free key from api.data.gov; the default demo key is rate-limited).
 5. Open the HTTPS URL in Safari → Share → **Add to Home Screen**.
 
 **B. Quick test from this PC**: run `npm start`, then `cloudflared tunnel --url http://localhost:3000` and open the printed https URL on your phone. The URL changes each time and the PC must stay on.

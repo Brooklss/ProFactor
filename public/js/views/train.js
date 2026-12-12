@@ -14,6 +14,7 @@ function cardioHeat(start, end) {
 }
 import { periodRange, prevRange, periodHeader, delta, compareNote, calendar, legendItem, monthRows, monthsIn, weekStartOf, weekRows, dayShort } from './period.js';
 import { renderLifting, startWorkout } from './lift.js';
+import { buzz } from '../fx.js';
 
 export function renderTrain() {
   const p = S().profile || {};
@@ -207,7 +208,7 @@ export function startTimer(id, opts = {}) {
     const p = phases[t.idx];
     const zr = zoneRange(p.zone);
     say(`${p.label.replace(/\d+\/\d+/, m => m.replace('/', ' of '))}. ${spokenDur(p.sec)}.${p.kind === 'work' ? ` Zone ${p.zone}.` : ''}`);
-    beep(p.kind === 'work' ? 1100 : 660, 0.35, 0.3);
+    beep(p.kind === 'work' ? 1100 : 660, 0.35, 0.3); buzz(p.kind === 'work' ? 'heavy' : 'success');
     try { navigator.vibrate?.([200, 80, 200]); } catch { }
   }
   function goto(i, { carry = 0, silent = false } = {}) {
@@ -232,7 +233,7 @@ export function startTimer(id, opts = {}) {
       }
       if (t.done) return;
       const left = Math.ceil(phases[t.idx].sec - e);
-      if (left <= 3 && left >= 1 && t.lastBeep !== left) { t.lastBeep = left; beep(880, 0.1); }
+      if (left <= 3 && left >= 1 && t.lastBeep !== left) { t.lastBeep = left; beep(880, 0.1); buzz('light'); }
       if (left === 10 && t.lastBeep !== 10 && phases[t.idx].sec >= 60) { t.lastBeep = 10; const nx = phases[t.idx + 1]; if (nx) say(`10 seconds. Next: ${nx.label.replace(/\d+\/\d+/, '')}`); }
     }
     updateLive();
@@ -302,7 +303,7 @@ export function startTimer(id, opts = {}) {
   }
   function finish() {
     if (t.done) return;
-    beep(1320, 0.5, 0.3); say('Workout complete. Great job!');
+    beep(1320, 0.5, 0.3); buzz('success'); say('Workout complete. Great job!');
     cleanup();
     openLogSession({ workoutId: id, minutes: Math.max(1, r0(sum(t.zoneSec) / 60)), zoneSec: t.zoneSec, programKey: opts.programKey });
   }

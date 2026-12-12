@@ -106,6 +106,93 @@ Rowing Machine|Cardio|Machine|car
 Stationary Bike|Cardio|Machine|car
 Stair Climber|Cardio|Machine|car
 Jump Rope|Cardio|Other|dur
+Pendulum Squat (Machine)|Quads|Machine|wr
+Belt Squat (Machine)|Quads|Machine|wr
+Safety Bar Squat|Quads|Barbell|wr
+Zercher Squat|Quads|Barbell|wr
+Pause Squat (Barbell)|Quads|Barbell|wr
+Box Squat (Barbell)|Quads|Barbell|wr
+Overhead Squat|Full body|Barbell|wr
+Sissy Squat|Quads|Bodyweight|bw
+Cossack Squat|Quads|Bodyweight|bw
+Pistol Squat|Quads|Bodyweight|bw
+Reverse Nordic|Quads|Bodyweight|bw
+Step Up (Dumbbell)|Quads|Dumbbell|wr
+Nordic Hamstring Curl|Hamstrings|Bodyweight|bw
+Glute Ham Raise|Hamstrings|Bodyweight|bw
+Single Leg RDL (Dumbbell)|Hamstrings|Dumbbell|wr
+Stiff Leg Deadlift (Barbell)|Hamstrings|Barbell|wr
+Deficit Deadlift|Back|Barbell|wr
+Rack Pull|Back|Barbell|wr
+Trap Bar Deadlift|Back|Barbell|wr
+Snatch Grip Deadlift|Back|Barbell|wr
+Jefferson Curl|Back|Barbell|wr
+Reverse Hyperextension|Glutes|Machine|wr
+Cable Pull Through|Glutes|Cable|wr
+Frog Pump|Glutes|Bodyweight|bw
+Seal Row|Back|Barbell|wr
+Meadows Row|Back|Barbell|wr
+Kroc Row|Back|Dumbbell|wr
+Inverted Row|Back|Bodyweight|bw
+Pullover (Dumbbell)|Back|Dumbbell|wr
+Pullover (Machine)|Back|Machine|wr
+Muscle Up|Back|Bodyweight|bw
+Weighted Pull Up|Back|Bodyweight|bw
+Rope Climb|Back|Other|bw
+Landmine Press|Shoulders|Barbell|wr
+Viking Press|Shoulders|Machine|wr
+Push Press|Shoulders|Barbell|wr
+Z Press|Shoulders|Barbell|wr
+Handstand Push Up|Shoulders|Bodyweight|bw
+Cuban Press|Shoulders|Dumbbell|wr
+Y Raise|Shoulders|Dumbbell|wr
+Lu Raise|Shoulders|Dumbbell|wr
+Band Pull Apart|Shoulders|Band|bw
+External Rotation (Cable)|Shoulders|Cable|wr
+Kelso Shrug|Traps|Barbell|wr
+Bayesian Curl (Cable)|Biceps|Cable|wr
+Spider Curl|Biceps|Dumbbell|wr
+Drag Curl|Biceps|Barbell|wr
+Zottman Curl|Biceps|Dumbbell|wr
+Waiter Curl|Biceps|Dumbbell|wr
+Reverse Curl (Barbell)|Forearms|Barbell|wr
+JM Press|Triceps|Barbell|wr
+Tate Press|Triceps|Dumbbell|wr
+Ring Dip|Triceps|Bodyweight|bw
+Diamond Push Up|Triceps|Bodyweight|bw
+Larsen Press|Chest|Barbell|wr
+Spoto Press|Chest|Barbell|wr
+Floor Press (Barbell)|Chest|Barbell|wr
+Svend Press|Chest|Other|wr
+Deficit Push Up|Chest|Bodyweight|bw
+Wrist Roller|Forearms|Other|wr
+Plate Pinch|Forearms|Other|dur
+Dead Hang|Forearms|Bodyweight|dur
+Tibialis Raise|Calves|Bodyweight|bw
+Donkey Calf Raise|Calves|Machine|wr
+Copenhagen Plank|Abs|Bodyweight|dur
+Dragon Flag|Abs|Bodyweight|bw
+L-Sit|Abs|Bodyweight|dur
+Hollow Body Hold|Abs|Bodyweight|dur
+Pallof Press|Abs|Cable|wr
+Dead Bug|Abs|Bodyweight|bw
+Cable Woodchop|Abs|Cable|wr
+Neck Curl (Plate)|Traps|Other|wr
+Turkish Get Up|Full body|Kettlebell|wr
+Snatch (Barbell)|Full body|Barbell|wr
+Clean and Jerk|Full body|Barbell|wr
+Hang Clean|Full body|Barbell|wr
+Box Jump|Full body|Bodyweight|bw
+Medicine Ball Slam|Full body|Other|wr
+Sled Push|Full body|Other|wr
+Yoke Walk|Full body|Other|wr
+Atlas Stone|Full body|Other|wr
+Tire Flip|Full body|Other|bw
+Sandbag Carry|Full body|Other|wr
+Battle Ropes|Cardio|Other|dur
+Assault Bike|Cardio|Machine|car
+Ski Erg|Cardio|Machine|car
+Elliptical|Cardio|Machine|car
 `;
 export const MUSCLES = ['Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Quads', 'Hamstrings', 'Glutes', 'Calves', 'Abs', 'Traps', 'Forearms', 'Full body', 'Cardio'];
 export const EQUIPMENT = ['Barbell', 'Dumbbell', 'Machine', 'Cable', 'Bodyweight', 'Kettlebell', 'Smith', 'Band', 'Other'];
@@ -121,11 +208,108 @@ const KEYWORDS = [
 ];
 const norm = s => String(s || '').trim().toLowerCase();
 
+// Photos come from the public-domain Free Exercise DB (github.com/yuhonas/free-exercise-db), loaded on demand.
+const IMG = {
+  'Bench Press (Barbell)': 'Barbell_Bench_Press_-_Medium_Grip', 'Incline Bench Press (Barbell)': 'Barbell_Incline_Bench_Press_-_Medium_Grip',
+  'Decline Bench Press (Barbell)': 'Decline_Barbell_Bench_Press', 'Bench Press (Dumbbell)': 'Dumbbell_Bench_Press', 'Incline Bench Press (Dumbbell)': 'Incline_Dumbbell_Press',
+  'Bench Press (Smith Machine)': 'Smith_Machine_Bench_Press', 'Chest Press (Machine)': 'Leverage_Chest_Press', 'Chest Fly (Dumbbell)': 'Dumbbell_Flyes', 'Cable Fly': 'Cable_Crossover',
+  'Pec Deck (Machine)': 'Butterfly', 'Push Up': 'Pushups', 'Chest Dip': 'Dips_-_Chest_Version', 'Deadlift (Barbell)': 'Barbell_Deadlift', 'Romanian Deadlift (Barbell)': 'Romanian_Deadlift',
+  'Romanian Deadlift (Dumbbell)': 'Stiff-Legged_Dumbbell_Deadlift', 'Bent Over Row (Barbell)': 'Bent_Over_Barbell_Row', 'Pendlay Row (Barbell)': 'Bent_Over_Barbell_Row',
+  'Dumbbell Row': 'One-Arm_Dumbbell_Row', 'Seated Cable Row': 'Seated_Cable_Rows', 'T-Bar Row': 'T-Bar_Row_with_Handle', 'Chest Supported Row (Machine)': 'Leverage_Iso_Row',
+  'Lat Pulldown (Cable)': 'Wide-Grip_Lat_Pulldown', 'Close Grip Lat Pulldown': 'Close-Grip_Front_Lat_Pulldown', 'Pull Up': 'Pullups', 'Chin Up': 'Chin-Up',
+  'Assisted Pull Up (Machine)': 'Band_Assisted_Pull-Up', 'Straight Arm Pulldown': 'Straight-Arm_Pulldown', 'Back Extension': 'Hyperextensions_Back_Extensions',
+  'Shrug (Barbell)': 'Barbell_Shrug', 'Shrug (Dumbbell)': 'Dumbbell_Shrug', 'Overhead Press (Barbell)': 'Standing_Military_Press', 'Seated Shoulder Press (Dumbbell)': 'Seated_Dumbbell_Press',
+  'Shoulder Press (Machine)': 'Machine_Shoulder_Military_Press', 'Arnold Press (Dumbbell)': 'Arnold_Dumbbell_Press', 'Lateral Raise (Dumbbell)': 'Side_Lateral_Raise',
+  'Lateral Raise (Cable)': 'Standing_Low-Pulley_Deltoid_Raise', 'Lateral Raise (Machine)': 'Cable_Seated_Lateral_Raise', 'Front Raise (Dumbbell)': 'Front_Dumbbell_Raise',
+  'Rear Delt Fly (Dumbbell)': 'Seated_Bent-Over_Rear_Delt_Raise', 'Reverse Fly (Machine)': 'Reverse_Machine_Flyes', 'Face Pull (Cable)': 'Face_Pull', 'Upright Row (Barbell)': 'Upright_Barbell_Row',
+  'Bicep Curl (Barbell)': 'Barbell_Curl', 'Bicep Curl (Dumbbell)': 'Dumbbell_Bicep_Curl', 'EZ Bar Curl': 'EZ-Bar_Curl', 'Hammer Curl (Dumbbell)': 'Hammer_Curls',
+  'Preacher Curl (Machine)': 'Machine_Preacher_Curls', 'Preacher Curl (EZ Bar)': 'Preacher_Curl', 'Incline Curl (Dumbbell)': 'Incline_Dumbbell_Curl', 'Bicep Curl (Cable)': 'Standing_Biceps_Cable_Curl',
+  'Concentration Curl': 'Concentration_Curls', 'Triceps Pushdown (Cable)': 'Triceps_Pushdown', 'Triceps Rope Pushdown': 'Triceps_Pushdown_-_Rope_Attachment',
+  'Overhead Triceps Extension (Cable)': 'Cable_Rope_Overhead_Triceps_Extension', 'Overhead Triceps Extension (Dumbbell)': 'Standing_Dumbbell_Triceps_Extension',
+  'Skullcrusher (EZ Bar)': 'EZ-Bar_Skullcrusher', 'Close Grip Bench Press': 'Close-Grip_Barbell_Bench_Press', 'Triceps Dip': 'Dips_-_Triceps_Version', 'Triceps Kickback (Dumbbell)': 'Tricep_Dumbbell_Kickback',
+  'Squat (Barbell)': 'Barbell_Squat', 'Front Squat (Barbell)': 'Front_Barbell_Squat', 'Goblet Squat': 'Goblet_Squat', 'Hack Squat (Machine)': 'Hack_Squat', 'Leg Press (Machine)': 'Leg_Press',
+  'Bulgarian Split Squat': 'Split_Squat_with_Dumbbells', 'Lunge (Dumbbell)': 'Dumbbell_Lunges', 'Walking Lunge': 'Bodyweight_Walking_Lunge', 'Leg Extension (Machine)': 'Leg_Extensions',
+  'Smith Machine Squat': 'Smith_Machine_Squat', 'Lying Leg Curl (Machine)': 'Lying_Leg_Curls', 'Seated Leg Curl (Machine)': 'Seated_Leg_Curl', 'Good Morning (Barbell)': 'Good_Morning',
+  'Hip Thrust (Barbell)': 'Barbell_Hip_Thrust', 'Hip Thrust (Machine)': 'Smith_Machine_Hip_Raise', 'Glute Bridge': 'Butt_Lift_Bridge', 'Cable Kickback': 'One-Legged_Cable_Kickback',
+  'Hip Abduction (Machine)': 'Thigh_Abductor', 'Hip Adduction (Machine)': 'Thigh_Adductor', 'Sumo Deadlift (Barbell)': 'Sumo_Deadlift', 'Standing Calf Raise (Machine)': 'Standing_Calf_Raises',
+  'Seated Calf Raise (Machine)': 'Seated_Calf_Raise', 'Calf Press (Leg Press)': 'Calf_Press_On_The_Leg_Press_Machine', 'Crunch': 'Crunches', 'Cable Crunch': 'Cable_Crunch',
+  'Hanging Leg Raise': 'Hanging_Leg_Raise', 'Ab Wheel Rollout': 'Ab_Roller', 'Russian Twist': 'Russian_Twist', 'Plank': 'Plank', 'Side Plank': 'Side_Bridge', 'Farmers Walk': 'Farmers_Walk',
+  'Wrist Curl (Dumbbell)': 'Seated_Dumbbell_Palms-Up_Wrist_Curl', 'Kettlebell Swing': 'One-Arm_Kettlebell_Swings', 'Clean and Press': 'Clean_and_Press', 'Power Clean': 'Power_Clean',
+  'Thruster (Barbell)': 'Kettlebell_Thruster', 'Burpee': 'Burpees', 'Treadmill Run': 'Running_Treadmill', 'Rowing Machine': 'Rowing_Stationary', 'Stationary Bike': 'Bicycling_Stationary',
+  'Stair Climber': 'Stairmaster', 'Jump Rope': 'Rope_Jumping',
+  'Zercher Squat': 'Zercher_Squats', 'Box Squat (Barbell)': 'Box_Squat', 'Pause Squat (Barbell)': 'Barbell_Full_Squat', 'Overhead Squat': 'Overhead_Squat', 'Sissy Squat': 'Weighted_Sissy_Squat',
+  'Pistol Squat': 'Kettlebell_Pistol_Squat', 'Step Up (Dumbbell)': 'Dumbbell_Step_Ups', 'Nordic Hamstring Curl': 'Natural_Glute_Ham_Raise', 'Glute Ham Raise': 'Glute_Ham_Raise',
+  'Single Leg RDL (Dumbbell)': 'Kettlebell_One-Legged_Deadlift', 'Stiff Leg Deadlift (Barbell)': 'Stiff-Legged_Barbell_Deadlift', 'Deficit Deadlift': 'Deficit_Deadlift', 'Rack Pull': 'Rack_Pulls',
+  'Trap Bar Deadlift': 'Trap_Bar_Deadlift', 'Snatch Grip Deadlift': 'Snatch_Deadlift', 'Reverse Hyperextension': 'Reverse_Hyperextension', 'Cable Pull Through': 'Pull_Through',
+  'Meadows Row': 'One-Arm_Long_Bar_Row', 'Seal Row': 'Lying_Cambered_Barbell_Row', 'Kroc Row': 'One-Arm_Dumbbell_Row', 'Inverted Row': 'Inverted_Row', 'Pullover (Dumbbell)': 'Straight-Arm_Dumbbell_Pullover',
+  'Muscle Up': 'Muscle_Up', 'Weighted Pull Up': 'Weighted_Pull_Ups', 'Rope Climb': 'Rope_Climb', 'Push Press': 'Push_Press', 'Z Press': 'Seated_Barbell_Military_Press',
+  'Handstand Push Up': 'Handstand_Push-Ups', 'Cuban Press': 'Cuban_Press', 'Band Pull Apart': 'Band_Pull_Apart', 'External Rotation (Cable)': 'External_Rotation_with_Cable',
+  'Spider Curl': 'Spider_Curl', 'Drag Curl': 'Drag_Curl', 'Zottman Curl': 'Zottman_Curl', 'Reverse Curl (Barbell)': 'Reverse_Barbell_Curl', 'JM Press': 'JM_Press', 'Tate Press': 'Tate_Press',
+  'Ring Dip': 'Ring_Dips', 'Diamond Push Up': 'Push-Ups_-_Close_Triceps_Position', 'Floor Press (Barbell)': 'Floor_Press', 'Svend Press': 'Svend_Press', 'Spoto Press': 'Barbell_Bench_Press_-_Medium_Grip',
+  'Wrist Roller': 'Wrist_Roller', 'Plate Pinch': 'Plate_Pinch', 'Donkey Calf Raise': 'Donkey_Calf_Raises', 'Pallof Press': 'Pallof_Press', 'Dead Bug': 'Dead_Bug',
+  'Cable Woodchop': 'Standing_Cable_Wood_Chop', 'Neck Curl (Plate)': 'Lying_Face_Up_Plate_Neck_Resistance', 'Turkish Get Up': 'Kettlebell_Turkish_Get-Up_Squat_style',
+  'Snatch (Barbell)': 'Snatch', 'Clean and Jerk': 'Clean_and_Jerk', 'Hang Clean': 'Hang_Clean', 'Box Jump': 'Front_Box_Jump', 'Medicine Ball Slam': 'Overhead_Slam',
+  'Sled Push': 'Sled_Push', 'Yoke Walk': 'Yoke_Walk', 'Atlas Stone': 'Atlas_Stones', 'Tire Flip': 'Tire_Flip', 'Battle Ropes': 'Battling_Ropes', 'Assault Bike': 'Air_Bike',
+  'Elliptical': 'Elliptical_Trainer', 'Landmine Press': 'Landmine_Linear_Jammer',
+};
+const EXT_BASE = 'https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@main/';
+const MUSCLE_MAP = { abdominals: 'Abs', hamstrings: 'Hamstrings', adductors: 'Quads', abductors: 'Glutes', quadriceps: 'Quads', biceps: 'Biceps', shoulders: 'Shoulders', chest: 'Chest',
+  'middle back': 'Back', lats: 'Back', 'lower back': 'Back', calves: 'Calves', glutes: 'Glutes', triceps: 'Triceps', traps: 'Traps', forearms: 'Forearms', neck: 'Traps' };
+const EQUIP_MAP = { barbell: 'Barbell', 'e-z curl bar': 'Barbell', dumbbell: 'Dumbbell', machine: 'Machine', cable: 'Cable', 'body only': 'Bodyweight', kettlebells: 'Kettlebell', bands: 'Band' };
+let EXT = null, extById = new Map(), extLoading = null, extVer = 0;
+const imgIdFor = new Map(Object.entries(IMG).map(([k, v]) => [k.toLowerCase(), v]));
+const usedIds = new Set(Object.values(IMG));
+/** Loads the big exercise library (880 exercises with photos and how-to steps). Cached for offline use. */
+export function loadExtLibrary() {
+  if (EXT || extLoading) return extLoading || Promise.resolve(EXT);
+  extLoading = (async () => {
+    const url = EXT_BASE + 'dist/exercises.json';
+    let res = null;
+    try { res = await fetch(url); } catch { }
+    if (!res?.ok && 'caches' in self) res = await caches.match(url);
+    if (!res?.ok) { extLoading = null; return null; }
+    const arr = await res.json();
+    EXT = arr.map(e => {
+      const cat = e.category;
+      const muscle = cat === 'cardio' ? 'Cardio' : MUSCLE_MAP[e.primaryMuscles?.[0]] || 'Full body';
+      const equip = EQUIP_MAP[e.equipment] || 'Other';
+      const type = cat === 'cardio' ? 'car' : cat === 'stretching' ? 'dur' : (equip === 'Bodyweight' || (!e.equipment && cat === 'plyometrics')) ? 'bw' : 'wr';
+      return { name: e.name.replace(/\s+/g, ' ').trim(), muscle, equip, type, ext: true, xid: e.id, cat, level: e.level, steps: e.instructions || [],
+        prim: e.primaryMuscles || [], sec: e.secondaryMuscles || [], imgs: (e.images || []).map(p => EXT_BASE + 'exercises/' + p) };
+    });
+    extById = new Map(EXT.map(e => [e.xid, e]));
+    extVer++; memo = null;
+    window.dispatchEvent(new Event('pf:render'));
+    return EXT;
+  })();
+  return extLoading;
+}
+export const extLoaded = () => !!EXT;
+/** Photo URLs (start and end position) for an exercise, or [] if there is none. */
+export function exImages(name) {
+  const e = exerciseMap().get(norm(name));
+  if (e?.imgs?.length) return e.imgs;
+  const id = e?.xid || imgIdFor.get(norm(name));
+  return id ? [EXT_BASE + `exercises/${id}/0.jpg`, EXT_BASE + `exercises/${id}/1.jpg`] : [];
+}
+/** How-to details (steps, muscles, level) once the library has loaded. */
+export function exGuide(name) {
+  const e = exerciseMap().get(norm(name));
+  const id = e?.xid || imgIdFor.get(norm(name));
+  return id ? extById.get(id) || null : null;
+}
+
+
 /** All known exercises (library + custom), by lowercase name. */
+let memo = null, memoKey = '';
 export function exerciseMap() {
+  const key = ver() + ':' + extVer;
+  if (memo && memoKey === key) return memo;
   const m = new Map();
+  if (EXT) for (const e of EXT) if (!usedIds.has(e.xid)) m.set(norm(e.name), e);
   for (const e of LIBRARY) m.set(norm(e.name), { ...e, builtin: true });
   for (const e of list('exercises')) m.set(norm(e.name), { name: e.name, muscle: e.muscle || guessMuscle(e.name), equip: e.equip || 'Other', type: e.type || 'wr', custom: true, id: e.id });
+  memo = m; memoKey = key;
   return m;
 }
 export function guessMuscle(name) {
@@ -162,9 +346,10 @@ export function index() {
   const lifts = list('lifts').sort((a, b) => (a.start || 0) - (b.start || 0) || (a.date < b.date ? -1 : 1));
   const byEx = new Map();
   const prs = new Map(); // liftId -> [{ex, kind, value}]
+  const setPR = new Map(); // 'liftId|exIndex|setIndex' -> ['1RM', 'Weight', ...]
   for (const l of lifts) {
     const found = [];
-    for (const e of l.ex || []) {
+    for (const [ei, e] of (l.ex || []).entries()) {
       const key = norm(e.n);
       const work = e.sets.filter(s => isWork(s) && (s.w > 0 || s.r > 0 || s.sec > 0));
       if (!work.length) continue;
@@ -177,7 +362,7 @@ export function index() {
         if (setVol(s) > bestSetVol) bestSetVol = setVol(s);
         if ((s.sec || 0) > maxSec) maxSec = s.sec;
       }
-      const h = { liftId: l.id, date: l.date, start: l.start || 0, title: l.title, sets: e.sets, work, best, top, bestSet, maxReps, bestSetVol, maxSec, vol: exVolume(e), reps: work.reduce((a, s) => a + (s.r || 0), 0) };
+      const h = { liftId: l.id, ei, date: l.date, start: l.start || 0, title: l.title, sets: e.sets, work, best, top, bestSet, maxReps, bestSetVol, maxSec, vol: exVolume(e), reps: work.reduce((a, s) => a + (s.r || 0), 0) };
       const prev = byEx.get(key);
       if (prev?.length) {
         const rec = prev.rec;
@@ -185,6 +370,14 @@ export function index() {
         if (top > rec.top + 0.01) found.push({ ex: e.n, kind: 'Heaviest weight', v: top });
         if (bestSetVol > rec.bestSetVol + 0.01) found.push({ ex: e.n, kind: 'Best set volume', v: bestSetVol });
         if (!top && maxReps > rec.maxReps) found.push({ ex: e.n, kind: 'Most reps', v: maxReps });
+        if (maxSec > rec.maxSec && rec.maxSec > 0) found.push({ ex: e.n, kind: 'Longest time', v: maxSec });
+        // mark the one set in this session that set each record
+        const mark = (st, k) => { if (!st) return; const key = `${l.id}|${ei}|${e.sets.indexOf(st)}`; if (!setPR.has(key)) setPR.set(key, []); setPR.get(key).push(k); };
+        if (best > rec.best + 0.01) mark(bestSet, '1RM');
+        if (top > rec.top + 0.01) mark(work.find(st => st.w === top), 'Weight');
+        if (bestSetVol > rec.bestSetVol + 0.01) mark(work.find(st => setVol(st) === bestSetVol), 'Volume');
+        if (!top && maxReps > rec.maxReps) mark(work.find(st => st.r === maxReps), 'Reps');
+        if (maxSec > rec.maxSec && rec.maxSec > 0) mark(work.find(st => st.sec === maxSec), 'Time');
       }
       const arr = prev || Object.assign([], { rec: { best: 0, top: 0, bestSetVol: 0, maxReps: 0, maxSec: 0 }, name: e.n });
       arr.push(h);
@@ -194,12 +387,14 @@ export function index() {
     }
     prs.set(l.id, found);
   }
-  idx = { lifts, byEx, prs };
+  idx = { lifts, byEx, prs, setPR };
   idxVer = ver();
   return idx;
 }
 export const history = name => index().byEx.get(norm(name)) || [];
 export const prsFor = liftId => index().prs.get(liftId) || [];
+/** Which records a logged set broke (empty if none): e.g. ['1RM', 'Weight']. */
+export const setPRs = (liftId, ei, si) => index().setPR.get(`${liftId}|${ei}|${si}`) || [];
 export const lastSession = (name, beforeStart = Infinity) => { const h = history(name).filter(x => x.start < beforeStart); return h[h.length - 1] || null; };
 
 /** Best weight lifted for each rep count 1–12 (rep-max table). */

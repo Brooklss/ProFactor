@@ -5,11 +5,26 @@ import { esc, num, today, addDays, prettyDate, shortDate, toKg, wUnit, uid, debo
 import { weekRows, dayShort } from './period.js';
 import { lineChart, barChart, donut, heatmap, sparkline } from '../charts.js';
 import {
-  LIBRARY, MUSCLES, EQUIPMENT, TEMPLATES, exInfo, exerciseMap, initials, history, prsFor, lastSession, repMaxes, suggest, index,
-  e1rm, isWork, liftVolume, liftSets, liftMinutes, weekly, setsByMuscle, liftDays, streakWeeks, fmtLoad, fmtVol, setText, U, weekStart, muscleColor,
+  LIBRARY, MUSCLES, EQUIPMENT, TEMPLATES, exInfo, exerciseMap, initials, history, prsFor, setPRs, lastSession, repMaxes, suggest, index,
+  e1rm, isWork, exImages, exGuide, loadExtLibrary, extLoaded, liftVolume, liftSets, liftMinutes, weekly, setsByMuscle, liftDays, streakWeeks, fmtLoad, fmtVol, setText, U, weekStart, muscleColor,
 } from '../lift.js';
+/** Round exercise thumbnail: the photo when we have one, otherwise initials. */
+export function exAva(n, extra = '') {
+  const im = exImages(n)[0];
+  return im ? `<span class="ex-ava img">${extra}<img src="${esc(im)}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.remove('img');this.parentNode.textContent='${esc(initials(n)).replace(/'/g, '')}'"></span>`
+    : `<span class="ex-ava">${extra || esc(initials(n))}</span>`;
+}
+/** Start/end position photos that alternate, like a slow animation. */
+function exPhoto(n) {
+  const [a, b] = exImages(n);
+  if (!a) return '';
+  return `<div class="ex-photo${b ? ' anim' : ''}"><img src="${esc(a)}" alt="${esc(n)} start position" decoding="async">${b ? `<img src="${esc(b)}" alt="${esc(n)} end position" decoding="async">` : ''}</div>`;
+}
 const OC = { add: 'var(--ok)', reps: 'var(--blue)', deload: 'var(--warn)', hold: 'var(--blue)', new: 'var(--faint)' };
 import { openImport } from './import.js';
+import { sound, buzz, prCelebrate } from '../fx.js';
+import { openRecap, shareRecap } from './recap.js';
+const prTag = kinds => kinds.length ? `<span class="set-prs" title="Personal record">${icon('medal', 11)} ${kinds.join(' · ')}</span>` : '';
 
 export const liftUI = { sec: 'workout', range: '3m' };
 const rerender = () => window.dispatchEvent(new Event('pf:render'));
@@ -20,6 +35,7 @@ const saveLiveSoon = debounce(saveLive, 400);
 // ======================= Train ▸ Lifting =======================
 export function renderLifting() {
   const secs = [{ v: 'workout', label: 'Workout' }, { v: 'history', label: 'History' }, { v: 'exercises', label: 'Exercises' }, { v: 'stats', label: 'Stats' }];
+  if (!extLoaded()) setTimeout(() => loadExtLibrary(), 1500);
   const body = liftUI.sec === 'history' ? historyHTML() : liftUI.sec === 'exercises' ? exercisesHTML() : liftUI.sec === 'stats' ? statsHTML() : workoutHTML();
   return `${seg(secs, liftUI.sec, v => { liftUI.sec = v; rerender(); window.scrollTo(0, 0); })}${body}`;
 }
@@ -160,7 +176,7 @@ function liftCard(l, u) {
       <div class="kpi"><div class="kpi-v" style="font-size:16px">${fmtVol(liftVolume(l))} ${wUnit(u)}</div><div class="kpi-l">Volume</div></div>
       <div class="kpi"><div class="kpi-v" style="font-size:16px">${liftSets(l)}</div><div class="kpi-l">Sets</div></div></div>
     <div class="hr"></div>
-    ${(l.ex || []).slice(0, 5).map(e => { const w = e.sets.filter(isWork); const best = w.reduce((b, s) => (e1rm(s.w, s.r) > e1rm(b?.w, b?.r) ? s : b), w[0]); return `<div class="wk-ex"><span>${w.length} × ${esc(e.n)}</span><span>${best ? setText(best, exInfo(e.n).type, u) : ''}</span></div>`; }).join('')}
+    ${(l.ex || []).slice(0, 5).map((e, ei) => { const w = e.sets.filter(isWork); const hasPR = e.sets.some((_, si) => setPRs(l.id, ei, si).length); const best = w.reduce((b, s) => (e1rm(s.w, s.r) > e1rm(b?.w, b?.r) ? s : b), w[0]); return `<div class="wk-ex"><span>${w.length} × ${esc(e.n)}${hasPR ? ` <span class="gold-text">${icon('medal', 12)}</span>` : ''}</span><span>${best ? setText(best, exInfo(e.n).type, u) : ''}</span></div>`; }).join('')}
     ${(l.ex || []).length > 5 ? `<div class="muted small">+${l.ex.length - 5} more</div>` : ''}
   </button>`;
 }
@@ -179,10 +195,11 @@ export function openLiftDetail(id) {
         <div class="stat"><div class="stat-l">Sets</div><div class="stat-v">${liftSets(l)}</div></div></div>
       ${prs.length ? `<div class="card mt" style="box-shadow:inset 3px 0 0 var(--gold)"><h3><span class="gold-text">${icon('medal', 16)}</span> Personal records</h3>${prs.map(p => `<div class="wk-ex row between small" style="padding:4px 0"><span>${esc(p.ex)}</span><span class="muted">${p.kind} · <b style="color:var(--text)">${p.kind === 'Most reps' ? p.v : fmtLoad(p.v) + ' ' + wUnit(u)}</b></span></div>`).join('')}</div>` : ''}
       ${l.notes ? `<p class="muted">${esc(l.notes)}</p>` : ''}
-      ${(l.ex || []).map(e => { const t = exInfo(e.n).type; let n = 0; return `<div class="card">
-        <button class="lx-head" data-a="${A(() => openExercise(e.n))}" style="width:100%"><span class="ex-ava">${esc(initials(e.n))}</span><span class="lx-name">${esc(e.n)}</span>${icon('chevR', 16)}</button>
+      ${(l.ex || []).map((e, ei) => { const t = exInfo(e.n).type; let n = 0; return `<div class="card">
+        <button class="lx-head" data-a="${A(() => openExercise(e.n))}" style="width:100%">${exAva(e.n)}<span class="lx-name">${esc(e.n)}</span>${icon('chevR', 16)}</button>
         ${e.note ? `<div class="muted small mt">${esc(e.note)}</div>` : ''}
-        <div class="mt">${e.sets.map(st => `<div class="set-line"><span class="sn">${st.t === 'w' ? 'W' : st.t === 'd' ? 'D' : st.t === 'f' ? 'F' : ++n}</span><span class="grow">${setText(st, t, u)}${st.rpe ? ` <span class="muted">@${st.rpe}</span>` : ''}</span>${st.w > 0 && st.r > 0 ? `<span class="muted small">e1RM ${fmtLoad(e1rm(st.w, st.r))}</span>` : ''}</div>`).join('')}</div></div>`; }).join('')}
+        <div class="mt">${e.sets.map((st, si) => { const pk = setPRs(l.id, ei, si); return `<div class="set-line${pk.length ? ' is-pr' : ''}"><span class="sn">${st.t === 'w' ? 'W' : st.t === 'd' ? 'D' : st.t === 'f' ? 'F' : ++n}</span><span class="grow">${setText(st, t, u)}${st.rpe ? ` <span class="muted">@${st.rpe}</span>` : ''}${prTag(pk)}</span>${st.w > 0 && st.r > 0 ? `<span class="muted small">e1RM ${fmtLoad(e1rm(st.w, st.r))}</span>` : ''}</div>`; }).join('')}</div></div>`; }).join('')}
+      <div class="row gap" style="margin-bottom:10px"><button class="btn grow" data-a="${A(() => openRecap(l.id))}">${icon('trophy', 16)} Recap</button><button class="btn ghost grow" data-a="${A(() => shareRecap(l))}">${icon('upload', 16)} Share</button></div>
       <div class="row gap"><button class="btn ghost grow" data-a="${A(() => { s.close(); startWorkout({ from: l }); })}">${icon('copy', 16)} Repeat</button>
       <button class="btn ghost grow" data-a="${A(() => { saveAsRoutine(l); })}">${icon('list', 16)} Save as routine</button></div>
     </div>`;
@@ -209,21 +226,24 @@ function exercisesHTML() {
   const done = [...idx.byEx.values()].map(h => ({ name: h.name, n: h.length, last: h[h.length - 1].date, best: h.rec.best, info: exInfo(h.name) }));
   const doneSet = new Set(done.map(d => d.name.toLowerCase()));
   const rest = [...exerciseMap().values()].filter(e => !doneSet.has(e.name.toLowerCase())).map(e => ({ name: e.name, n: 0, info: e }));
-  const filt = x => (!q || x.name.toLowerCase().includes(q)) && (mf === 'All' || x.info.muscle === mf);
-  const a = done.filter(filt).sort((x, y) => y.n - x.n), b = rest.filter(filt).sort((x, y) => x.name.localeCompare(y.name));
-  const row = x => `<button class="ex-row press" data-a="${A(() => openExercise(x.name))}"><span class="ex-ava">${esc(initials(x.name))}</span>
+  const qw = q.split(/\s+/).filter(Boolean);
+  const filt = x => qw.every(w => x.name.toLowerCase().includes(w)) && (mf === 'All' || x.info.muscle === mf);
+  const a = done.filter(filt).sort((x, y) => y.n - x.n), bAll = rest.filter(filt).sort((x, y) => (x.info.ext ? 1 : 0) - (y.info.ext ? 1 : 0) || x.name.localeCompare(y.name));
+  const b = liftUI.exMore ? bAll : bAll.slice(0, 120);
+  const row = x => `<button class="ex-row press" data-a="${A(() => openExercise(x.name))}">${exAva(x.name)}
     <span class="grow"><div class="fname">${esc(x.name)}</div><div class="fsub">${esc(x.info.muscle)}${x.n ? ` · ${x.n} session${x.n === 1 ? '' : 's'} · last ${shortDate(x.last)}` : ''}</div></span>
     ${x.best ? `<span class="fcal">${fmtLoad(x.best)}<small>e1RM</small></span>` : ''}</button>`;
   return `<div class="searchbar">${icon('search', 18)}<input class="search-in" placeholder="Search exercises" value="${esc(liftUI.exq || '')}" data-in="${A(debounce(el => { liftUI.exq = el.value; rerender(); }, 250))}"></div>
     <div class="chip-row scroll">${['All', ...MUSCLES].map(m => `<button class="chip ${m === mf ? 'on' : ''}" data-a="${A(() => { liftUI.exm = m; rerender(); })}">${m}</button>`).join('')}</div>
     ${a.length ? `<div class="section-label">Your exercises</div>${a.map(row).join('')}` : ''}
-    <div class="section-label"><span>${a.length ? 'More exercises' : 'All exercises'}</span><button class="link" data-a="${A(() => openCustomExercise())}">Create custom</button></div>
-    ${b.map(row).join('') || '<div class="empty">No matches</div>'}`;
+    <div class="section-label"><span>${a.length ? 'More exercises' : 'All exercises'} <span class="muted small">${num(bAll.length)}</span></span><button class="link" data-a="${A(() => openCustomExercise())}">Create custom</button></div>
+    ${b.map(row).join('') || '<div class="empty">No matches</div>'}
+    ${bAll.length > b.length ? `<button class="btn ghost block mt" data-a="${A(() => { liftUI.exMore = true; rerender(); })}">Show all ${num(bAll.length)}</button>` : ''}`;
 }
 
 export function openExercise(name) {
   const st = { tab: 'summary', metric: 'best', range: 'all' };
-  sheet(s => {
+  const s = sheet(s => {
     const u = U(), wu = wUnit(u);
     const info = exInfo(name);
     const h = history(name);
@@ -254,7 +274,7 @@ export function openExercise(name) {
           <div class="stat"><div class="stat-l">Total reps</div><div class="stat-v">${num(h.reduce((a, x) => a + x.reps, 0))}</div></div></div>`;
     } else if (st.tab === 'history') {
       body = [...h].reverse().slice(0, 60).map(x => { let n = 0; return `<div class="card"><div class="row between"><b>${esc(x.title || 'Workout')}</b><span class="muted small">${prettyDate(x.date)}</span></div>
-        <div class="mt">${x.sets.map(st2 => `<div class="set-line"><span class="sn">${st2.t === 'w' ? 'W' : ++n}</span><span class="grow">${setText(st2, info.type, u)}</span>${st2.w > 0 && st2.r > 0 ? `<span class="muted small">${fmtLoad(e1rm(st2.w, st2.r))}</span>` : ''}</div>`).join('')}</div></div>`; }).join('');
+        <div class="mt">${x.sets.map((st2, si) => { const pk = setPRs(x.liftId, x.ei, si); return `<div class="set-line${pk.length ? ' is-pr' : ''}"><span class="sn">${st2.t === 'w' ? 'W' : ++n}</span><span class="grow">${setText(st2, info.type, u)}${prTag(pk)}</span>${st2.w > 0 && st2.r > 0 ? `<span class="muted small">${fmtLoad(e1rm(st2.w, st2.r))}</span>` : ''}</div>`; }).join('')}</div></div>`; }).join('');
     } else {
       const rm = repMaxes(name);
       const best = h.reduce((b, x) => (x.best > (b?.best || 0) ? x : b), null);
@@ -266,9 +286,15 @@ export function openExercise(name) {
         ${best?.bestSet ? `<tr><td>Best set</td><td>${setText(best.bestSet, info.type, u)}</td></tr>` : ''}</table></div>
         ${Object.keys(rm).length ? `<div class="section-label">Rep maxes</div><div class="card"><table class="rec-table">${Object.entries(rm).filter(([r]) => r <= 12).map(([r, v]) => `<tr><td>${r} rep${r == 1 ? '' : 's'}</td><td>${fmtLoad(v.w)} ${wu}${v.implied ? '' : ` <span class="muted small" style="font-weight:500">${shortDate(v.date)}</span>`}</td></tr>`).join('')}</table></div>` : ''}`;
     }
-    return `${sheetHead(name, s)}<div class="pad"><div class="row gap"><span class="ex-ava">${esc(initials(name))}</span><div><div class="muscle-tag"><i class="zdot" style="background:${muscleColor(info.muscle)}"></i>${esc(info.muscle)} · ${esc(info.equip)}</div><div class="muted small">${h.length} session${h.length === 1 ? '' : 's'}</div></div></div>
-      <div class="mt">${tabs}</div>${body}</div>`;
+    const g = exGuide(name);
+    const cap = w => w.replace(/\b\w/g, c => c.toUpperCase());
+    const guide = g ? `<details class="card how-to"${h.length ? '' : ' open'}><summary><b>How to do it</b><span class="muted small">${esc(cap(g.level || ''))}</span></summary>
+        <div class="muted small" style="margin:6px 0 8px">Works: <b>${esc(g.prim.map(cap).join(', '))}</b>${g.sec.length ? ` · also ${esc(g.sec.map(cap).join(', '))}` : ''}</div>
+        <ol class="steps small">${g.steps.map(t => `<li>${esc(t)}</li>`).join('')}</ol></details>` : '';
+    return `${sheetHead(name, s)}<div class="pad">${exPhoto(name)}<div class="row gap"><div><div class="muscle-tag"><i class="zdot" style="background:${muscleColor(info.muscle)}"></i>${esc(info.muscle)} · ${esc(info.equip)}</div><div class="muted small">${h.length} session${h.length === 1 ? '' : 's'}</div></div></div>
+      ${guide}<div class="mt">${tabs}</div>${body}</div>`;
   }, { full: true });
+  if (!extLoaded()) loadExtLibrary().then(r => r && s.update());
 }
 
 function openCustomExercise(onDone) {
@@ -348,7 +374,7 @@ export function openRoutine(existing) {
   const st = existing ? JSON.parse(JSON.stringify(existing)) : { id: uid(), name: '', ex: [] };
   sheet(s => `${sheetHead(existing ? 'Edit routine' : 'New routine', s, `<button class="link" data-a="${A(() => { if (!st.name.trim()) return toast('Name your routine'); if (!st.ex.length) return toast('Add an exercise'); put('routines', st.id, { ...st, name: st.name.trim() }); s.close(); toast('Routine saved'); })}">Save</button>`)}
     <div class="pad"><input class="input" placeholder="Routine name (e.g. Push day)" value="${esc(st.name)}" data-in="${A(el => { st.name = el.value; })}">
-    ${st.ex.map((e, i) => `<div class="card mt"><div class="row gap"><span class="ex-ava">${esc(initials(e.n))}</span><b class="grow">${esc(e.n)}</b>
+    ${st.ex.map((e, i) => `<div class="card mt"><div class="row gap">${exAva(e.n)}<b class="grow">${esc(e.n)}</b>
         <button class="icon-btn" ${i === 0 ? 'disabled' : ''} data-a="${A(() => { [st.ex[i - 1], st.ex[i]] = [st.ex[i], st.ex[i - 1]]; s.update(); })}">${icon('chevD', 18).replace('<svg', '<svg style="transform:rotate(180deg)"')}</button>
         <button class="icon-btn" data-a="${A(() => { st.ex.splice(i, 1); s.update(); })}">${icon('x', 18)}</button></div>
       <div class="grid3 mt"><label class="field" style="margin:0"><span>Sets</span><input class="input" type="number" inputmode="numeric" value="${e.sets}" data-in="${A(el => { e.sets = Math.max(1, +el.value || 1); })}"></label>
@@ -359,25 +385,35 @@ export function openRoutine(existing) {
 
 // ======================= exercise picker =======================
 export function openPicker(onPick, { multi = true } = {}) {
-  const st = { q: '', m: 'All', sel: [] };
+  const st = { q: '', m: 'All', eq: 'All', sel: [], more: false };
   const recent = () => { const seen = new Set(), out = []; for (const l of [...index().lifts].reverse()) for (const e of l.ex || []) { const k = e.n.toLowerCase(); if (!seen.has(k)) { seen.add(k); out.push(e.n); } if (out.length >= 12) return out; } return out; };
   const s = sheet(s => {
-    const all = [...exerciseMap().values()];
-    const extra = [...index().byEx.values()].map(h => h.name).filter(n => !exerciseMap().has(n.toLowerCase()));
-    const names = [...all.map(e => e.name), ...extra];
-    const f = n => (!st.q || n.toLowerCase().includes(st.q.toLowerCase())) && (st.m === 'All' || exInfo(n).muscle === st.m);
+    const map = exerciseMap();
+    const extra = [...index().byEx.values()].map(h => h.name).filter(n => !map.has(n.toLowerCase()));
+    const names = [...[...map.values()].map(e => e.name), ...extra];
+    const words = st.q.toLowerCase().split(/\s+/).filter(Boolean);
+    const f = n => { const lo = n.toLowerCase(), i = exInfo(n); return words.every(w => lo.includes(w)) && (st.m === 'All' || i.muscle === st.m) && (st.eq === 'All' || i.equip === st.eq); };
     const rec = recent().filter(f);
-    const rest = names.filter(n => f(n) && !rec.includes(n)).sort((a, b) => a.localeCompare(b));
-    const row = n => `<button class="ex-row ${st.sel.includes(n) ? 'sel' : ''}" data-a="${A(() => { if (!multi) { s.close(); onPick([n]); return; } st.sel = st.sel.includes(n) ? st.sel.filter(x => x !== n) : [...st.sel, n]; s.update(); })}">
-      <span class="ex-ava">${st.sel.includes(n) ? icon('check', 18) : esc(initials(n))}</span><span class="grow"><div class="fname">${esc(n)}</div><div class="fsub">${esc(exInfo(n).muscle)}</div></span></button>`;
+    // built-in and your own exercises first, then the big library
+    const rank = n => { const e = map.get(n.toLowerCase()); return e?.ext ? 1 : 0; };
+    const restAll = names.filter(n => f(n) && !rec.includes(n)).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+    const LIMIT = 150, rest = st.more ? restAll : restAll.slice(0, LIMIT);
+    const pick = n => { if (!multi) { s.close(); onPick([n]); return; } st.sel = st.sel.includes(n) ? st.sel.filter(x => x !== n) : [...st.sel, n]; s.update(); };
+    const row = n => { const i = exInfo(n); return `<div class="ex-row ${st.sel.includes(n) ? 'sel' : ''}"><button class="ex-thumb" aria-label="Photo and how-to for ${esc(n)}" data-a="${A(() => openExercise(n))}">${exAva(n, st.sel.includes(n) ? `<i class="ex-check">${icon('check', 18)}</i>` : '')}</button>
+      <button class="grow ex-pick" data-a="${A(() => pick(n))}"><div class="fname">${esc(n)}</div><div class="fsub">${esc(i.muscle)} · ${esc(i.equip)}${i.level ? ` · ${esc(i.level)}` : ''}</div></button></div>`; };
     return `${sheetHead('Add exercises', s, `<button class="link" data-a="${A(() => openCustomExercise(n => { st.sel.push(n); s.update(); }))}">New</button>`)}
-      <div class="pad" style="padding-top:4px"><div class="searchbar">${icon('search', 18)}<input class="search-in" id="pk-q" placeholder="Search" value="${esc(st.q)}" data-in="${A(debounce(el => { st.q = el.value; s.update(); }, 200))}"></div>
-      <div class="chip-row scroll">${['All', ...MUSCLES].map(m => `<button class="chip ${m === st.m ? 'on' : ''}" data-a="${A(() => { st.m = m; s.update(); })}">${m}</button>`).join('')}</div>
+      <div class="pad" style="padding-top:4px"><div class="searchbar">${icon('search', 18)}<input class="search-in" id="pk-q" placeholder="Search ${num(names.length)} exercises" value="${esc(st.q)}" data-in="${A(debounce(el => { st.q = el.value; st.more = false; s.update(); }, 200))}"></div>
+      <div class="chip-row scroll">${['All', ...MUSCLES].map(m => `<button class="chip ${m === st.m ? 'on' : ''}" data-a="${A(() => { st.m = m; st.more = false; s.update(); })}">${m}</button>`).join('')}</div>
+      <div class="chip-row scroll" style="margin-top:-4px">${['All', ...EQUIPMENT].map(m => `<button class="chip mini ${m === st.eq ? 'on' : ''}" data-a="${A(() => { st.eq = m; st.more = false; s.update(); })}">${m === 'All' ? 'Any equipment' : m}</button>`).join('')}</div>
+      ${extLoaded() ? '' : `<div class="muted small" style="margin:4px 2px 8px">${navigator.onLine ? '<span class="spinner"></span> Loading 880 more exercises with photos…' : 'Go online once to load 880 more exercises with photos.'}</div>`}
+      <p class="muted small" style="margin:0 2px 6px">Tap a picture for photos and how-to steps.</p>
       ${rec.length ? `<div class="section-label">Recent</div>${rec.map(row).join('')}` : ''}
-      <div class="section-label">${st.m === 'All' ? 'All exercises' : st.m}</div>${rest.map(row).join('') || '<div class="empty">No matches. Tap New to create it.</div>'}
+      <div class="section-label">${st.m === 'All' ? 'All exercises' : st.m} <span class="muted small" style="font-weight:600">${num(restAll.length)}</span></div>${rest.map(row).join('') || '<div class="empty">No matches. Tap New to create it.</div>'}
+      ${restAll.length > rest.length ? `<button class="btn ghost block mt" data-a="${A(() => { st.more = true; s.update(); })}">Show all ${num(restAll.length)}</button>` : ''}
       ${multi && st.sel.length ? `<div class="sticky-actions"><button class="btn block" data-a="${A(() => { s.close(); onPick(st.sel); })}">Add ${st.sel.length} exercise${st.sel.length === 1 ? '' : 's'}</button></div>` : ''}</div>`;
   }, { full: true });
   s.afterRender = () => { const q = s.body.querySelector('#pk-q'); if (q && st.q && document.activeElement !== q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } };
+  if (!extLoaded()) loadExtLibrary().then(r => r && s.update());
 }
 
 // ======================= live workout =======================
@@ -407,7 +443,8 @@ export function openLive() {
       bar.querySelector('.rt').textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
       bar.querySelector('.rp > div').style.width = `${rest.total ? left / rest.total * 100 : 0}%`;
     }
-    if (rest.end && left <= 0) { rest.end = 0; beep(); try { navigator.vibrate?.([200, 100, 200]); } catch { } s.update(); }
+    if (rest.end && left > 0 && left <= 3 && rest.lastTick !== left) { rest.lastTick = left; sound('tick'); buzz('light'); }
+    if (rest.end && left <= 0) { rest.end = 0; rest.lastTick = 0; sound('restDone'); buzz('success'); s.update(); }
   }, 500);
 }
 function elapsed(start) { const sec = Math.floor((Date.now() - start) / 1000); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), ss = sec % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(ss).padStart(2, '0')}` : `${m}:${String(ss).padStart(2, '0')}`; }
@@ -430,7 +467,7 @@ function liveHTML(s) {
       <button class="btn ghost block mt danger-text" data-a="${A(async () => { if (await confirmBox('Discard this workout? Nothing will be saved.', { ok: 'Discard', danger: true })) { rest.end = 0; setSingle('liveLift', null); s.close(); } })}">Discard workout</button>
     </div>
     ${rest.end ? `<div class="rest-bar" style="margin:0 14px"><span>${icon('timer', 18)}</span><span class="rt">${Math.floor(restLeft / 60)}:${String(restLeft % 60).padStart(2, '0')}</span><span class="rp"><div style="width:${rest.total ? restLeft / rest.total * 100 : 0}%"></div></span>
-      <button data-a="${A(() => { rest.end -= 15000; rest.total = Math.max(1, rest.total - 15); s.update(); })}">−15</button><button data-a="${A(() => { rest.end += 15000; rest.total += 15; s.update(); })}">+15</button><button data-a="${A(() => { rest.end = 0; s.update(); })}">Skip</button></div>` : ''}`;
+      <button data-a="${A(() => { buzz('light'); rest.end -= 15000; rest.total = Math.max(1, rest.total - 15); s.update(); })}">−15</button><button data-a="${A(() => { buzz('light'); rest.end += 15000; rest.total += 15; s.update(); })}">+15</button><button data-a="${A(() => { rest.end = 0; s.update(); })}">Skip</button></div>` : ''}`;
 }
 
 function exBlock(L, e, ei, s, u) {
@@ -464,12 +501,12 @@ function exBlock(L, e, ei, s, u) {
     : sg?.kind === 'new' ? `<div class="lx-hint">${icon('info', 14)}<span>${esc(sg.msg)}</span></div>` : '';
   const heads = t === 'car' ? [u === 'metric' ? 'km' : 'mi', 'min'] : t === 'dur' ? [wUnit(u), 'sec'] : [t === 'bw' ? '+' + wUnit(u) : wUnit(u), 'reps'];
   return `<div class="lx">
-    <div class="lx-head"><span class="ex-ava">${esc(initials(e.n))}</span><button class="lx-name" data-a="${A(() => openExercise(e.n))}">${esc(e.n)}${e.lo ? ` <span class="muted small" style="font-weight:600">${e.lo === e.hi ? e.lo : e.lo + '–' + e.hi} reps</span>` : ''}</button>
+    <div class="lx-head">${exAva(e.n)}<button class="lx-name" data-a="${A(() => openExercise(e.n))}">${esc(e.n)}${e.lo ? ` <span class="muted small" style="font-weight:600">${e.lo === e.hi ? e.lo : e.lo + '–' + e.hi} reps</span>` : ''}</button>
       <button class="icon-btn" data-a="${A(() => exMenu(L, ei, s))}">${icon('dots')}</button></div>
     ${hint}
     <input class="lx-note" placeholder="Add a note" value="${esc(e.note || '')}" data-in="${A(el => { e.note = el.value; saveLiveSoon(); })}">
     <table class="sets"><thead><tr><th>Set</th><th>Previous</th><th>${heads[0]}</th><th>${heads[1]}</th><th>${icon('check', 13)}</th></tr></thead><tbody>${rows}</tbody></table>
-    <button class="add-set" data-a="${A(() => { const last = e.sets[e.sets.length - 1]; e.sets.push({ ...blankSet(), w: last?.w ?? null, r: last?.r ?? null, sec: last?.sec ?? null }); saveLive(); s.update(); })}">${icon('plus', 14)} Add set</button>
+    <button class="add-set" data-a="${A(() => { sound('add'); const last = e.sets[e.sets.length - 1]; e.sets.push({ ...blankSet(), w: last?.w ?? null, r: last?.r ?? null, sec: last?.sec ?? null }); saveLive(); s.update(); })}">${icon('plus', 14)} Add set</button>
   </div>`;
 }
 
@@ -482,11 +519,34 @@ function toggleSet(e, st, { phW, phR, t, u }, s) {
     }
     if (t === 'dur' && !(st.sec > 0)) { toast('Enter seconds first'); return; }
     st.done = true;
-    haptic();
+    sound('set'); buzz('medium');
     const secs = e.rest ?? 120;
-    if (secs > 0) { rest.end = Date.now() + secs * 1000; rest.total = secs; }
-  } else st.done = false;
+    if (secs > 0) { rest.end = Date.now() + secs * 1000; rest.total = secs; rest.lastTick = 0; }
+    const pr = livePR(e, st, t);
+    if (pr) setTimeout(() => prCelebrate(pr), 120);
+  } else { st.done = false; sound('undo'); buzz('light'); }
   saveLive(); s.update();
+}
+
+/** Did this just-completed set beat every earlier workout (and the earlier sets today)? */
+function livePR(e, st, t) {
+  if (!isWork(st)) return null;
+  const L = live(); if (!L) return null;
+  const prev = history(e.n).filter(h => h.start < L.start && h.liftId !== L.id);
+  if (!prev.length) return null; // first time doing it: no record to beat yet
+  const rec = prev.reduce((r, h) => ({ best: Math.max(r.best, h.best), top: Math.max(r.top, h.top), reps: Math.max(r.reps, h.maxReps), sec: Math.max(r.sec, h.maxSec) }), { best: 0, top: 0, reps: 0, sec: 0 });
+  const earlier = e.sets.filter(x => x !== st && x.done && isWork(x));
+  const mx = f => earlier.reduce((m, x) => Math.max(m, f(x) || 0), 0);
+  const kinds = [];
+  const v = st.w > 0 && st.r > 0 ? e1rm(st.w, st.r) : 0;
+  if (v && rec.best > 0 && v > Math.max(rec.best, mx(x => e1rm(x.w, x.r))) + 0.01) kinds.push('Est. 1RM');
+  if (st.w > 0 && rec.top > 0 && st.w > Math.max(rec.top, mx(x => x.w)) + 0.01) kinds.push('Heaviest weight');
+  if (!(st.w > 0) && t === 'bw' && st.r > Math.max(rec.reps, mx(x => x.r))) kinds.push('Most reps');
+  if (t === 'dur' && rec.sec > 0 && st.sec > Math.max(rec.sec, mx(x => x.sec))) kinds.push('Longest hold');
+  if (!kinds.length) return null;
+  const u = U(), wu = wUnit(u);
+  const detail = t === 'dur' ? `${st.sec}s` : st.w > 0 ? `${fmtLoad(st.w)} ${wu} × ${st.r}${v ? ` · e1RM ${fmtLoad(v)} ${wu}` : ''}` : `${st.r} reps`;
+  return { ex: e.n, kinds, detail };
 }
 
 function exMenu(L, ei, parent) {
@@ -512,40 +572,14 @@ async function finishLive(s) {
   const id = L.id || uid();
   const rec = { id, date: dstr(new Date(L.start)), start: L.start, end: Date.now(), title: (L.title || 'Workout').trim(), ex: done, source: 'app', routineId: L.routineId || undefined };
   put('lifts', id, rec);
+  sound('finish'); buzz('success');
   rest.end = 0;
   setSingle('liveLift', null);
   s.close();
-  openSummary(id);
+  openRecap(id, { fresh: true });
 }
 const clean = o => { const x = {}; for (const [k, v] of Object.entries(o)) if (v != null && v !== '') x[k] = v; if (!x.t) x.t = 'n'; return x; };
 
-function openSummary(id) {
-  sheet(s => {
-    const l = get('lifts', id); if (!l) return '';
-    const u = U(), prs = prsFor(id);
-    const nth = index().lifts.findIndex(x => x.id === id) + 1;
-    return `<div class="pad center"><div class="logo-big" style="width:68px;height:68px;font-size:30px;border-radius:22px;background:var(--gold);color:#000">${icon('trophy', 34)}</div>
-      <h2>Workout complete</h2><p class="muted">That's workout #${nth}. ${prs.length ? `You set ${prs.length} personal record${prs.length === 1 ? '' : 's'}.` : 'Consistency builds strength.'}</p>
-      <div class="stat-grid three"><div class="stat"><div class="stat-l">Time</div><div class="stat-v">${liftMinutes(l)}<small> min</small></div></div>
-        <div class="stat"><div class="stat-l">Volume</div><div class="stat-v">${fmtVol(liftVolume(l))}<small> ${wUnit(u)}</small></div></div>
-        <div class="stat"><div class="stat-l">Sets</div><div class="stat-v">${liftSets(l)}</div></div></div>
-      ${prs.length ? `<div class="card" style="text-align:left">${prs.map(p => `<div class="row between small" style="padding:5px 0"><span><span class="gold-text">${icon('medal', 14)}</span> ${esc(p.ex)}</span><span class="muted">${p.kind}: <b style="color:var(--text)">${p.kind === 'Most reps' ? p.v : fmtLoad(p.v) + ' ' + wUnit(u)}</b></span></div>`).join('')}</div>` : ''}
-      <button class="btn block mt" data-a="${A(() => s.close())}">Done</button>
-      <button class="btn ghost block mt" data-a="${A(() => { s.close(); openLiftDetail(id); })}">View workout</button></div>`;
-  });
-}
-
-// ---------------- rest-timer beep ----------------
-let ac;
-function beep() {
-  if (S().settings?.sounds === false) return;
-  try {
-    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-    [0, 0.22].forEach(d => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(0.25, ac.currentTime + d); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + d + 0.18); o.connect(g).connect(ac.destination); o.start(ac.currentTime + d); o.stop(ac.currentTime + d + 0.2); });
-  } catch { }
-}
-// unlock audio on first touch (iOS)
-document.addEventListener('touchend', () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume?.(); } catch { } }, { once: true });
 
 /** Floating bar shown on every tab while a workout is running and its sheet is minimized. */
 export function liveBarHTML() {

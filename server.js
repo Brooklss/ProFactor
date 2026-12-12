@@ -34,6 +34,8 @@ CREATE TABLE IF NOT EXISTS summaries (user_id INTEGER, date TEXT, json TEXT, PRI
 CREATE TABLE IF NOT EXISTS challenges (id INTEGER PRIMARY KEY, code TEXT UNIQUE, name TEXT, type TEXT, start TEXT, end TEXT, goal REAL, description TEXT, creator INTEGER, created INTEGER);
 CREATE TABLE IF NOT EXISTS members (challenge_id INTEGER, user_id INTEGER, joined INTEGER, PRIMARY KEY(challenge_id, user_id));
 CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY, challenge_id INTEGER, user_id INTEGER, kind TEXT, text TEXT, created INTEGER);
+CREATE TABLE IF NOT EXISTS follows (follower INTEGER NOT NULL, followee INTEGER NOT NULL, created INTEGER, PRIMARY KEY(follower, followee));
+CREATE TABLE IF NOT EXISTS likes (user_id INTEGER NOT NULL, target TEXT NOT NULL, created INTEGER, PRIMARY KEY(user_id, target));
 `);
 
 // ---------- helpers ----------
@@ -250,6 +252,36 @@ function cleanAI(out) {
   })).filter(it => it.cal > 0 || it.p + it.c + it.f > 0);
   return { items, notes: String(out?.notes || '').slice(0, 300) };
 }
+/** Calls Gemini with a JSON response schema, trying each configured model in turn. */
+async function geminiJSON({ parts, system, schema, temperature = 0.2, what = 'estimate' }) {
+  let lastErr;
+  for (const [mi, model] of GEMINI_MODELS.entries()) {
+    // free-tier models are sometimes busy: try the fast one first, then fall back to the others
+    const last = mi === GEMINI_MODELS.length - 1;
+    let r;
+    try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_KEY },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts }],
+        generationConfig: { temperature, responseMimeType: 'application/json', responseSchema: schema } }),
+      signal: AbortSignal.timeout(last ? 40000 : 20000),
+    }); } catch (e) { lastErr = Object.assign(new Error('The AI took too long. Try again.'), { status: 504 }); if (last) throw lastErr; continue; }
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 404 || ((r.status === 503 || r.status === 500) && !last)) { lastErr = new Error(`Model ${model} unavailable`); continue; }
+    if (r.status === 503) throw Object.assign(new Error('Google’s free AI is busy right now. Try again in a minute.'), { status: 503 });
+    if (r.status === 429) throw Object.assign(new Error('Free AI limit reached for now. Try again in a minute (or tomorrow if the daily limit is used up).'), { status: 429 });
+    if (r.status === 400 || r.status === 401 || r.status === 403) {
+      if (/api key|permission|unauth/i.test(j.error?.message || '')) throw Object.assign(new Error('The Gemini key on the server was rejected.'), { status: 503 });
+      throw Object.assign(new Error(`AI error: ${j.error?.message || r.status}`), { status: 502 });
+    }
+    if (!r.ok) { lastErr = Object.assign(new Error(`AI error: ${j.error?.message || r.status}`), { status: 502 }); continue; }
+    const cand = j.candidates?.[0];
+    if (!cand || cand.finishReason === 'SAFETY' || cand.finishReason === 'PROHIBITED_CONTENT') throw Object.assign(new Error(`The AI declined to ${what} this.`), { status: 422 });
+    const txt = (cand.content?.parts || []).map(x => x.text || '').join('');
+    try { return JSON.parse(txt.replace(/^```(?:json)?|```$/g, '').trim()); }
+    catch { lastErr = Object.assign(new Error('The AI reply could not be read. Try again.'), { status: 502 }); }
+  }
+  throw lastErr || new Error('AI unavailable');
+}
 async function geminiEstimate({ text, image }) {
   const parts = [];
   if (image) {
@@ -258,33 +290,28 @@ async function geminiEstimate({ text, image }) {
     parts.push({ inline_data: { mime_type: m[1], data: m[2] } });
   }
   parts.push({ text: AI_PROMPT(text) });
-  let lastErr;
-  for (const [mi, model] of GEMINI_MODELS.entries()) {
-    // free-tier models are sometimes busy: try the fast one first, then fall back to the others
-    const last = mi === GEMINI_MODELS.length - 1;
-    let r;
-    try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_KEY },
-      body: JSON.stringify({ systemInstruction: { parts: [{ text: AI_SYSTEM }] }, contents: [{ role: 'user', parts }],
-        generationConfig: { temperature: 0.2, responseMimeType: 'application/json', responseSchema: GEM_SCHEMA } }),
-      signal: AbortSignal.timeout(last ? 40000 : 20000),
-    }); } catch (e) { lastErr = Object.assign(new Error('The AI took too long. Try again.'), { status: 504 }); if (last) throw lastErr; continue; }
-    const j = await r.json().catch(() => ({}));
-    if (r.status === 404 || ((r.status === 503 || r.status === 500) && !last)) { lastErr = new Error(`Model ${model} unavailable`); continue; }
-    if (r.status === 503) throw Object.assign(new Error('Google’s free AI is busy right now. Try again in a minute, or use “Use any AI”.'), { status: 503 });
-    if (r.status === 429) throw Object.assign(new Error('Free AI limit reached for now. Try again in a minute (or tomorrow if the daily limit is used up).'), { status: 429 });
-    if (r.status === 400 || r.status === 401 || r.status === 403) {
-      if (/api key|permission|unauth/i.test(j.error?.message || '')) throw Object.assign(new Error('The Gemini key on the server was rejected.'), { status: 503 });
-      throw Object.assign(new Error(`AI error: ${j.error?.message || r.status}`), { status: 502 });
-    }
-    if (!r.ok) { lastErr = Object.assign(new Error(`AI error: ${j.error?.message || r.status}`), { status: 502 }); continue; }
-    const cand = j.candidates?.[0];
-    if (!cand || cand.finishReason === 'SAFETY' || cand.finishReason === 'PROHIBITED_CONTENT') throw Object.assign(new Error('The AI declined to estimate this photo.'), { status: 422 });
-    const txt = (cand.content?.parts || []).map(x => x.text || '').join('');
-    try { return cleanAI(JSON.parse(txt.replace(/^```(?:json)?|```$/g, '').trim())); }
-    catch { lastErr = Object.assign(new Error('The AI reply could not be read. Try again.'), { status: 502 }); }
-  }
-  throw lastErr || new Error('AI unavailable');
+  return cleanAI(await geminiJSON({ parts, system: AI_SYSTEM, schema: GEM_SCHEMA }));
+}
+
+// ---------- short coaching tips ----------
+const TIPS_SYSTEM = 'You are a concise, encouraging nutrition and strength coach. Reply only with JSON.';
+const TIPS_PROMPT = data => `Here is a summary of my last 14 days from my tracking app (JSON):
+${String(data).slice(0, 5000)}
+Give at most 3 short tips (each under 20 words) that are specific to these numbers and easy to act on this week.
+Cover the most important thing first. If something is going well, you may say so in one tip. No greetings, no emojis, no medical advice.`;
+const TIPS_SCHEMA = { type: 'OBJECT', properties: { tips: { type: 'ARRAY', items: { type: 'STRING' } } }, required: ['tips'] };
+const cleanTips = out => ({ tips: (Array.isArray(out?.tips) ? out.tips : []).map(t => String(t).trim().slice(0, 200)).filter(Boolean).slice(0, 3) });
+async function aiTips(data) {
+  if (AI_PROVIDER === 'gemini') return cleanTips(await geminiJSON({ parts: [{ text: TIPS_PROMPT(data) }], system: TIPS_SYSTEM, schema: TIPS_SCHEMA, temperature: 0.4, what: 'answer' }));
+  if (!anthropic) anthropic = new Anthropic();
+  const resp = await anthropic.beta.messages.create({
+    model: AI_MODEL, max_tokens: 2000, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+    output_config: { effort: 'low', format: { type: 'json_schema', schema: { type: 'object', properties: { tips: { type: 'array', items: { type: 'string' } } }, required: ['tips'], additionalProperties: false } } },
+    system: TIPS_SYSTEM, messages: [{ role: 'user', content: TIPS_PROMPT(data) }],
+  });
+  if (resp.stop_reason === 'refusal') throw Object.assign(new Error('The AI declined to answer.'), { status: 422 });
+  const block = resp.content.find(b => b.type === 'text');
+  return cleanTips(block ? JSON.parse(block.text) : {});
 }
 async function aiEstimate(b) {
   if (AI_PROVIDER === 'gemini') return geminiEstimate(b);
@@ -357,22 +384,104 @@ function streakFor(userId) {
   const rows = db.prepare('SELECT date, json FROM summaries WHERE user_id = ? ORDER BY date DESC LIMIT 400').all(userId);
   const logged = new Set(rows.filter(r => JSON.parse(r.json).logged).map(r => r.date));
   let d = new Date(); let streak = 0;
-  if (!logged.has(d.toISOString().slice(0, 10))) d.setUTCDate(d.getUTCDate() - 1);
+  d.setUTCDate(d.getUTCDate() + 1); // a user ahead of UTC may already be on tomorrow
+  for (let i = 0; i < 2 && !logged.has(d.toISOString().slice(0, 10)); i++) d.setUTCDate(d.getUTCDate() - 1);
   while (logged.has(d.toISOString().slice(0, 10))) { streak++; d.setUTCDate(d.getUTCDate() - 1); }
   return streak;
 }
 function challengeView(c, me) {
   const mem = db.prepare('SELECT u.id, u.username, u.display, u.color FROM members m JOIN users u ON u.id = m.user_id WHERE m.challenge_id = ?').all(c.id);
-  const end = c.end < todayStr() ? c.end : todayStr();
+  // summaries only exist up to each person's own "today", so no need to clamp to the server's (UTC) date
   const board = mem.map(u => {
-    const rows = db.prepare('SELECT date, json FROM summaries WHERE user_id = ? AND date >= ? AND date <= ? ORDER BY date').all(u.id, c.start, end).map(r => ({ date: r.date, s: JSON.parse(r.json) }));
+    const rows = db.prepare('SELECT date, json FROM summaries WHERE user_id = ? AND date >= ? AND date <= ? ORDER BY date').all(u.id, c.start, c.end).map(r => ({ date: r.date, s: JSON.parse(r.json) }));
     const { score, days } = scoreMember(c.type, rows);
-    const today = rows.find(r => r.date === todayStr());
-    return { ...publicUser(u), score, days, streak: streakFor(u.id), loggedToday: !!today?.s.logged };
+    const last = rows[rows.length - 1];
+    const upd = db.prepare('SELECT updated FROM userdata WHERE user_id = ?').get(u.id)?.updated || 0;
+    return { ...publicUser(u), score, days, streak: streakFor(u.id), loggedToday: !!(last && last.date >= todayStr() && last.s.logged), synced: upd, following: isFollowing(me.id, u.id) };
   }).sort((a, b) => b.score - a.score);
   const msgs = db.prepare('SELECT m.id, m.kind, m.text, m.created, u.id AS uid, u.display, u.username, u.color FROM messages m JOIN users u ON u.id = m.user_id WHERE m.challenge_id = ? ORDER BY m.id DESC LIMIT 60').all(c.id)
     .map(m => ({ id: m.id, kind: m.kind, text: m.text, created: m.created, user: { id: m.uid, display: m.display || m.username, color: m.color } })).reverse();
   return { id: c.id, code: c.code, name: c.name, type: c.type, typeLabel: CHALLENGE_TYPES[c.type] || c.type, start: c.start, end: c.end, goal: c.goal, description: c.description, creator: c.creator, isCreator: c.creator === me.id, board, messages: msgs };
+}
+
+// ---------- social: follows, profiles, shared workouts + routines ----------
+const userData = id => { const r = db.prepare('SELECT data, updated FROM userdata WHERE user_id = ?').get(id); if (!r) return null; try { return Object.assign(JSON.parse(r.data), { _updated: r.updated }); } catch { return null; } };
+const live = coll => Object.values(coll || {}).filter(x => x && !x.del);
+const isFollowing = (a, b) => !!db.prepare('SELECT 1 FROM follows WHERE follower = ? AND followee = ?').get(a, b);
+const counts = id => ({ followers: db.prepare('SELECT COUNT(*) n FROM follows WHERE followee = ?').get(id).n, followingCount: db.prepare('SELECT COUNT(*) n FROM follows WHERE follower = ?').get(id).n });
+const sharesWorkouts = d => d?.settings?.shareWorkouts !== false;
+const e1 = (w, r) => (w > 0 && r > 0 ? (r === 1 ? w : w * (1 + r / 30)) : 0);
+/** Workout cards for a user's recent lifts, with PR counts worked out from their full history. */
+function workoutCards(d, sinceDate, limit = 30) {
+  const lifts = live(d?.lifts).sort((a, b) => (a.start || 0) - (b.start || 0) || String(a.date).localeCompare(String(b.date)));
+  const rec = new Map(), out = [];
+  for (const l of lifts) {
+    let prs = 0, vol = 0, sets = 0;
+    const ex = [];
+    for (const e of l.ex || []) {
+      const work = (e.sets || []).filter(s => s.t !== 'w');
+      const key = String(e.n || '').toLowerCase();
+      const r = rec.get(key);
+      let best = 0, top = 0, bestSet = null;
+      for (const s of work) { const v = e1(s.w, s.r); if (v > best) { best = v; bestSet = s; } if ((s.w || 0) > top) top = s.w; vol += s.w > 0 && s.r > 0 ? s.w * s.r : 0; }
+      sets += work.length;
+      if (r) { if (best > r.best + 0.01) prs++; if (top > r.top + 0.01) prs++; }
+      rec.set(key, { best: Math.max(r?.best || 0, best), top: Math.max(r?.top || 0, top) });
+      ex.push({ n: e.n, sets: work.length, best: bestSet ? { w: bestSet.w || 0, r: bestSet.r || 0, sec: bestSet.sec || 0 } : null });
+    }
+    if (l.date >= sinceDate) out.push({ id: l.id, date: l.date, start: l.start || 0, end: l.end || 0, title: l.title || 'Workout', vol: Math.round(vol), sets, prs, ex });
+  }
+  return out.reverse().slice(0, limit);
+}
+const likeInfo = (key, meId) => ({ likes: db.prepare('SELECT COUNT(*) n FROM likes WHERE target = ?').get(key).n, liked: !!db.prepare('SELECT 1 FROM likes WHERE target = ? AND user_id = ?').get(key, meId) });
+
+async function socialRoutes(p, m, req, res, url, me) {
+  if (p === '/api/users/search' && m === 'GET') {
+    const q = String(url.searchParams.get('q') || '').trim().toLowerCase().replace(/^@/, '');
+    if (q.length < 2) return json(res, 200, { users: [] });
+    const rows = db.prepare("SELECT id, username, display, color FROM users WHERE id != ? AND (lower(username) LIKE ? OR lower(display) LIKE ?) ORDER BY (lower(username) = ?) DESC, username LIMIT 15").all(me.id, `%${q}%`, `%${q}%`, q);
+    return json(res, 200, { users: rows.map(u => ({ ...publicUser(u), following: isFollowing(me.id, u.id) })) });
+  }
+  const fm = /^\/api\/follow\/(\d+)$/.exec(p);
+  if (fm && (m === 'POST' || m === 'DELETE')) {
+    const id = Number(fm[1]);
+    if (id === me.id || !db.prepare('SELECT 1 FROM users WHERE id = ?').get(id)) return json(res, 400, { error: 'Can’t follow that user' });
+    if (m === 'POST') { if (!rateLimit('follow:' + me.id, 60, 36e5)) return json(res, 429, { error: 'Slow down' }); db.prepare('INSERT OR IGNORE INTO follows VALUES (?,?,?)').run(me.id, id, Date.now()); }
+    else db.prepare('DELETE FROM follows WHERE follower = ? AND followee = ?').run(me.id, id);
+    return json(res, 200, { ok: true, following: m === 'POST', ...counts(id) });
+  }
+  if (p === '/api/social' && m === 'GET') {
+    const map = sql => db.prepare(sql).all(me.id).map(u => ({ ...publicUser(u), following: isFollowing(me.id, u.id), followsYou: isFollowing(u.id, me.id) }));
+    return json(res, 200, { ...counts(me.id),
+      followingList: map('SELECT u.* FROM follows f JOIN users u ON u.id = f.followee WHERE f.follower = ? ORDER BY f.created DESC'),
+      followerList: map('SELECT u.* FROM follows f JOIN users u ON u.id = f.follower WHERE f.followee = ? ORDER BY f.created DESC') });
+  }
+  const pm = /^\/api\/profile\/(\d+)$/.exec(p);
+  if (pm && m === 'GET') {
+    const id = Number(pm[1]);
+    const u = db.prepare('SELECT id, username, display, color FROM users WHERE id = ?').get(id);
+    if (!u) return json(res, 404, { error: 'Not found' });
+    const following = isFollowing(me.id, id), canSee = id === me.id || following;
+    const d = canSee ? userData(id) : null;
+    const showWorkouts = canSee && (id === me.id || sharesWorkouts(d));
+    const all = showWorkouts ? live(d?.lifts) : [];
+    return json(res, 200, { user: publicUser(u), ...counts(id), following, followsYou: isFollowing(id, me.id), canSee, private: canSee && !showWorkouts,
+      stats: showWorkouts ? { workouts: all.length, streak: streakFor(id) } : null,
+      workouts: showWorkouts ? workoutCards(d, '0000', 25) : [],
+      routines: showWorkouts ? live(d?.routines).map(r => ({ id: r.id, name: r.name, notes: r.notes || '', ex: (r.ex || []).map(e => ({ n: e.n, sets: e.sets, lo: e.lo, hi: e.hi, rest: e.rest })) })) : [] });
+  }
+  if (p === '/api/feed/like' && m === 'POST') {
+    const b = await readBody(req);
+    const key = String(b.key || '').slice(0, 120);
+    if (!/^(lift|cardio|day):\d+:[\w.-]+$/.test(key)) return json(res, 400, { error: 'Bad target' });
+    const owner = Number(key.split(':')[1]);
+    const ok = owner === me.id || isFollowing(me.id, owner) || db.prepare('SELECT 1 FROM members m1 JOIN members m2 ON m1.challenge_id = m2.challenge_id WHERE m1.user_id = ? AND m2.user_id = ?').get(me.id, owner);
+    if (!ok) return json(res, 403, { error: 'Follow them first' });
+    if (b.on === false) db.prepare('DELETE FROM likes WHERE user_id = ? AND target = ?').run(me.id, key);
+    else db.prepare('INSERT OR IGNORE INTO likes VALUES (?,?,?)').run(me.id, key, Date.now());
+    return json(res, 200, likeInfo(key, me.id));
+  }
+  return null;
 }
 
 // ---------- routes ----------
@@ -459,6 +568,17 @@ async function api(req, res, url) {
     return json(res, 200, { version });
   }
 
+  if (p === '/api/ai/tips' && m === 'POST') {
+    if (!AI_ENABLED) return json(res, 503, { error: 'AI is not set up on this server.' });
+    if (!rateLimit('tips:' + me.id, 12, 36e5)) return json(res, 429, { error: 'Tip limit reached, try again later' });
+    const b = await readBody(req);
+    try { return json(res, 200, await aiTips(JSON.stringify(b.summary || {}))); }
+    catch (e) {
+      if (e.status) return json(res, e.status, { error: e.message });
+      if (AI_PROVIDER === 'anthropic' && e instanceof Anthropic.APIError) return json(res, 502, { error: `AI error: ${e.message}` });
+      return json(res, 502, { error: 'Could not reach the AI. Try again.' });
+    }
+  }
   if (p === '/api/ai/food' && m === 'POST') {
     if (!AI_ENABLED) return json(res, 503, { error: 'AI logging is not set up on this server (add GEMINI_API_KEY to .env).' });
     if (!rateLimit('ai:' + me.id, 40, 36e5)) return json(res, 429, { error: 'AI limit reached, try again later' });
@@ -475,31 +595,45 @@ async function api(req, res, url) {
   }
 
   // Mini feed: recent activity of everyone you share a challenge with (from shared daily summaries only)
+  const sr = await socialRoutes(p, m, req, res, url, me);
+  if (sr !== null) return sr;
   if (p === '/api/feed' && m === 'GET') {
-    const ids = [...new Set([me.id, ...db.prepare('SELECT DISTINCT m2.user_id AS id FROM members m1 JOIN members m2 ON m1.challenge_id = m2.challenge_id WHERE m1.user_id = ?').all(me.id).map(r => r.id)])];
+    const mates = db.prepare('SELECT DISTINCT m2.user_id AS id FROM members m1 JOIN members m2 ON m1.challenge_id = m2.challenge_id WHERE m1.user_id = ?').all(me.id).map(r => r.id);
+    const follows = db.prepare('SELECT followee AS id FROM follows WHERE follower = ?').all(me.id).map(r => r.id);
+    const ids = [...new Set([me.id, ...follows, ...mates])];
     const since = new Date(Date.now() - 14 * 864e5).toISOString().slice(0, 10);
     const users = {}, items = [];
+    const addUser = u => { users[u.id] = { id: u.id, display: u.display || u.username, username: u.username, color: u.color }; };
     for (const id of ids) {
       const u = db.prepare('SELECT id, username, display, color FROM users WHERE id = ?').get(id); if (!u) continue;
-      users[id] = { id, display: u.display || u.username, color: u.color };
+      addUser(u);
+      const d = userData(id);
+      const share = d && (id === me.id || sharesWorkouts(d));
+      if (share) {
+        for (const w of workoutCards(d, since, 20)) { const key = `lift:${id}:${w.id}`; items.push({ u: id, kind: 'lift', key, at: w.end || w.start || Date.parse(w.date + 'T18:00:00Z'), date: w.date, w, ...likeInfo(key, me.id) }); }
+        for (const c of live(d.workouts).filter(c => c.date >= since)) { const key = `cardio:${id}:${c.id}`; items.push({ u: id, kind: 'cardio', key, at: c.u || Date.parse(c.date + 'T18:00:00Z'), date: c.date, c: { name: c.name || 'Cardio', minutes: c.minutes || 0, kcal: c.kcal || 0, hiit: c.kind === 'hiit', distance: c.distance || 0 }, ...likeInfo(key, me.id) }); }
+      }
       const rows = db.prepare('SELECT date, json FROM summaries WHERE user_id = ? AND date >= ? ORDER BY date DESC').all(id, since);
       for (const r of rows) {
-        const x = JSON.parse(r.json), at = Math.min(Date.parse(r.date + 'T23:00:00Z'), Date.now() - 36e5);
-        if (x.lifts) items.push({ u: id, date: r.date, at, kind: 'lift', n: x.lifts, vol: x.liftVol || 0, titles: x.lt || [] });
-        if (x.sessions) items.push({ u: id, date: r.date, at: at - 1, kind: 'cardio', n: x.sessions, min: x.cardioMin || 0, titles: x.ct || [] });
+        const x = JSON.parse(r.json), at = Math.min(Date.parse(r.date + 'T21:00:00Z'), Date.now() - 36e5);
+        if (!share && x.lifts) items.push({ u: id, date: r.date, at, kind: 'liftsum', n: x.lifts, vol: x.liftVol || 0, titles: x.lt || [] });
         const onCal = x.logged && x.tCal && Math.abs(x.cal - x.tCal) <= x.tCal * 0.1, onP = x.logged && x.tP && x.p >= x.tP * 0.95;
-        if (onCal || onP) items.push({ u: id, date: r.date, at: at - 2, kind: 'nutrition', cal: onCal, p: onP });
+        if (onCal || onP) { const key = `day:${id}:${r.date}`; items.push({ u: id, date: r.date, at: at - 2, kind: 'nutrition', key, cal: onCal, p: onP, ...likeInfo(key, me.id) }); }
       }
     }
     const msgs = db.prepare(`SELECT msg.user_id, msg.kind, msg.text, msg.created, c.name AS cname, c.id AS cid FROM messages msg
       JOIN members mm ON mm.challenge_id = msg.challenge_id AND mm.user_id = ? JOIN challenges c ON c.id = msg.challenge_id
       WHERE msg.created > ? ORDER BY msg.created DESC LIMIT 30`).all(me.id, Date.now() - 14 * 864e5);
     for (const mg of msgs) {
-      if (!users[mg.user_id]) { const u = db.prepare('SELECT id, username, display, color FROM users WHERE id = ?').get(mg.user_id); if (u) users[u.id] = { id: u.id, display: u.display || u.username, color: u.color }; }
+      if (!users[mg.user_id]) { const u = db.prepare('SELECT id, username, display, color FROM users WHERE id = ?').get(mg.user_id); if (u) addUser(u); }
       items.push({ u: mg.user_id, at: mg.created, kind: mg.kind === 'event' ? 'event' : 'msg', cheer: mg.kind === 'cheer', text: mg.text, challenge: mg.cname, cid: mg.cid });
     }
+    for (const f of db.prepare('SELECT f.follower, f.created, u.id, u.username, u.display, u.color FROM follows f JOIN users u ON u.id = f.follower WHERE f.followee = ? AND f.created > ? ORDER BY f.created DESC LIMIT 10').all(me.id, Date.now() - 14 * 864e5)) {
+      if (!users[f.id]) addUser(f);
+      items.push({ u: f.id, at: f.created, kind: 'follow', back: follows.includes(f.id) });
+    }
     items.sort((a, b) => b.at - a.at);
-    return json(res, 200, { me: me.id, users, items: items.slice(0, 40), friends: ids.length - 1 });
+    return json(res, 200, { me: me.id, users, items: items.slice(0, 60), friends: ids.length - 1, following: follows.length });
   }
   if (p === '/api/feed/cheer' && m === 'POST') {
     if (!rateLimit('msg:' + me.id, 60, 6e4)) return json(res, 429, { error: 'Slow down' });

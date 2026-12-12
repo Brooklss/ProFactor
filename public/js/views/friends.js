@@ -1,10 +1,12 @@
 // Friends: account sign-in, challenges, leaderboards, chat + cheers.
-import { S, getAuth, setAuth, apiFetch, sync, syncStatus, replaceAll, merge } from '../store.js';
+import { S, getAuth, setAuth, apiFetch, sync, syncStatus, replaceAll, merge, add, list, resetAll } from '../store.js';
 import { A, sheet, sheetHead, toast, icon, seg, confirmBox } from '../ui.js';
-import { esc, num, today, addDays, prettyDate, shortDate, ago, dayDiff } from '../util.js';
+import { esc, num, today, addDays, prettyDate, shortDate, ago, dayDiff, uid, debounce } from '../util.js';
+import { exAva } from './lift.js';
+import { buzz } from '../fx.js';
 import { loggingStreak } from '../calc.js';
 
-const state = { challenges: null, loading: false, err: '', cfg: { challengeTypes: {} }, feed: null, feedAll: false, cheered: {} };
+const state = { challenges: null, loading: false, err: '', cfg: { challengeTypes: {} }, feed: null, feedAll: false, cheered: {}, social: null, tab: 'feed' };
 const rerender = () => window.dispatchEvent(new Event('pf:render'));
 export function setFriendsConfig(c) { state.cfg = c; }
 
@@ -17,38 +19,132 @@ export async function loadChallenges() {
     else state.err = e.message;
   }
   state.loading = false; rerender();
-  loadFeed();
+  loadFeed(); loadSocial();
 }
 async function loadFeed() {
   try { state.feed = await apiFetch('/api/feed'); localStorage.setItem('pf:feed', JSON.stringify(state.feed)); }
   catch { try { state.feed ||= JSON.parse(localStorage.getItem('pf:feed') || 'null'); } catch { } state.feed ||= { items: [], users: {} }; }
   rerender();
 }
-const kFmt = kg => { const lb = S().profile?.units !== 'metric'; const v = lb ? kg * 2.20462 : kg; return (v >= 1000 ? num(v / 1000, 1) + 'k' : num(v)) + (lb ? ' lb' : ' kg'); };
-function feedLine(it, isMe) {
-  const t = it.titles?.length ? `<b>${esc(it.titles.join(', '))}</b>` : '';
-  if (it.kind === 'lift') return { ic: 'dumbbell', c: 'var(--purple)', txt: `finished ${t || `${it.n} workout${it.n > 1 ? 's' : ''}`}${it.vol ? ` · ${kFmt(it.vol)} lifted` : ''}`, what: it.titles?.[0] || 'their workout' };
-  if (it.kind === 'cardio') return { ic: 'heart', c: 'var(--p)', txt: `did ${t || `${it.n} cardio session${it.n > 1 ? 's' : ''}`} · ${it.min} min`, what: it.titles?.[0] || 'their cardio' };
-  if (it.kind === 'nutrition') return { ic: 'check', c: 'var(--ok)', txt: it.cal && it.p ? 'hit calories <i>and</i> protein' : it.cal ? 'hit their calorie target' : 'hit their protein target', what: 'nailing their targets' };
-  if (it.kind === 'event') return { ic: 'trophy', c: 'var(--gold)', txt: `${esc(it.text)} · <span class="muted">${esc(it.challenge)}</span>` };
-  return { ic: it.cheer ? 'spark' : 'chat', c: it.cheer ? 'var(--gold)' : 'var(--blue)', txt: `${it.cheer ? '' : '“'}${esc(it.text)}${it.cheer ? '' : '”'} · <span class="muted">${esc(it.challenge)}</span>` };
+const kFmt = kg => { const lb = S().profile?.units !== 'metric'; const v = lb ? kg * 2.20462 : kg; return (v >= 10000 ? num(v / 1000, 1) + 'k' : num(v)) + (lb ? ' lb' : ' kg'); };
+const wFmt = kg => { const lb = S().profile?.units !== 'metric'; return `${num(lb ? kg * 2.20462 : kg, 1)} ${lb ? 'lb' : 'kg'}`; };
+const ava = (u, cls = 'sm') => `<span class="avatar ${cls}" style="background:${u?.color || '#888'}">${esc((u?.display || '?')[0].toUpperCase())}</span>`;
+const whenOf = it => it.at && Date.now() - it.at < 864e5 * 1.5 && !(it.kind === 'nutrition' || it.kind === 'liftsum') ? ago(it.at) : it.date ? (it.date === today() ? 'Today' : it.date === addDays(today(), -1) ? 'Yesterday' : prettyDate(it.date)) : ago(it.at);
+const mins = w => w.end && w.start && w.end - w.start > 60000 ? Math.round((w.end - w.start) / 60000) : 0;
+
+function likeBtn(it) {
+  if (!it.key) return '';
+  return `<button class="like-btn ${it.liked ? 'on' : ''}" aria-label="${it.liked ? 'Unlike' : 'Like'}" data-a="${A(async el => {
+    it.liked = !it.liked; it.likes += it.liked ? 1 : -1; el.classList.toggle('on', it.liked); el.querySelector('b').textContent = it.likes || ''; if (it.liked) el.classList.add('pop'); setTimeout(() => el.classList.remove('pop'), 400);
+    try { Object.assign(it, await apiFetch('/api/feed/like', { method: 'POST', body: { key: it.key, on: it.liked } })); } catch (e) { toast(e.message); }
+  })}">${it.liked ? '❤️' : '🤍'}<b>${it.likes || ''}</b></button>`;
+}
+function liftItem(it, u, isMe) {
+  const w = it.w, m = mins(w);
+  return `<article class="fcard">
+    <header class="fhead" data-a="${A(() => openProfile(it.u))}">${ava(u)}<div class="grow"><b>${isMe ? 'You' : esc(u.display)}</b><div class="tiny muted">${whenOf(it)}</div></div>${w.prs ? `<span class="pr-badge">${icon('medal', 12)} ${w.prs} PR${w.prs === 1 ? '' : 's'}</span>` : ''}</header>
+    <h3 class="ftitle">${esc(w.title)}</h3>
+    <div class="fstats">${m ? `<div><span>Time</span><b>${m} min</b></div>` : ''}<div><span>Volume</span><b>${kFmt(w.vol)}</b></div><div><span>Sets</span><b>${w.sets}</b></div><div><span>Exercises</span><b>${w.ex.length}</b></div></div>
+    <div class="fex">${w.ex.slice(0, 4).map(e => `<div class="fex-row">${exAva(e.n)}<span class="grow">${e.sets} × ${esc(e.n)}</span><span class="muted small">${e.best ? e.best.w > 0 ? `${wFmt(e.best.w)} × ${e.best.r}` : e.best.sec ? `${e.best.sec}s` : `${e.best.r} reps` : ''}</span></div>`).join('')}
+      ${w.ex.length > 4 ? `<div class="muted small" style="padding:4px 0 0 52px">+${w.ex.length - 4} more</div>` : ''}</div>
+    <footer class="ffoot">${likeBtn(it)}${!isMe ? `<button class="chip mini" data-a="${A(() => copyRoutine({ name: w.title, ex: w.ex.map(e => ({ n: e.n, sets: e.sets || 3, lo: e.best?.r || 8, hi: e.best?.r || 12, rest: 120 })) }, u))}">${icon('copy', 13)} Save as routine</button>` : ''}</footer></article>`;
+}
+function smallItem(it, u, isMe) {
+  const who = `<b>${isMe ? 'You' : esc(u.display)}</b>`;
+  let ic = 'spark', c = 'var(--blue)', txt = '';
+  if (it.kind === 'cardio') { ic = 'heart'; c = 'var(--p)'; txt = `${who} did <b>${esc(it.c.name)}</b> · ${num(it.c.minutes)} min${it.c.kcal ? ` · ${num(it.c.kcal)} kcal` : ''}${it.c.hiit ? ' <span class="tag-hiit">HIIT</span>' : ''}`; }
+  else if (it.kind === 'liftsum') { ic = 'dumbbell'; c = 'var(--purple)'; txt = `${who} finished ${it.titles?.length ? `<b>${esc(it.titles.join(', '))}</b>` : `${it.n} workout${it.n > 1 ? 's' : ''}`}${it.vol ? ` · ${kFmt(it.vol)}` : ''}`; }
+  else if (it.kind === 'nutrition') { ic = 'target'; c = 'var(--ok)'; txt = `${who} ${it.cal && it.p ? 'hit calories <i>and</i> protein' : it.cal ? 'hit their calorie target' : 'hit their protein target'} 🎯`; }
+  else if (it.kind === 'event') { ic = 'trophy'; c = 'var(--gold)'; txt = `${who} ${esc(it.text)} · <span class="muted">${esc(it.challenge)}</span>`; }
+  else if (it.kind === 'follow') { ic = 'users'; c = 'var(--teal)'; txt = `${who} started following you`; }
+  else { ic = it.cheer ? 'spark' : 'chat'; c = it.cheer ? 'var(--gold)' : 'var(--blue)'; txt = `${who} ${it.cheer ? '' : '“'}${esc(it.text)}${it.cheer ? '' : '”'} · <span class="muted">${esc(it.challenge)}</span>`; }
+  return `<div class="frow"><span class="fico" style="--c:${c}">${icon(ic, 15)}</span><div class="grow" data-a="${A(() => openProfile(it.u))}"><div class="small">${txt}</div><div class="tiny muted">${whenOf(it)}</div></div>
+    ${it.kind === 'follow' && !it.back ? `<button class="chip mini on" data-a="${A(async () => { await follow(it.u, true); it.back = true; loadFeed(); })}">Follow back</button>` : likeBtn(it)}</div>`;
 }
 function feedHTML() {
   const f = state.feed;
-  if (!f) return '';
+  if (!f) return '<div class="loading"><span class="spinner"></span></div>';
   const items = f.items || [];
-  const shown = state.feedAll ? items : items.slice(0, 6);
-  const when = it => it.date ? (it.date === today() ? 'today' : it.date === addDays(today(), -1) ? 'yesterday' : shortDate(it.date)) : ago(it.at);
-  return `<div class="card feed"><div class="card-head"><h3>Activity</h3><span class="muted small">last 2 weeks</span></div>
-    ${items.length ? shown.map(it => {
-      const u = f.users[it.u] || { display: '?', color: '#888' }, isMe = it.u === f.me, L = feedLine(it, isMe);
-      const key = `${it.u}|${it.kind}|${it.date || it.at}`;
-      const canCheer = !isMe && L.what && (it.kind === 'lift' || it.kind === 'cardio' || it.kind === 'nutrition');
-      return `<div class="feed-row"><span class="avatar sm" style="background:${u.color}">${esc(u.display[0].toUpperCase())}</span>
-        <div class="grow"><div class="small"><b>${isMe ? 'You' : esc(u.display)}</b> ${L.txt}</div><div class="tiny muted"><span style="color:${L.c}">${icon(L.ic, 11)}</span> ${when(it)}</div></div>
-        ${canCheer ? `<button class="cheer-btn ${state.cheered[key] ? 'on' : ''}" ${state.cheered[key] ? 'disabled' : ''} aria-label="Cheer" data-a="${A(async () => { try { await apiFetch('/api/feed/cheer', { method: 'POST', body: { to: it.u, what: L.what } }); state.cheered[key] = 1; toast('Cheer sent'); loadFeed(); } catch (e) { toast(e.message); } })}">👏</button>` : ''}</div>`;
-    }).join('') : `<div class="muted small" style="padding:6px 0">${f.friends ? 'Nothing yet. Workouts, cardio and days on target show up here.' : 'Join or create a challenge and your friends’ workouts and wins will show up here.'}</div>`}
-    ${items.length > 6 ? `<button class="link" style="margin-top:6px" data-a="${A(() => { state.feedAll = !state.feedAll; rerender(); })}">${state.feedAll ? 'Show less' : `Show ${items.length - 6} more`}</button>` : ''}</div>`;
+  if (!items.length) return `<div class="card pad center feed-empty"><div style="font-size:40px">👋</div><b>Your feed is quiet</b>
+    <p class="muted small">Follow friends to see their workouts, PRs and routines here. Share your username <b>@${esc(getAuth()?.user.username || '')}</b> so they can find you.</p>
+    <button class="btn" data-a="${A(openSearch)}">${icon('search', 16)} Find friends</button></div>`;
+  const shown = state.feedAll ? items : items.slice(0, 15);
+  // group the small rows between big workout cards
+  let html = '', small = [];
+  const flush = () => { if (small.length) { html += `<div class="card fsmall">${small.join('')}</div>`; small = []; } };
+  for (const it of shown) {
+    const u = f.users[it.u] || { display: '?', color: '#888' }, isMe = it.u === f.me;
+    if (it.kind === 'lift') { flush(); html += liftItem(it, u, isMe); } else small.push(smallItem(it, u, isMe));
+  }
+  flush();
+  return html + (items.length > 15 ? `<button class="btn ghost block" data-a="${A(() => { state.feedAll = !state.feedAll; rerender(); })}">${state.feedAll ? 'Show less' : `Show ${items.length - 15} more`}</button>` : '');
+}
+
+// ---------- follows + profiles ----------
+async function loadSocial() { try { state.social = await apiFetch('/api/social'); localStorage.setItem('pf:social', JSON.stringify(state.social)); } catch { try { state.social ||= JSON.parse(localStorage.getItem('pf:social') || 'null'); } catch { } } rerender(); }
+async function follow(id, on) {
+  try { const r = await apiFetch(`/api/follow/${id}`, { method: on ? 'POST' : 'DELETE' }); buzz('light'); toast(on ? 'Following' : 'Unfollowed'); loadSocial(); return r; }
+  catch (e) { toast(e.message); return null; }
+}
+function copyRoutine(r, from) {
+  const name = r.name || 'Routine';
+  add('routines', { id: uid(), name: list('routines').some(x => x.name === name) ? `${name} (${from?.display || 'copy'})` : name, notes: r.notes || '', ex: (r.ex || []).map(e => ({ n: e.n, sets: e.sets || 3, lo: e.lo || 8, hi: e.hi || 12, rest: e.rest ?? 120 })), from: from?.username || undefined });
+  buzz('success'); toast(`Saved “${name}” to your routines`);
+}
+function userRow(u, after) {
+  return `<div class="urow">${ava(u)}<button class="grow ulink" data-a="${A(() => openProfile(u.id))}"><b>${esc(u.display)}</b><div class="tiny muted">@${esc(u.username)}${u.followsYou ? ' · follows you' : ''}</div></button>
+    <button class="chip mini ${u.following ? '' : 'on'}" data-a="${A(async () => { const r = await follow(u.id, !u.following); if (r) { u.following = r.following; after?.(); } })}">${u.following ? 'Following' : 'Follow'}</button></div>`;
+}
+function openSearch() {
+  const st = { q: '', users: null, busy: false };
+  const run = debounce(async () => {
+    if (st.q.trim().length < 2) { st.users = null; s.update(); return; }
+    st.busy = true; s.update();
+    try { st.users = (await apiFetch('/api/users/search?q=' + encodeURIComponent(st.q.trim()))).users; } catch (e) { toast(e.message); }
+    st.busy = false; s.update();
+  }, 300);
+  const me = getAuth()?.user;
+  const s = sheet(sh => `${sheetHead('Find friends', sh)}<div class="pad">
+    <div class="searchbar">${icon('search', 18)}<input class="search-in" id="fs-q" placeholder="Search name or @username" autocapitalize="none" value="${esc(st.q)}" data-in="${A(el => { st.q = el.value; run(); })}"></div>
+    ${st.busy ? '<div class="loading"><span class="spinner"></span></div>' : st.users ? (st.users.map(u => userRow(u, () => s.update())).join('') || '<div class="empty">No one found. Ask them for their username.</div>') : ''}
+    <div class="card pad mt"><b>Invite a friend</b><p class="muted small">Share your username so they can follow you and copy your routines.</p>
+      <button class="btn block" data-a="${A(async () => { const text = `Follow me on ProFactor: @${me.username}\n${location.origin}`; try { if (navigator.share) await navigator.share({ title: 'ProFactor', text }); else { await navigator.clipboard.writeText(text); toast('Copied'); } } catch { } })}">${icon('users', 16)} Share @${esc(me.username)}</button></div></div>`, { full: true });
+  s.afterRender = () => { const q = s.body.querySelector('#fs-q'); if (q && document.activeElement !== q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } };
+}
+function openSocialList(tab = 'followers') {
+  const st = { tab };
+  const s = sheet(sh => {
+    const so = state.social || { followerList: [], followingList: [] };
+    const arr = st.tab === 'followers' ? so.followerList : so.followingList;
+    return `${sheetHead('Friends', sh)}<div class="pad">${seg([{ v: 'followers', label: `Followers ${so.followers ?? ''}` }, { v: 'following', label: `Following ${so.followingCount ?? ''}` }], st.tab, v => { st.tab = v; sh.update(); })}
+      ${arr.map(u => userRow(u, () => sh.update())).join('') || `<div class="empty">${st.tab === 'followers' ? 'No followers yet. Share your username!' : 'You’re not following anyone yet.'}</div>`}
+      <button class="btn ghost block mt" data-a="${A(openSearch)}">${icon('search', 16)} Find friends</button></div>`;
+  }, { full: true });
+  loadSocial().then(() => !s.closed && s.update());
+}
+export function openProfile(id) {
+  const st = { p: null, tab: 'workouts', open: null };
+  const s = sheet(sh => {
+    const p = st.p;
+    if (!p) return `${sheetHead('Profile', sh)}<div class="loading"><span class="spinner"></span></div>`;
+    const isMe = p.user.id === getAuth()?.user.id;
+    const head = `<div class="prof-head">${ava(p.user, 'xl')}<h2>${esc(p.user.display)}</h2><div class="muted small">@${esc(p.user.username)}${p.followsYou && !isMe ? ' · follows you' : ''}</div>
+      <div class="prof-counts"><div><b>${p.stats?.workouts ?? '–'}</b><span>Workouts</span></div><div><b>${p.followers}</b><span>Followers</span></div><div><b>${p.followingCount}</b><span>Following</span></div>${p.stats ? `<div><b>${p.stats.streak}🔥</b><span>Day streak</span></div>` : ''}</div>
+      ${isMe ? '' : `<button class="btn ${p.following ? 'ghost' : ''} block mt" data-a="${A(async () => { const r = await follow(p.user.id, !p.following); if (r) load(); })}">${p.following ? 'Following ✓' : 'Follow'}</button>`}</div>`;
+    if (!p.canSee) return `${sheetHead('', sh)}<div class="pad">${head}<div class="empty">Follow ${esc(p.user.display)} to see their workouts and routines.</div></div>`;
+    if (p.private) return `${sheetHead('', sh)}<div class="pad">${head}<div class="empty">${esc(p.user.display)} keeps workouts private.</div></div>`;
+    const body = st.tab === 'routines'
+      ? (p.routines.map(r => `<div class="card"><div class="row between"><b>${esc(r.name)}</b><span class="muted small">${r.ex.length} exercises</span></div>
+          <div class="fex mt">${r.ex.map(e => `<div class="fex-row">${exAva(e.n)}<span class="grow">${esc(e.n)}</span><span class="muted small">${e.sets} × ${e.lo && e.hi ? (e.lo === e.hi ? e.lo : `${e.lo}–${e.hi}`) : '–'}</span></div>`).join('')}</div>
+          ${isMe ? '' : `<button class="btn block mt" data-a="${A(() => copyRoutine(r, p.user))}">${icon('copy', 16)} Copy to my routines</button>`}</div>`).join('') || '<div class="empty">No routines yet.</div>')
+      : (p.workouts.map(w => `<div class="card"><div class="row between"><b>${esc(w.title)}</b>${w.prs ? `<span class="pr-badge">${icon('medal', 12)} ${w.prs}</span>` : ''}</div>
+          <div class="muted small">${prettyDate(w.date)} · ${kFmt(w.vol)} · ${w.sets} sets${mins(w) ? ` · ${mins(w)} min` : ''}</div>
+          <div class="fex mt">${w.ex.map(e => `<div class="fex-row">${exAva(e.n)}<span class="grow">${e.sets} × ${esc(e.n)}</span><span class="muted small">${e.best ? e.best.w > 0 ? `${wFmt(e.best.w)} × ${e.best.r}` : `${e.best.r || e.best.sec + 's'}` : ''}</span></div>`).join('')}</div>
+          ${isMe ? '' : `<button class="btn ghost block mt" data-a="${A(() => copyRoutine({ name: w.title, ex: w.ex.map(e => ({ n: e.n, sets: e.sets || 3, lo: e.best?.r || 8, hi: e.best?.r || 12, rest: 120 })) }, p.user))}">${icon('copy', 16)} Save as my routine</button>`}</div>`).join('') || '<div class="empty">No workouts yet.</div>');
+    return `${sheetHead('', sh)}<div class="pad">${head}<div class="mt">${seg([{ v: 'workouts', label: 'Workouts' }, { v: 'routines', label: `Routines (${p.routines.length})` }], st.tab, v => { st.tab = v; sh.update(); })}</div>${body}</div>`;
+  }, { full: true });
+  async function load() { try { st.p = await apiFetch(`/api/profile/${id}`); } catch (e) { toast(e.message); } if (!s.closed) s.update(); }
+  load();
 }
 
 export function renderFriends() {
@@ -57,16 +153,18 @@ export function renderFriends() {
   if (state.challenges == null && !state.loading) loadChallenges();
   const list = state.challenges || [];
   const active = list.filter(c => c.end >= today()), past = list.filter(c => c.end < today());
-  return `<header class="top"><h1>Friends</h1><button class="icon-btn" data-a="${A(loadChallenges)}">${icon('sync', 20)}</button></header>
-    <div class="card me-card"><span class="avatar" style="background:${a.user.color}">${esc((a.user.display || a.user.username)[0].toUpperCase())}</span>
-      <div class="grow"><b>${esc(a.user.display || a.user.username)}</b><div class="muted small">@${esc(a.user.username)} · ${loggingStreak()}-day streak</div></div>
-      <span class="muted tiny">${syncStatus.state === 'ok' ? 'Synced ' + ago(syncStatus.at) : syncStatus.state === 'error' ? 'Sync error' : syncStatus.state === 'syncing' ? 'Syncing…' : syncStatus.state === 'offline' ? 'Offline · syncs later' : ''}</span></div>
-    <div class="row gap"><button class="btn grow" data-a="${A(openCreate)}">${icon('trophy', 16)} New challenge</button><button class="btn ghost grow" data-a="${A(openJoin)}">Join with code</button></div>
+  const so = state.social;
+  return `<header class="top"><h1>Friends</h1><div class="row gap" style="gap:4px"><button class="icon-btn" aria-label="Find friends" data-a="${A(openSearch)}">${icon('search', 20)}</button><button class="icon-btn" aria-label="Refresh" data-a="${A(loadChallenges)}">${icon('sync', 20)}</button></div></header>
+    <div class="card me-card">${ava(a.user, '')}
+      <div class="grow"><b>${esc(a.user.display || a.user.username)}</b><div class="muted small">@${esc(a.user.username)} · ${loggingStreak()}-day streak</div>
+        <div class="me-counts"><button data-a="${A(() => openSocialList('followers'))}"><b>${so?.followers ?? '–'}</b> followers</button><button data-a="${A(() => openSocialList('following'))}"><b>${so?.followingCount ?? '–'}</b> following</button><button data-a="${A(() => openProfile(a.user.id))}">My profile</button></div></div>
+      <span class="muted tiny" style="align-self:flex-start">${syncStatus.state === 'ok' ? 'Synced ' + ago(syncStatus.at) : syncStatus.state === 'error' ? 'Sync error' : syncStatus.state === 'syncing' ? 'Syncing…' : syncStatus.state === 'offline' ? 'Offline · syncs later' : ''}</span></div>
+    ${seg([{ v: 'feed', label: 'Feed' }, { v: 'challenges', label: `Challenges${active.length ? ` (${active.length})` : ''}` }], state.tab, v => { state.tab = v; rerender(); window.scrollTo(0, 0); })}
     ${state.err ? `<div class="empty">${esc(state.err)}</div>` : ''}
-    ${feedHTML()}
+    ${state.tab === 'feed' ? feedHTML() : `<div class="row gap"><button class="btn grow" data-a="${A(openCreate)}">${icon('trophy', 16)} New challenge</button><button class="btn ghost grow" data-a="${A(openJoin)}">Join with code</button></div>
     ${state.loading && !list.length ? '<div class="loading"><span class="spinner"></span></div>' : ''}
-    ${active.length ? `<div class="section-label">Active</div>${active.map(challengeCard).join('')}` : (!state.loading ? `<div class="card pad center"><div style="font-size:42px">🏆</div><b>Compete with friends</b><p class="muted small">Create a challenge, share the code, and race on logging streaks, protein, weight loss, steps, HIIT sessions or VO2 max gains. Only daily summaries are shared, never your food diary.</p></div>` : '')}
-    ${past.length ? `<div class="section-label">Finished</div>${past.map(challengeCard).join('')}` : ''}`;
+    ${active.length ? `<div class="section-label">Active</div>${active.map(challengeCard).join('')}` : (!state.loading ? `<div class="card pad center"><div style="font-size:42px">🏆</div><b>Compete with friends</b><p class="muted small">Create a challenge, share the code, and race on logging streaks, protein, weight loss, steps, lifting volume, HIIT sessions or VO2 max gains. Only daily totals are shared, never your food diary.</p></div>` : '')}
+    ${past.length ? `<div class="section-label">Finished</div>${past.map(challengeCard).join('')}` : ''}`}`;
 }
 
 function challengeCard(c) {
@@ -150,10 +248,10 @@ export async function openChallenge(id) {
       ${seg([{ v: 'board', label: 'Leaderboard' }, { v: 'chat', label: `Chat (${c.messages.filter(m => m.kind !== 'event').length})` }], st.tab, v => { st.tab = v; sh.update(); })}
       ${st.tab === 'board' ? `<div class="board">${c.board.map((b, i) => `<div class="board-row ${b.id === me ? 'me' : ''}">
           <span class="rank">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span><span class="avatar sm" style="background:${b.color}">${esc(b.display[0].toUpperCase())}</span>
-          <div class="grow"><b>${esc(b.display)}</b><div class="muted tiny">🔥 ${b.streak}-day streak · ${b.days} days logged ${b.loggedToday ? '· ✓ today' : ''}</div></div>
+          <div class="grow" data-a="${A(() => openProfile(b.id))}"><b>${esc(b.display)}</b><div class="muted tiny">🔥 ${b.streak}-day streak · ${b.days} days logged ${b.loggedToday ? '· ✓ today' : ''}${b.synced ? ` · updated ${ago(b.synced)}` : ' · hasn’t synced yet'}</div></div>
           <b>${fmtScore(c, b.score)}</b>
           ${b.id !== me ? `<button class="icon-btn" title="Cheer" data-a="${A(() => cheer(c, b))}">👏</button>` : ''}</div>`).join('')}</div>
-        <p class="muted tiny mt">Scores update when each person's app syncs.</p>`
+        <p class="muted tiny mt">Scores update each time a member opens the app online. “Updated” shows when each person last synced.</p>`
       : `<div class="chat" id="chat">${c.messages.map(m => m.kind === 'event' ? `<div class="chat-event">${esc(m.user.display)} ${esc(m.text)} · ${ago(m.created)}</div>`
           : `<div class="msg ${m.user.id === me ? 'mine' : ''} ${m.kind === 'cheer' ? 'cheer' : ''}"><span class="avatar xs" style="background:${m.user.color}">${esc(m.user.display[0].toUpperCase())}</span><div><div class="tiny muted">${esc(m.user.display)} · ${ago(m.created)}</div><div>${esc(m.text)}</div></div></div>`).join('') || '<div class="empty">Say hi 👋</div>'}</div>
         <div class="row gap chat-in"><input class="input grow" placeholder="Message" value="${esc(st.msg)}" data-in="${A(el => { st.msg = el.value; })}" data-enter="${A(send)}"><button class="btn" data-a="${A(send)}">Send</button></div>
@@ -196,6 +294,13 @@ async function doAuth() {
   auth.busy = true; auth.err = ''; rerender();
   try {
     const r = await apiFetch(auth.mode === 'register' ? '/api/register' : '/api/login', { method: 'POST', body: { username: auth.username, password: auth.password, display: auth.display || auth.username } });
+    // this phone holds someone else's data: don't mix it into this account
+    const owner = localStorage.getItem('pf:owner');
+    if (owner && owner !== String(r.user.id)) {
+      if (!(await confirmBox('This device has data from a different account. Replace it with your account’s data? (The other account’s data is safe on the server.)', { ok: 'Replace' }))) { auth.busy = false; rerender(); return; }
+      resetAll(); for (const k of ['pf:challenges', 'pf:feed', 'pf:social', 'pf:dirty', 'pf:tips']) localStorage.removeItem(k);
+    }
+    localStorage.setItem('pf:owner', String(r.user.id));
     setAuth({ token: r.token, user: r.user });
     auth.password = '';
     await sync();
@@ -207,5 +312,5 @@ async function doAuth() {
 export async function signOut() {
   if (!(await confirmBox('Sign out? Data stays on this device.', { ok: 'Sign out' }))) return;
   try { await apiFetch('/api/logout', { method: 'POST' }); } catch { }
-  setAuth(null); state.challenges = null; state.feed = null; for (const k of ['pf:challenges', 'pf:feed', 'pf:dirty']) localStorage.removeItem(k); rerender();
+  setAuth(null); state.challenges = null; state.feed = null; state.social = null; for (const k of ['pf:challenges', 'pf:feed', 'pf:social', 'pf:dirty']) localStorage.removeItem(k); rerender();
 }

@@ -310,25 +310,40 @@ const NK = ['cal', 'p', 'c', 'f', 'fiber', 'sugar', 'sodium', 'satfat'];
 
 function aiReviewHTML(s, st, ai) {
   const items = ai.result.items;
-  for (const it of items) { it.g0 ??= it.grams || 0; it.base ??= Object.fromEntries(NK.map(k => [k, it[k] || 0])); it.mult ??= 1; }
+  const prep = it => { it.g0 ??= it.grams || 0; it.base ??= Object.fromEntries(NK.map(k => [k, it[k] || 0])); it.mult ??= 1; };
+  items.forEach(prep);
   const setMult = (it, m) => { it.mult = Math.max(0.05, m); for (const k of NK) it[k] = it.base[k] * it.mult; it.grams = it.g0 * it.mult; s.update(); };
+  const setNum = (it, k, v) => { v = Math.max(0, parseFloat(String(v).replace(',', '.')) || 0); it[k] = v; it.base[k] = v / it.mult; if (k !== 'cal' && it.autoCal) { it.cal = Math.round(it.p * 4 + it.c * 4 + it.f * 9); it.base.cal = it.cal / it.mult; } s.update(); };
+  const setGrams = (it, g) => { if (!(g > 0)) return; if (!it.g0) { it.g0 = g; it.grams = g; it.mult = 1; s.update(); } else setMult(it, g / it.g0); };
   const on = items.filter(it => !it.skip);
   const tot = Object.fromEntries(NK.map(k => [k, on.reduce((a, it) => a + (it[k] || 0), 0)]));
-  return `<div class="card pad"><div class="row between"><h3 style="margin:0">Review</h3><span class="pill">${esc(ai.source || 'AI')}</span></div>
+  const numIn = (it, k, label, cls = '') => `<label class="nut-in ${cls}"><span>${label}</span><input class="input" type="number" inputmode="decimal" min="0" step="any" value="${k === 'cal' || k === 'sodium' ? r0(it[k]) : num(it[k], 1)}" data-ch="${A(el => setNum(it, k, el.value))}"></label>`;
+  return `<div class="card pad"><div class="row between"><h3 style="margin:0">Review &amp; edit</h3><span class="pill">${esc(ai.source || 'AI')}</span></div>
     ${ai.result.notes ? `<p class="muted small">${esc(ai.result.notes)}</p>` : ''}
     <div class="ai-total"><b>${r0(tot.cal)}</b> kcal · <span class="m p">${r0(tot.p)}P</span> <span class="m c">${r0(tot.c)}C</span> <span class="m f">${r0(tot.f)}F</span></div>
-    ${items.map(it => `<div class="ai-item${it.skip ? ' off' : ''}"><label class="check"><input type="checkbox" ${it.skip ? '' : 'checked'} data-ch="${A(el => { it.skip = !el.checked; s.update(); })}"></label>
-      <div class="grow"><div class="fname">${esc(it.name)}</div><div class="fsub">${esc(it.portion)}${it.grams ? ` · ${r0(it.grams)} g` : ''}</div><div class="small">${macroLine(it)}</div>
+    <p class="muted small" style="margin:6px 0 0">Fix anything that looks off: tap <b>Edit</b> to change a name or the numbers, or untick a food to leave it out.</p>
+    ${items.map((it, i) => `<div class="ai-item${it.skip ? ' off' : ''}${it.edit ? ' editing' : ''}"><label class="check"><input type="checkbox" ${it.skip ? '' : 'checked'} data-ch="${A(el => { it.skip = !el.checked; s.update(); })}"></label>
+      <div class="grow">${it.edit
+        ? `<input class="input ai-name" value="${esc(it.name)}" placeholder="Food name" data-in="${A(el => { it.name = el.value; })}">
+           <input class="input ai-portion mt" value="${esc(it.portion)}" placeholder="Portion, e.g. 1 cup" data-in="${A(el => { it.portion = el.value; })}">`
+        : `<div class="fname">${esc(it.name || 'Food')}</div><div class="fsub">${esc(it.portion)}${it.grams ? ` · ${r0(it.grams)} g` : ''}</div><div class="small">${macroLine(it)}</div>`}
         <div class="mult-row">${[0.5, 1, 1.5, 2].map(m => `<button class="chip${Math.abs(it.mult - m) < 0.01 ? ' on' : ''}" data-a="${A(() => setMult(it, m))}">${m === 0.5 ? '½' : m === 1.5 ? '1½' : m}×</button>`).join('')}
-          ${it.g0 ? `<input class="input g-in" type="number" inputmode="decimal" value="${r0(it.grams)}" aria-label="grams" data-ch="${A(el => { const g = parseFloat(el.value); if (g > 0) setMult(it, g / it.g0); })}"><span class="muted small">g</span>` : ''}</div></div>
+          <input class="input g-in" type="number" inputmode="decimal" value="${it.grams ? r0(it.grams) : ''}" placeholder="–" aria-label="grams" data-ch="${A(el => setGrams(it, parseFloat(el.value)))}"><span class="muted small">g</span>
+          <button class="chip edit-chip${it.edit ? ' on' : ''}" data-a="${A(() => { it.edit = !it.edit; s.update(); })}">${it.edit ? 'Done' : `${icon('edit', 13)} Edit`}</button></div>
+        ${it.edit ? `<div class="nut-grid">${numIn(it, 'cal', 'kcal')}${numIn(it, 'p', 'Protein g', 'p')}${numIn(it, 'c', 'Carbs g', 'c')}${numIn(it, 'f', 'Fat g', 'f')}${numIn(it, 'fiber', 'Fiber g')}${numIn(it, 'sugar', 'Sugar g')}${numIn(it, 'sodium', 'Sodium mg')}${numIn(it, 'satfat', 'Sat fat g')}</div>
+          <div class="row between mt"><label class="small row gap" style="gap:6px"><input type="checkbox" ${it.autoCal ? 'checked' : ''} data-ch="${A(el => { it.autoCal = el.checked; if (el.checked) setNum(it, 'p', it.p); })}"> Calories from macros</label>
+          <button class="link small danger-text" data-a="${A(() => { items.splice(i, 1); s.update(); })}">${icon('trash', 14)} Remove</button></div>` : ''}</div>
       <div class="fcal">${r0(it.cal)}<small>kcal</small></div></div>`).join('')}
+    <button class="btn ghost block mt" data-a="${A(() => { const it = { name: '', portion: '', grams: 0, cal: 0, p: 0, c: 0, f: 0, fiber: 0, sugar: 0, sodium: 0, satfat: 0, edit: true, autoCal: true }; prep(it); items.push(it); s.update(); setTimeout(() => [...s.body.querySelectorAll('.ai-name')].at(-1)?.focus(), 60); })}">${icon('plus', 16)} Add a food the AI missed</button>
     <div class="row gap mt"><button class="btn ghost grow" data-a="${A(() => { ai.result = null; s.update(); })}">Back</button>
     <button class="btn grow" ${on.length ? '' : 'disabled'} data-a="${A(() => {
+      const bad = on.find(it => !(it.cal > 0 || it.p + it.c + it.f > 0));
+      if (bad) { toast(`Add calories or macros for “${bad.name || 'the new food'}”, or untick it`); bad.edit = true; s.update(); return; }
       batch(() => on.forEach(it => {
         const g = it.grams || 100;
         const per100 = {}; for (const k of NK) per100[k] = (it[k] || 0) / g * 100;
-        const label = `${it.portion || 'portion'}${it.mult !== 1 ? ` ×${num(it.mult, 2)}` : ''} (${r0(g)} g)`;
-        const food = { key: 'ai:' + uid(), name: it.name, brand: ai.source || 'AI estimate', per100, servings: [{ label, g }], source: 'AI' };
+        const label = `${it.portion || 'portion'}${it.mult !== 1 && it.g0 ? ` ×${num(it.mult, 2)}` : ''} (${r0(g)} g)`;
+        const food = { key: 'ai:' + uid(), name: (it.name || 'Food').trim(), brand: ai.source || 'AI estimate', per100, servings: [{ label, g }], source: 'AI' };
         logFood(food, { date: st.date, meal: st.meal, qty: 1, unit: label, unitG: g });
       }));
       st.added += on.length; st.ai = null; toast('Meal logged'); s.update();

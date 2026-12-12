@@ -1,20 +1,29 @@
 // Offline support. Every app file is cached; when online we fetch fresh copies (and update the cache),
 // but if the network is missing or slow (>2.5s) the cached copy is served so the app always opens.
-const CACHE = 'profactor-v7';
+const CACHE = 'profactor-v8';
+const EXT = 'pf-exercises'; // exercise library + photos, kept across app updates
 const SHELL = ['/', '/index.html', '/css/app.css', '/manifest.webmanifest',
   '/js/app.js', '/js/util.js', '/js/store.js', '/js/calc.js', '/js/foods.js', '/js/charts.js', '/js/ui.js', '/js/vo2.js', '/js/lift.js',
   '/js/views/today.js', '/js/views/diary.js', '/js/views/add.js', '/js/views/logs.js', '/js/views/train.js', '/js/views/lift.js', '/js/views/progress.js',
-  '/js/views/period.js', '/js/views/import.js', '/js/views/friends.js', '/js/views/settings.js', '/js/views/onboarding.js', '/js/views/achievements.js',
+  '/js/views/period.js', '/js/xlsx.js', '/js/export.js', '/js/fx.js', '/js/views/tips.js', '/js/views/recap.js', '/js/views/import.js', '/js/views/friends.js', '/js/views/settings.js', '/js/views/onboarding.js', '/js/views/achievements.js',
   '/icons/icon.svg', '/icons/apple-touch-icon.png', '/icons/icon-192.png', '/icons/icon-512.png'];
 self.addEventListener('install', e => {
   // cache each file on its own so one missing file can't break the install
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => { })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== EXT).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
+  // exercise library and photos: cache first, so they work offline once seen
+  if (req.method === 'GET' && url.hostname === 'cdn.jsdelivr.net' && url.pathname.includes('/free-exercise-db')) {
+    e.respondWith(caches.open(EXT).then(c => c.match(req).then(hit => hit || fetch(req).then(res => {
+      if (res.ok || res.type === 'opaque') c.put(req, res.clone());
+      return res;
+    }))));
+    return;
+  }
   if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
   const key = req.mode === 'navigate' ? '/index.html' : req;
   const net = fetch(req).then(res => {

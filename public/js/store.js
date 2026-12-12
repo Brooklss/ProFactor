@@ -167,6 +167,7 @@ export async function sync() {
       } catch (e) { if (e.status !== 409) throw e; }
     }
     syncStatus.state = 'ok'; syncStatus.at = Date.now(); syncStatus.error = null;
+    if (!localStorage.getItem('pf:owner') && a.user?.id) localStorage.setItem('pf:owner', String(a.user.id));
     localStorage.removeItem('pf:dirty');
   } catch (e) {
     // a network failure (no signal, server unreachable) just waits for the next chance; real errors are shown

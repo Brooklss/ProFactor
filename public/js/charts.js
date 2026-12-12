@@ -54,7 +54,8 @@ export function dateTicks(a, b, max = 4) {
     const ms = [];
     for (let d = new Date(t0); d <= new Date(t1); d.setDate(1), d.setMonth(d.getMonth() + 1)) { const m = new Date(d.getFullYear(), d.getMonth(), 1, 12); if (m.getTime() >= t0 - 864e5) ms.push(m); }
     const step = Math.ceil(ms.length / (max + 1));
-    return ms.filter((_, i) => i % step === 0).map(m => ({ x: dstrOf(m.getTime()), label: monLabel(m, crossYear && (days > 400 || m.getMonth() === 0 || m === ms[0])) }));
+    const picked = ms.filter((_, i) => i % step === 0);
+    return picked.map((m, i) => ({ x: dstrOf(m.getTime()), label: monLabel(m, crossYear && (days > 400 || m.getMonth() === 0 || i === 0 || picked.slice(0, i).some(q => q.getMonth() === m.getMonth()))) }));
   }
   const n = Math.min(max, days + 1);
   return Array.from({ length: n }, (_, i) => { const x = dstrOf(t0 + Math.round(i * days / (n - 1 || 1)) * 864e5); return { x, label: shortDate(x) }; });

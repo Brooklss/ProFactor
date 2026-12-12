@@ -375,7 +375,7 @@ input[type=date].input { min-height: 46px; }
 .rest-bar .rp > div { height: 100%; background: var(--bg); border-radius: 99px; }
 .rest-bar button { font-weight: 800; padding: 6px 8px; border-radius: 9px; background: color-mix(in srgb, var(--bg) 14%, transparent); font-size: 13px; }
 .ex-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 2px; border-bottom: 1px solid var(--line); text-align: left; }
-.ex-ava { width: 42px; height: 42px; border-radius: 50%; background: var(--card2); display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; flex-shrink: 0; letter-spacing: -0.02em; }
+.ex-ava { width: 42px; height: 42px; border-radius: 50%; background: var(--card2); display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; flex-shrink: 0; position: relative; overflow: hidden; letter-spacing: -0.02em; }
 .sheet .ex-ava { background: var(--bg); } [data-theme="light"] .sheet .ex-ava { background: var(--card); }
 .ex-row.sel .ex-ava { background: var(--text); color: var(--bg); }
 .rec-table { width: 100%; border-collapse: collapse; font-size: 14px; }

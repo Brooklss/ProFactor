@@ -1,6 +1,6 @@
 // Weightlifting: live workout logger, routines, history, exercise detail and stats.
 import { S, list, get, put, add, del, setSingle } from '../store.js';
-import { A, sheet, sheetHead, toast, icon, seg, confirmBox, promptBox } from '../ui.js';
+import { A, sheet, sheetHead, toast, icon, seg, confirmBox, promptBox, mount } from '../ui.js';
 import { esc, num, today, addDays, prettyDate, shortDate, toKg, wUnit, uid, debounce, dstr, haptic } from '../util.js';
 import { weekRows, dayShort } from './period.js';
 import { lineChart, barChart, donut, heatmap, sparkline } from '../charts.js';
@@ -229,6 +229,10 @@ function saveAsRoutine(l) {
 
 // ---------------- exercises ----------------
 function exercisesHTML() {
+  const mf = liftUI.exm || 'All';
+  return exSearchHead(mf);
+}
+function exListData() {
   const q = (liftUI.exq || '').toLowerCase();
   const mf = liftUI.exm || 'All';
   const idx = index();
@@ -242,9 +246,16 @@ function exercisesHTML() {
   const row = x => `<button class="ex-row press" data-a="${A(() => openExercise(x.name))}">${exAva(x.name)}
     <span class="grow"><div class="fname">${esc(x.name)}</div><div class="fsub">${esc(x.info.muscle)}${x.n ? ` · ${x.n} session${x.n === 1 ? '' : 's'} · last ${shortDate(x.last)}` : ''}</div></span>
     ${x.best ? `<span class="fcal">${fmtLoad(x.best)}<small>e1RM</small></span>` : ''}</button>`;
-  return `<div class="searchbar">${icon('search', 18)}<input class="search-in" placeholder="Search exercises" value="${esc(liftUI.exq || '')}" data-in="${A(debounce(el => { liftUI.exq = el.value; rerender(); }, 250))}"></div>
+  return { a, b, bAll, row };
+}
+function exSearchHead(mf) {
+  return `<div class="searchbar">${icon('search', 18)}<input class="search-in" type="search" enterkeyhint="search" autocomplete="off" placeholder="Search exercises" value="${esc(liftUI.exq || '')}" data-in="${A(debounce(el => { liftUI.exq = el.value; liftUI.exMore = false; const box = document.getElementById('ex-list'); if (box) mount(box, exListHTML); else rerender(); }, 150))}"></div>
     <div class="chip-row scroll">${['All', ...MUSCLES].map(m => `<button class="chip ${m === mf ? 'on' : ''}" data-a="${A(() => { liftUI.exm = m; rerender(); })}">${m}</button>`).join('')}</div>
-    ${a.length ? `<div class="section-label">Your exercises</div>${a.map(row).join('')}` : ''}
+    <div id="ex-list">${exListHTML()}</div>`;
+}
+function exListHTML() {
+  const { a, b, bAll, row } = exListData();
+  return `${a.length ? `<div class="section-label">Your exercises</div>${a.map(row).join('')}` : ''}
     <div class="section-label"><span>${a.length ? 'More exercises' : 'All exercises'} <span class="muted small">${num(bAll.length)}</span></span><button class="link" data-a="${A(() => openCustomExercise())}">Create custom</button></div>
     ${b.map(row).join('') || '<div class="empty">No matches</div>'}
     ${bAll.length > b.length ? `<button class="btn ghost block mt" data-a="${A(() => { liftUI.exMore = true; rerender(); })}">Show all ${num(bAll.length)}</button>` : ''}`;
@@ -397,10 +408,28 @@ export function openRoutine(existing) {
 export function openPicker(onPick, { multi = true } = {}) {
   const st = { q: '', m: 'All', eq: 'All', sel: [], more: false };
   const recent = () => { const seen = new Set(), out = []; for (const l of [...index().lifts].reverse()) for (const e of l.ex || []) { const k = e.n.toLowerCase(); if (!seen.has(k)) { seen.add(k); out.push(e.n); } if (out.length >= 12) return out; } return out; };
-  const s = sheet(s => {
-    const map = exerciseMap();
-    const extra = [...index().byEx.values()].map(h => h.name).filter(n => !map.has(n.toLowerCase()));
-    const names = [...[...map.values()].map(e => e.name), ...extra];
+  const allNames = () => { const map = exerciseMap(); const extra = [...index().byEx.values()].map(h => h.name).filter(n => !map.has(n.toLowerCase())); return { map, names: [...[...map.values()].map(e => e.name), ...extra] }; };
+  const $ = sel => s.body.querySelector(sel);
+  // Only the results list and the Add button re-render; the search box stays put so the iPhone keyboard never closes.
+  const renderList = () => { const el = $('.pk-list'); if (el) mount(el, listHTML); const q = $('#pk-q'); if (q) q.placeholder = `Search ${num(allNames().names.length)} exercises`; };
+  const renderFoot = () => { const el = $('.pk-foot'); if (el) mount(el, () => multi && st.sel.length ? `<div class="sticky-actions"><button class="btn block" data-a="${A(() => { s.close(); onPick(st.sel); })}">Add ${st.sel.length} exercise${st.sel.length === 1 ? '' : 's'}</button></div>` : ''); };
+  const pick = (n, btn) => {
+    if (!multi) { s.close(); onPick([n]); return; }
+    const on = !st.sel.includes(n);
+    st.sel = on ? [...st.sel, n] : st.sel.filter(x => x !== n);
+    s.body.querySelectorAll('.ex-row').forEach(r => {
+      if (r.dataset.n !== n) return;
+      r.classList.toggle('sel', on);
+      const ava = r.querySelector('.ex-ava');
+      ava?.querySelector('.ex-check')?.remove();
+      if (on && ava) ava.insertAdjacentHTML('afterbegin', `<i class="ex-check">${icon('check', 18)}</i>`);
+    });
+    renderFoot();
+  };
+  const row = n => { const i = exInfo(n), on = st.sel.includes(n); return `<div class="ex-row ${on ? 'sel' : ''}" data-n="${esc(n)}"><button class="ex-thumb" aria-label="Photo and how-to for ${esc(n)}" data-a="${A(() => openExercise(n))}">${exAva(n, on ? `<i class="ex-check">${icon('check', 18)}</i>` : '')}</button>
+      <button class="grow ex-pick" data-a="${A(t => pick(n, t))}"><div class="fname">${esc(n)}</div><div class="fsub">${esc(i.muscle)} · ${esc(i.equip)}${i.level ? ` · ${esc(i.level)}` : ''}</div></button></div>`; };
+  function listHTML() {
+    const { map, names } = allNames();
     const words = st.q.toLowerCase().split(/\s+/).filter(Boolean);
     const f = n => { const lo = n.toLowerCase(), i = exInfo(n); return words.every(w => lo.includes(w)) && (st.m === 'All' || i.muscle === st.m) && (st.eq === 'All' || i.equip === st.eq); };
     const rec = recent().filter(f);
@@ -408,22 +437,21 @@ export function openPicker(onPick, { multi = true } = {}) {
     const rank = n => { const e = map.get(n.toLowerCase()); return e?.ext ? 1 : 0; };
     const restAll = names.filter(n => f(n) && !rec.includes(n)).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
     const LIMIT = 150, rest = st.more ? restAll : restAll.slice(0, LIMIT);
-    const pick = n => { if (!multi) { s.close(); onPick([n]); return; } st.sel = st.sel.includes(n) ? st.sel.filter(x => x !== n) : [...st.sel, n]; s.update(); };
-    const row = n => { const i = exInfo(n); return `<div class="ex-row ${st.sel.includes(n) ? 'sel' : ''}"><button class="ex-thumb" aria-label="Photo and how-to for ${esc(n)}" data-a="${A(() => openExercise(n))}">${exAva(n, st.sel.includes(n) ? `<i class="ex-check">${icon('check', 18)}</i>` : '')}</button>
-      <button class="grow ex-pick" data-a="${A(() => pick(n))}"><div class="fname">${esc(n)}</div><div class="fsub">${esc(i.muscle)} · ${esc(i.equip)}${i.level ? ` · ${esc(i.level)}` : ''}</div></button></div>`; };
-    return `${sheetHead('Add exercises', s, `<button class="link" data-a="${A(() => openCustomExercise(n => { st.sel.push(n); s.update(); }))}">New</button>`)}
-      <div class="pad" style="padding-top:4px"><div class="searchbar">${icon('search', 18)}<input class="search-in" id="pk-q" placeholder="Search ${num(names.length)} exercises" value="${esc(st.q)}" data-in="${A(debounce(el => { st.q = el.value; st.more = false; s.update(); }, 200))}"></div>
-      <div class="chip-row scroll">${['All', ...MUSCLES].map(m => `<button class="chip ${m === st.m ? 'on' : ''}" data-a="${A(() => { st.m = m; st.more = false; s.update(); })}">${m}</button>`).join('')}</div>
-      <div class="chip-row scroll" style="margin-top:-4px">${['All', ...EQUIPMENT].map(m => `<button class="chip mini ${m === st.eq ? 'on' : ''}" data-a="${A(() => { st.eq = m; st.more = false; s.update(); })}">${m === 'All' ? 'Any equipment' : m}</button>`).join('')}</div>
-      ${extLoaded() ? '' : `<div class="muted small" style="margin:4px 2px 8px">${navigator.onLine ? '<span class="spinner"></span> Loading 880 more exercises with photos…' : 'Go online once to load 880 more exercises with photos.'}</div>`}
-      <p class="muted small" style="margin:0 2px 6px">Tap a picture for photos and how-to steps.</p>
+    return `${extLoaded() ? '' : `<div class="muted small" style="margin:4px 2px 8px">${navigator.onLine ? '<span class="spinner"></span> Loading 880 more exercises with photos…' : 'Go online once to load 880 more exercises with photos.'}</div>`}
       ${rec.length ? `<div class="section-label">Recent</div>${rec.map(row).join('')}` : ''}
       <div class="section-label">${st.m === 'All' ? 'All exercises' : st.m} <span class="muted small" style="font-weight:600">${num(restAll.length)}</span></div>${rest.map(row).join('') || '<div class="empty">No matches. Tap New to create it.</div>'}
-      ${restAll.length > rest.length ? `<button class="btn ghost block mt" data-a="${A(() => { st.more = true; s.update(); })}">Show all ${num(restAll.length)}</button>` : ''}
-      ${multi && st.sel.length ? `<div class="sticky-actions"><button class="btn block" data-a="${A(() => { s.close(); onPick(st.sel); })}">Add ${st.sel.length} exercise${st.sel.length === 1 ? '' : 's'}</button></div>` : ''}</div>`;
-  }, { full: true });
-  s.afterRender = () => { const q = s.body.querySelector('#pk-q'); if (q && st.q && document.activeElement !== q) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); } };
-  if (!extLoaded()) loadExtLibrary().then(r => r && s.update());
+      ${restAll.length > rest.length ? `<button class="btn ghost block mt" data-a="${A(() => { st.more = true; renderList(); })}">Show all ${num(restAll.length)}</button>` : ''}`;
+  }
+  const chips = (key, opts, cls, lbl) => opts.map(m => `<button class="chip ${cls} ${m === st[key] ? 'on' : ''}" data-v="${esc(m)}" data-a="${A(t => { st[key] = m; st.more = false; t.parentNode.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === t)); renderList(); s.body.scrollTop = 0; })}">${lbl(m)}</button>`).join('');
+  const s = sheet(s => `${sheetHead('Add exercises', s, `<button class="link" data-a="${A(() => openCustomExercise(n => { if (!multi) { s.close(); onPick([n]); return; } st.sel.push(n); renderList(); renderFoot(); }))}">New</button>`)}
+      <div class="pad" style="padding-top:4px"><div class="searchbar">${icon('search', 18)}<input class="search-in" id="pk-q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Search ${num(allNames().names.length)} exercises" value="${esc(st.q)}" data-in="${A(debounce(el => { if (st.q === el.value) return; st.q = el.value; st.more = false; renderList(); }, 120))}" data-enter="${A(el => el.blur())}"></div>
+      <div class="chip-row scroll">${chips('m', ['All', ...MUSCLES], '', m => m)}</div>
+      <div class="chip-row scroll" style="margin-top:-4px">${chips('eq', ['All', ...EQUIPMENT], 'mini', m => m === 'All' ? 'Any equipment' : m)}</div>
+      <p class="muted small" style="margin:0 2px 6px">Tap a picture for photos and how-to steps.</p>
+      <div class="pk-list"></div><div class="pk-foot"></div></div>`, { full: true });
+  s.afterRender = () => { renderList(); renderFoot(); };
+  s.onClose = () => { for (const sel of ['.pk-list', '.pk-foot']) { const el = s.body.querySelector(sel); if (el) mount(el, () => ''); } };
+  if (!extLoaded()) loadExtLibrary().then(r => r && !s.closed && renderList());
 }
 
 // ======================= live workout =======================

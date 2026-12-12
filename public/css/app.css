@@ -735,3 +735,6 @@ input[type=date].input { min-height: 46px; }
 .cmp-ex + .cmp-ex { border-top: 1px solid var(--line); }
 .cmp-ex .cmp-row { border: 0; }
 .avatar.lg { width: 56px; height: 56px; font-size: 24px; }
+
+.search-in { -webkit-appearance: none; appearance: none; }
+.search-in::-webkit-search-decoration { -webkit-appearance: none; }

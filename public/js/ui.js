@@ -31,6 +31,29 @@ document.addEventListener('click', e => dispatch('data-a', e));
 document.addEventListener('input', e => dispatch('data-in', e));
 document.addEventListener('change', e => dispatch('data-ch', e));
 document.addEventListener('submit', e => { e.preventDefault(); dispatch('data-submit', e); });
+// Swipe left on an element with data-swipe (e.g. a set row) to run its action, like delete.
+{
+  let sw = null;
+  document.addEventListener('touchstart', e => {
+    const t = e.target.closest('[data-swipe]');
+    if (!t || e.target.closest('input,select')) { sw = null; return; }
+    sw = { t, x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, on: false };
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (!sw) return;
+    const dx = e.touches[0].clientX - sw.x, dy = e.touches[0].clientY - sw.y;
+    if (!sw.on) { if (Math.abs(dy) > 10) { sw = null; return; } if (dx < -12) { sw.on = true; sw.t.classList.add('swiping'); } else return; }
+    sw.dx = Math.min(0, dx);
+    sw.t.style.transform = `translateX(${Math.max(sw.dx, -140)}px)`;
+    sw.t.classList.toggle('swipe-arm', sw.dx < -80);
+  }, { passive: true });
+  document.addEventListener('touchend', () => {
+    if (!sw) return;
+    const { t, dx, on } = sw; sw = null;
+    t.style.transform = ''; t.classList.remove('swiping', 'swipe-arm');
+    if (on && dx < -80) { const fn = acts.get(t.getAttribute('data-swipe')); if (fn) { haptic(); fn(t); } }
+  });
+}
 // Usability: select number fields on focus so you can type over them; Escape closes the top sheet;
 // Enter in a workout set moves weight -> reps -> completes the set.
 document.addEventListener('focusin', e => { const t = e.target; if (t.matches?.('.set-in, input[type=number], input[inputmode=decimal], input[inputmode=numeric]')) setTimeout(() => { try { t.select(); } catch { } }, 0); });

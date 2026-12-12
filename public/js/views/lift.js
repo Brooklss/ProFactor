@@ -207,7 +207,7 @@ export function openLiftDetail(id) {
       ${(l.ex || []).map((e, ei) => { const t = exInfo(e.n).type; let n = 0; return `<div class="card">
         <button class="lx-head" data-a="${A(() => openExercise(e.n))}" style="width:100%">${exAva(e.n)}<span class="lx-name">${esc(e.n)}</span>${icon('chevR', 16)}</button>
         ${e.note ? `<div class="muted small mt">${esc(e.note)}</div>` : ''}
-        <div class="mt">${e.sets.map((st, si) => { const pk = setPRs(l.id, ei, si); return `<div class="set-line${pk.length ? ' is-pr' : ''}"><span class="sn">${st.t === 'w' ? 'W' : st.t === 'd' ? 'D' : st.t === 'f' ? 'F' : ++n}</span><span class="grow">${setText(st, t, u)}${st.rpe ? ` <span class="muted">@${st.rpe}</span>` : ''}${prTag(pk)}</span>${st.w > 0 && st.r > 0 ? `<span class="muted small">e1RM ${fmtLoad(e1rm(st.w, st.r))}</span>` : ''}</div>`; }).join('')}</div></div>`; }).join('')}
+        <div class="mt">${e.sets.map((st, si) => { const pk = setPRs(l.id, ei, si); return `<div class="set-line${pk.length ? ' is-pr' : ''}"><span class="sn st-${st.t || 'n'}">${st.t === 'w' ? 'W' : st.t === 'd' ? 'D' : st.t === 'f' ? 'F' : ++n}</span><span class="grow">${setText(st, t, u)}${st.rpe ? ` <span class="muted">@${st.rpe}</span>` : ''}${prTag(pk)}</span>${st.w > 0 && st.r > 0 ? `<span class="muted small">e1RM ${fmtLoad(e1rm(st.w, st.r))}</span>` : ''}</div>`; }).join('')}</div></div>`; }).join('')}
       <div class="row gap" style="margin-bottom:10px"><button class="btn grow" data-a="${A(() => openRecap(l.id))}">${icon('trophy', 16)} Recap</button><button class="btn ghost grow" data-a="${A(() => shareRecap(l))}">${icon('upload', 16)} Share</button></div>
       <div class="row gap"><button class="btn ghost grow" data-a="${A(() => { s.close(); startWorkout({ from: l }); })}">${icon('copy', 16)} Repeat</button>
       <button class="btn ghost grow" data-a="${A(() => { saveAsRoutine(l); })}">${icon('list', 16)} Save as routine</button></div>
@@ -385,7 +385,8 @@ export function openRoutine(existing) {
     <div class="pad"><input class="input" placeholder="Routine name (e.g. Push day)" value="${esc(st.name)}" data-in="${A(el => { st.name = el.value; })}">
     ${st.ex.map((e, i) => `<div class="card mt"><div class="row gap">${exAva(e.n)}<b class="grow">${esc(e.n)}</b>
         <button class="icon-btn" ${i === 0 ? 'disabled' : ''} data-a="${A(() => { [st.ex[i - 1], st.ex[i]] = [st.ex[i], st.ex[i - 1]]; s.update(); })}">${icon('chevD', 18).replace('<svg', '<svg style="transform:rotate(180deg)"')}</button>
-        <button class="icon-btn" data-a="${A(() => { st.ex.splice(i, 1); s.update(); })}">${icon('x', 18)}</button></div>
+        <button class="icon-btn" aria-label="Replace exercise" data-a="${A(() => openPicker(([n]) => { e.n = n; s.update(); }, { multi: false }))}">${icon('swap', 18)}</button>
+        <button class="icon-btn" aria-label="Remove exercise" data-a="${A(() => { st.ex.splice(i, 1); s.update(); })}">${icon('x', 18)}</button></div>
       <div class="grid3 mt"><label class="field" style="margin:0"><span>Sets</span><input class="input" type="number" inputmode="numeric" value="${e.sets}" data-in="${A(el => { e.sets = Math.max(1, +el.value || 1); })}"></label>
         <label class="field" style="margin:0"><span>Reps</span><div class="row" style="gap:4px"><input class="input" style="padding:12px 6px;text-align:center" type="number" inputmode="numeric" value="${e.lo}" data-in="${A(el => { e.lo = +el.value || 1; })}"><span class="muted">–</span><input class="input" style="padding:12px 6px;text-align:center" type="number" inputmode="numeric" value="${e.hi}" data-in="${A(el => { e.hi = +el.value || e.lo; })}"></div></label>
         <label class="field" style="margin:0"><span>Rest (s)</span><input class="input" type="number" inputmode="numeric" value="${e.rest}" data-in="${A(el => { e.rest = +el.value || 0; })}"></label></div></div>`).join('')}
@@ -507,8 +508,8 @@ function exBlock(L, e, ei, s, u) {
     const W = t === 'car' ? 'dist' : 'w', R = t === 'dur' || t === 'car' ? 'sec' : 'r';
     const wVal = t === 'car' ? (st.dist ? (u === 'metric' ? +(st.dist / 1000).toFixed(2) : +(st.dist / 1609.34).toFixed(2)) : '') : fmtLoad(st.w);
     const rVal = t === 'car' ? (st.sec ? Math.round(st.sec / 60) : '') : t === 'dur' ? (st.sec || '') : (st.r ?? '');
-    return `<tr class="${st.done ? 'done' : ''}">
-      <td class="set-no"><button class="set-type ${st.t}" data-a="${A(() => { st.t = { n: 'w', w: 'd', d: 'f', f: 'n' }[st.t] || 'n'; saveLive(); s.update(); })}">${label}</button></td>
+    return `<tr class="st-${st.t || 'n'}${st.done ? ' done' : ''}" data-swipe="${A(() => removeSet(e, si, s))}">
+      <td class="set-no"><button class="set-type ${st.t || 'n'}" aria-label="Set type or delete" data-a="${A(() => setTypeMenu(e, si, s))}">${label}</button></td>
       <td class="set-prev">${pw ? setText(pw, t, u) : '–'}</td>
       <td><input class="set-in" inputmode="decimal" enterkeyhint="next" placeholder="${t === 'car' ? '' : phW}" value="${wVal}" data-in="${A(el => { const v = parseFloat(el.value); if (t === 'car') st.dist = v > 0 ? (u === 'metric' ? v * 1000 : v * 1609.34) : null; else st.w = v > 0 ? toKg(v, u) : null; saveLiveSoon(); })}"></td>
       <td><input class="set-in" inputmode="numeric" enterkeyhint="done" placeholder="${t === 'dur' ? (pw?.sec || e.lo || '') : t === 'car' ? '' : phR}" value="${rVal}" data-in="${A(el => { const v = parseFloat(el.value); if (t === 'car') st.sec = v > 0 ? v * 60 : null; else if (t === 'dur') st.sec = v > 0 ? v : null; else st.r = v > 0 ? Math.round(v) : null; saveLiveSoon(); })}"></td>
@@ -526,6 +527,7 @@ function exBlock(L, e, ei, s, u) {
     ${hint}
     <input class="lx-note" placeholder="Add a note" value="${esc(e.note || '')}" data-in="${A(el => { e.note = el.value; saveLiveSoon(); })}">
     <table class="sets${rpeOn ? ' rpe' : ''}"><thead><tr><th>Set</th><th>Previous</th><th>${heads[0]}</th><th>${heads[1]}</th>${rpeOn ? '<th>RPE</th>' : ''}<th>${icon('check', 13)}</th></tr></thead><tbody>${rows}</tbody></table>
+    ${e.sets.some(x => x.t && x.t !== 'n') ? `<div class="set-legend">${[['w', 'Warm-up'], ['d', 'Drop'], ['f', 'Failure']].filter(([k]) => e.sets.some(x => x.t === k)).map(([k, l]) => `<span class="${k}"><i></i>${l}</span>`).join('')}</div>` : ''}
     <button class="add-set" data-a="${A(() => { sound('add'); const last = e.sets[e.sets.length - 1]; e.sets.push({ ...blankSet(), w: last?.w ?? null, r: last?.r ?? null, sec: last?.sec ?? null }); saveLive(); s.update(); })}">${icon('plus', 14)} Add set</button>
   </div>`;
 }
@@ -573,6 +575,19 @@ function livePR(e, st, t) {
   return { ex: e.n, kinds, detail };
 }
 
+const SET_TYPES = [['n', '1', 'Normal set', 'Counts toward volume and records'], ['w', 'W', 'Warm-up', 'Not counted in volume or records'], ['d', 'D', 'Drop set', 'Lighter set straight after the last one'], ['f', 'F', 'Failure', 'Taken to failure']];
+function removeSet(e, si, s) {
+  const [gone] = e.sets.splice(si, 1);
+  sound('undo'); saveLive(); s.update();
+  toast('Set removed', () => { e.sets.splice(si, 0, gone); saveLive(); s.update(); });
+}
+function setTypeMenu(e, si, parent) {
+  const st = e.sets[si];
+  sheet(s => `${sheetHead(`Set ${si + 1}`, s)}<div class="pad menu">
+    ${SET_TYPES.map(([k, lbl, name, sub]) => `<button class="row-btn" data-a="${A(() => { st.t = k; saveLive(); s.close(); parent.update(); })}"><span class="set-type ${k}">${lbl}</span><span class="grow"><b>${name}</b><br><span class="muted small">${sub}</span></span>${(st.t || 'n') === k ? icon('check', 18) : ''}</button>`).join('')}
+    <button class="row-btn danger-text" data-a="${A(() => { s.close(); removeSet(e, si, parent); })}">${icon('trash', 18)} Delete set</button>
+    <p class="muted tiny center">Tip: swipe a set to the left to delete it.</p></div>`);
+}
 function exMenu(L, ei, parent) {
   const e = L.ex[ei];
   sheet(s => `${sheetHead(e.n, s)}<div class="pad menu">

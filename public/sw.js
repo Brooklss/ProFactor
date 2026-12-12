@@ -1,6 +1,6 @@
 // Offline support. Every app file is cached; when online we fetch fresh copies (and update the cache),
 // but if the network is missing or slow (>2.5s) the cached copy is served so the app always opens.
-const CACHE = 'profactor-v9';
+const CACHE = 'profactor-v10';
 const EXT = 'pf-exercises'; // exercise library + photos, kept across app updates
 const SHELL = ['/', '/index.html', '/css/app.css', '/manifest.webmanifest',
   '/js/app.js', '/js/util.js', '/js/store.js', '/js/calc.js', '/js/foods.js', '/js/charts.js', '/js/ui.js', '/js/vo2.js', '/js/lift.js',

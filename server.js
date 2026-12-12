@@ -770,7 +770,7 @@ async function api(req, res, url) {
   const p = url.pathname;
   const m = req.method;
 
-  if (p === '/api/config') return json(res, 200, { ai: AI_ENABLED, challengeTypes: CHALLENGE_TYPES, pushKey: VAPID.publicKey });
+  if (p === '/api/config') return json(res, 200, { ai: AI_ENABLED, challengeTypes: CHALLENGE_TYPES, pushKey: VAPID.publicKey, version: (process.env.RENDER_GIT_COMMIT || 'local').slice(0, 7) });
 
   if (p === '/api/register' && m === 'POST') {
     if (!rateLimit('reg:' + ipOf(req), 10, 36e5)) return json(res, 429, { error: 'Too many attempts, try later' });

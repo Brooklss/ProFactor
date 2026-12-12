@@ -12,6 +12,7 @@ import { renderOnboarding } from './views/onboarding.js';
 import { openAdd, setConfig } from './views/add.js';
 import { diaryUI } from './views/diary.js';
 import { liveBarHTML } from './views/lift.js';
+import { setPushKey, syncTz } from './push.js';
 
 const TABS = [
   { id: 'today', label: 'Today', icon: 'home', render: renderToday },
@@ -108,20 +109,20 @@ window.addEventListener('online', async () => {
   netBar();
   const pending = hasUnsynced();
   if (getAuth()) await sync();
-  try { const cfg = await apiFetch('/api/config'); localStorage.setItem('pf:cfg', JSON.stringify(cfg)); setConfig(cfg); setFriendsConfig(cfg); } catch { }
+  try { const cfg = await apiFetch('/api/config'); localStorage.setItem('pf:cfg', JSON.stringify(cfg)); setConfig(cfg); setFriendsConfig(cfg); setPushKey(cfg.pushKey); } catch { }
   if (pending && syncStatus.state === 'ok') toast('Back online · your changes are synced');
   render();
 });
 
 async function start() {
-  try { const c = JSON.parse(localStorage.getItem('pf:cfg') || 'null'); if (c) { setConfig(c); setFriendsConfig(c); } } catch { }
+  try { const c = JSON.parse(localStorage.getItem('pf:cfg') || 'null'); if (c) { setConfig(c); setFriendsConfig(c); setPushKey(c.pushKey); } } catch { }
   render();
   try {
     const cfg = await apiFetch('/api/config');
     localStorage.setItem('pf:cfg', JSON.stringify(cfg));
-    setConfig(cfg); setFriendsConfig(cfg);
+    setConfig(cfg); setFriendsConfig(cfg); setPushKey(cfg.pushKey);
   } catch { /* offline: use the saved config */ }
-  if (getAuth()) sync();
+  if (getAuth()) { syncTz(); sync(); }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     navigator.serviceWorker?.register('/sw.js').catch(() => { });
   }

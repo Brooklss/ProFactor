@@ -8,6 +8,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import Anthropic from '@anthropic-ai/sdk';
+import { loadVapid, sendPush } from './push.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // Settings can live in a .env file next to server.js (e.g. ANTHROPIC_API_KEY=...).
@@ -36,6 +37,7 @@ CREATE TABLE IF NOT EXISTS members (challenge_id INTEGER, user_id INTEGER, joine
 CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY, challenge_id INTEGER, user_id INTEGER, kind TEXT, text TEXT, created INTEGER);
 CREATE TABLE IF NOT EXISTS follows (follower INTEGER NOT NULL, followee INTEGER NOT NULL, created INTEGER, PRIMARY KEY(follower, followee));
 CREATE TABLE IF NOT EXISTS likes (user_id INTEGER NOT NULL, target TEXT NOT NULL, created INTEGER, PRIMARY KEY(user_id, target));
+CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, user_id INTEGER NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL, created INTEGER);
 `);
 
 // ---------- helpers ----------
@@ -313,6 +315,62 @@ async function aiTips(data) {
   const block = resp.content.find(b => b.type === 'text');
   return cleanTips(block ? JSON.parse(block.text) : {});
 }
+// ---------- small AI extras: weekly review + workout builder ----------
+async function aiJSON({ system, prompt, gem, cl, temperature = 0.4 }) {
+  if (AI_PROVIDER === 'gemini') return geminiJSON({ parts: [{ text: prompt }], system, schema: gem, temperature, what: 'answer' });
+  if (!anthropic) anthropic = new Anthropic();
+  const resp = await anthropic.beta.messages.create({
+    model: AI_MODEL, max_tokens: 3000, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+    output_config: { effort: 'low', format: { type: 'json_schema', schema: cl } },
+    system, messages: [{ role: 'user', content: prompt }],
+  });
+  if (resp.stop_reason === 'refusal') throw Object.assign(new Error('The AI declined to answer.'), { status: 422 });
+  const block = resp.content.find(b => b.type === 'text');
+  return block ? JSON.parse(block.text) : {};
+}
+const REVIEW_PROMPT = data => `Here is my last 7 days from my tracking app compared with the week before (JSON):
+${String(data).slice(0, 5000)}
+Write exactly 3 short lines, each under 22 words:
+1) how my eating went (calories, protein, consistency) with the numbers,
+2) how my training went (workouts, volume, PRs, cardio),
+3) the single most useful focus for next week.
+Write numbers as digits with units (e.g. 8,220 kg, 2,050 kcal, 140 g). If nothing was logged in an area, say so in a few words and move on.
+Plain, specific and encouraging. No greetings, no emojis, no medical advice.`;
+async function aiReview(data) {
+  const out = await aiJSON({ system: TIPS_SYSTEM, prompt: REVIEW_PROMPT(data),
+    gem: { type: 'OBJECT', properties: { lines: { type: 'ARRAY', items: { type: 'STRING' } } }, required: ['lines'] },
+    cl: { type: 'object', properties: { lines: { type: 'array', items: { type: 'string' } } }, required: ['lines'], additionalProperties: false } });
+  return { lines: (Array.isArray(out?.lines) ? out.lines : []).map(t => String(t).trim().slice(0, 220)).filter(Boolean).slice(0, 3) };
+}
+const WORKOUT_SYSTEM = 'You are an experienced strength coach who writes safe, efficient single workouts. Reply only with JSON.';
+const WORKOUT_PROMPT = b => `Build one gym workout.
+Request: ${String(b.text || 'a balanced full-body workout').slice(0, 300)}
+Time available: about ${Math.max(15, Math.min(120, Number(b.minutes) || 45))} minutes (allow ~2.5 minutes per working set including rest, plus 5 minutes to warm up).
+Equipment available: ${String(b.equipment || 'full gym').slice(0, 100)}.
+Level: ${String(b.level || 'intermediate').slice(0, 30)}.
+${b.recent ? `Muscles trained hard in the last 2 days (avoid repeating heavy work on them unless asked): ${String(b.recent).slice(0, 200)}.` : ''}
+Pick exercise names EXACTLY from this list whenever possible:
+${(Array.isArray(b.names) ? b.names : []).slice(0, 400).map(n => String(n).slice(0, 60)).join('; ')}
+Order compound lifts first. Give 3–8 exercises. For each: sets (1–5), rep range lo–hi, rest in seconds (45–240). For timed holds, lo/hi are seconds.
+Title: 2–4 words. Notes: one sentence on how to run it (e.g. supersets or pacing).`;
+async function aiWorkout(b) {
+  const ex = { n: 'string', sets: 'integer', lo: 'integer', hi: 'integer', rest: 'integer' };
+  const out = await aiJSON({ system: WORKOUT_SYSTEM, prompt: WORKOUT_PROMPT(b), temperature: 0.6,
+    gem: { type: 'OBJECT', properties: { title: { type: 'STRING' }, notes: { type: 'STRING' }, ex: { type: 'ARRAY', items: { type: 'OBJECT', properties: Object.fromEntries(Object.entries(ex).map(([k, t]) => [k, { type: t.toUpperCase() }])), required: Object.keys(ex) } } }, required: ['title', 'ex'] },
+    cl: { type: 'object', properties: { title: { type: 'string' }, notes: { type: 'string' }, ex: { type: 'array', items: { type: 'object', properties: Object.fromEntries(Object.entries(ex).map(([k, t]) => [k, { type: t }])), required: Object.keys(ex), additionalProperties: false } } }, required: ['title', 'notes', 'ex'], additionalProperties: false } });
+  const int = (v, a, z, d) => Math.max(a, Math.min(z, Math.round(Number(v) || d)));
+  const list = (Array.isArray(out?.ex) ? out.ex : []).slice(0, 10).map(e => {
+    const lo = int(e.lo, 1, 300, 8), hi = Math.max(lo, int(e.hi, 1, 300, lo));
+    return { n: String(e.n || '').trim().slice(0, 70), sets: int(e.sets, 1, 6, 3), lo, hi, rest: int(e.rest, 30, 300, 90) };
+  }).filter(e => e.n);
+  if (!list.length) throw Object.assign(new Error('The AI did not return a workout. Try again.'), { status: 502 });
+  return { title: String(out.title || 'AI workout').slice(0, 40), notes: String(out.notes || '').slice(0, 200), ex: list };
+}
+const aiError = (res, e) => {
+  if (e.status) return json(res, e.status, { error: e.message });
+  if (AI_PROVIDER === 'anthropic' && e instanceof Anthropic.APIError) return json(res, 502, { error: `AI error: ${e.message}` });
+  return json(res, 502, { error: e.name === 'TimeoutError' ? 'The AI took too long. Try again.' : 'Could not reach the AI. Try again.' });
+};
 async function aiEstimate(b) {
   if (AI_PROVIDER === 'gemini') return geminiEstimate(b);
   return cleanAI(await claudeEstimate(b));
@@ -433,8 +491,51 @@ function workoutCards(d, sinceDate, limit = 30) {
   }
   return out.reverse().slice(0, limit);
 }
+/** Consecutive weeks (Mon–Sun, in the user's own time zone) with at least one workout; the current week counts once it has one. */
+function gymWeeks(d) {
+  const shift = (s, n) => { const t = new Date(s + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+  const wk = s => { const t = new Date(s + 'T00:00:00Z'); return shift(s, -((t.getUTCDay() + 6) % 7)); };
+  const have = new Set(live(d?.lifts).map(l => l.date).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x || '')).map(wk));
+  let w = wk(localNow(d).date), cur = 0;
+  if (!have.has(w)) w = shift(w, -7);
+  while (have.has(w)) { cur++; w = shift(w, -7); }
+  let best = 0, run = 0, prev = null;
+  for (const x of [...have].sort()) { run = prev && shift(prev, 7) === x ? run + 1 : 1; best = Math.max(best, run); prev = x; }
+  return { cur, best };
+}
 const likeInfo = (key, meId) => ({ likes: db.prepare('SELECT COUNT(*) n FROM likes WHERE target = ?').get(key).n, liked: !!db.prepare('SELECT 1 FROM likes WHERE target = ? AND user_id = ?').get(key, meId) });
 
+/** Side-by-side numbers for the compare screen (no body weight or food details, only training + consistency). */
+const BIG4 = { squat: ['squat (barbell)', 'front squat (barbell)'], bench: ['bench press (barbell)'], deadlift: ['deadlift (barbell)', 'sumo deadlift (barbell)', 'trap bar deadlift'], ohp: ['overhead press (barbell)'] };
+function compareStats(id, d) {
+  const now = localNow(d).date;
+  const back = n => { const t = new Date(now + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() - n); return t.toISOString().slice(0, 10); };
+  const lifts = live(d?.lifts).filter(l => l.date);
+  const vol = l => (l.ex || []).reduce((a, e) => a + (e.sets || []).filter(s => s.t !== 'w').reduce((b, s) => b + (s.w > 0 && s.r > 0 ? s.w * s.r : 0), 0), 0);
+  const sets = l => (l.ex || []).reduce((a, e) => a + (e.sets || []).filter(s => s.t !== 'w').length, 0);
+  const in30 = lifts.filter(l => l.date >= back(29)), in7 = lifts.filter(l => l.date >= back(6));
+  const mins = in30.map(l => l.end && l.start && l.end - l.start > 6e4 ? (l.end - l.start) / 6e4 : 0).filter(Boolean);
+  const weeks = [];
+  for (let i = 7; i >= 0; i--) { const a = back(i * 7 + 6), b = back(i * 7); weeks.push(Math.round(lifts.filter(l => l.date >= a && l.date <= b).reduce((x, l) => x + vol(l), 0))); }
+  const ex = new Map();
+  for (const l of lifts) for (const e of l.ex || []) {
+    const k = String(e.n || '').toLowerCase(); if (!k) continue;
+    const r = ex.get(k) || { n: e.n, count: 0, best: 0, set: null };
+    r.count++;
+    for (const s of (e.sets || []).filter(s => s.t !== 'w')) { const v = e1(s.w, s.r); if (v > r.best) { r.best = v; r.set = { w: s.w, r: s.r }; } }
+    ex.set(k, r);
+  }
+  const big = {};
+  for (const [k, names] of Object.entries(BIG4)) big[k] = Math.round(Math.max(0, ...names.map(n => ex.get(n)?.best || 0)) * 10) / 10;
+  const logged30 = db.prepare('SELECT json FROM summaries WHERE user_id = ? AND date >= ?').all(id, back(29)).filter(r => JSON.parse(r.json).logged).length;
+  const g = gymWeeks(d);
+  return {
+    month: { workouts: in30.length, volume: Math.round(in30.reduce((a, l) => a + vol(l), 0)), sets: in30.reduce((a, l) => a + sets(l), 0), avgMin: mins.length ? Math.round(mins.reduce((a, b) => a + b, 0) / mins.length) : 0, week: in7.length, daysLogged: logged30 },
+    streaks: { food: streakFor(id), gym: g.cur, gymBest: g.best },
+    total: { workouts: lifts.length, prs: workoutCards(d, '0000', 100000).reduce((a, w) => a + w.prs, 0) },
+    weeks, big, ex: Object.fromEntries([...ex].map(([k, v]) => [k, { n: v.n, count: v.count, best: Math.round(v.best * 10) / 10, set: v.set }])),
+  };
+}
 async function socialRoutes(p, m, req, res, url, me) {
   if (p === '/api/users/search' && m === 'GET') {
     const q = String(url.searchParams.get('q') || '').trim().toLowerCase().replace(/^@/, '');
@@ -446,7 +547,11 @@ async function socialRoutes(p, m, req, res, url, me) {
   if (fm && (m === 'POST' || m === 'DELETE')) {
     const id = Number(fm[1]);
     if (id === me.id || !db.prepare('SELECT 1 FROM users WHERE id = ?').get(id)) return json(res, 400, { error: 'Can’t follow that user' });
-    if (m === 'POST') { if (!rateLimit('follow:' + me.id, 60, 36e5)) return json(res, 429, { error: 'Slow down' }); db.prepare('INSERT OR IGNORE INTO follows VALUES (?,?,?)').run(me.id, id, Date.now()); }
+    if (m === 'POST') {
+      if (!rateLimit('follow:' + me.id, 60, 36e5)) return json(res, 429, { error: 'Slow down' });
+      const r = db.prepare('INSERT OR IGNORE INTO follows VALUES (?,?,?)').run(me.id, id, Date.now());
+      if (r.changes && once(`follow:${me.id}:${id}`, 7 * 864e5)) notify(id, 'follows', { title: 'New follower', body: `${nameOf(me)} (@${me.username}) started following you`, url: '/#friends' });
+    }
     else db.prepare('DELETE FROM follows WHERE follower = ? AND followee = ?').run(me.id, id);
     return json(res, 200, { ok: true, following: m === 'POST', ...counts(id) });
   }
@@ -466,9 +571,43 @@ async function socialRoutes(p, m, req, res, url, me) {
     const showWorkouts = canSee && (id === me.id || sharesWorkouts(d));
     const all = showWorkouts ? live(d?.lifts) : [];
     return json(res, 200, { user: publicUser(u), ...counts(id), following, followsYou: isFollowing(id, me.id), canSee, private: canSee && !showWorkouts,
-      stats: showWorkouts ? { workouts: all.length, streak: streakFor(id) } : null,
+      stats: showWorkouts ? { workouts: all.length, streak: streakFor(id), gymWeeks: gymWeeks(d).cur, bestGymWeeks: gymWeeks(d).best } : null,
       workouts: showWorkouts ? workoutCards(d, '0000', 25) : [],
       routines: showWorkouts ? live(d?.routines).map(r => ({ id: r.id, name: r.name, notes: r.notes || '', ex: (r.ex || []).map(e => ({ n: e.n, sets: e.sets, lo: e.lo, hi: e.hi, rest: e.rest })) })) : [] });
+  }
+  if (p === '/api/friends/foods' && m === 'GET') {
+    const ids = new Set([
+      ...db.prepare('SELECT followee AS id FROM follows WHERE follower = ?').all(me.id),
+      ...db.prepare('SELECT follower AS id FROM follows WHERE followee = ?').all(me.id),
+      ...db.prepare('SELECT DISTINCT m2.user_id AS id FROM members m1 JOIN members m2 ON m1.challenge_id = m2.challenge_id WHERE m1.user_id = ?').all(me.id),
+    ].map(r => r.id));
+    ids.delete(me.id);
+    const foods = [];
+    for (const id of ids) {
+      const u = db.prepare('SELECT id, username, display FROM users WHERE id = ?').get(id); if (!u) continue;
+      const d = userData(id);
+      for (const f of live(d?.foods)) {
+        if (f.share === false || !f.name || !f.per100 || foods.length >= 500) continue;
+        foods.push({ id: f.id, name: String(f.name).slice(0, 80), brand: String(f.brand || '').slice(0, 60), barcode: f.barcode, per100: f.per100, servings: Array.isArray(f.servings) ? f.servings.slice(0, 6) : [], byId: u.id, by: u.display || u.username });
+      }
+    }
+    return json(res, 200, { foods });
+  }
+  const cmp = /^\/api\/compare\/(\d+)$/.exec(p);
+  if (cmp && m === 'GET') {
+    const id = Number(cmp[1]);
+    const u = db.prepare('SELECT id, username, display, color FROM users WHERE id = ?').get(id);
+    if (!u || id === me.id) return json(res, 404, { error: 'Not found' });
+    if (!isFollowing(me.id, id)) return json(res, 403, { error: 'Follow them to compare' });
+    const d = userData(id);
+    if (!sharesWorkouts(d)) return json(res, 403, { error: `${u.display || u.username} keeps workouts private` });
+    const mine = compareStats(me.id, userData(me.id)), theirs = compareStats(id, d);
+    // only exercises you both do, most-trained first
+    const both = Object.keys(mine.ex).filter(k => theirs.ex[k] && mine.ex[k].best > 0 && theirs.ex[k].best > 0)
+      .sort((a, b) => (theirs.ex[b].count + mine.ex[b].count) - (theirs.ex[a].count + mine.ex[a].count)).slice(0, 10)
+      .map(k => ({ n: mine.ex[k].n, me: mine.ex[k], them: theirs.ex[k] }));
+    delete mine.ex; delete theirs.ex;
+    return json(res, 200, { user: publicUser(u), me: mine, them: theirs, shared: both });
   }
   if (p === '/api/feed/like' && m === 'POST') {
     const b = await readBody(req);
@@ -478,9 +617,146 @@ async function socialRoutes(p, m, req, res, url, me) {
     const ok = owner === me.id || isFollowing(me.id, owner) || db.prepare('SELECT 1 FROM members m1 JOIN members m2 ON m1.challenge_id = m2.challenge_id WHERE m1.user_id = ? AND m2.user_id = ?').get(me.id, owner);
     if (!ok) return json(res, 403, { error: 'Follow them first' });
     if (b.on === false) db.prepare('DELETE FROM likes WHERE user_id = ? AND target = ?').run(me.id, key);
-    else db.prepare('INSERT OR IGNORE INTO likes VALUES (?,?,?)').run(me.id, key, Date.now());
+    else {
+      const r = db.prepare('INSERT OR IGNORE INTO likes VALUES (?,?,?)').run(me.id, key, Date.now());
+      const what = key.startsWith('lift') ? 'workout' : key.startsWith('cardio') ? 'cardio session' : 'day of eating';
+      if (r.changes && owner !== me.id && once(`like:${me.id}:${key}`)) notify(owner, 'likes', { title: `${nameOf(me)} liked your ${what}`, body: 'Keep it up 🔥', url: '/#friends' });
+    }
     return json(res, 200, likeInfo(key, me.id));
   }
+  return null;
+}
+
+// ---------- push notifications ----------
+const VAPID = loadVapid(DATA_DIR);
+const PUSH_HOSTS = /(^|\.)(push\.apple\.com|fcm\.googleapis\.com|android\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/;
+const NOTIFY_DEFAULTS = { rest: true, likes: true, follows: true, prs: true, passed: true, weigh: '', log: '', workout: '', workoutDays: [] };
+const notifyPrefs = d => ({ ...NOTIFY_DEFAULTS, ...(d?.settings?.notify || {}) });
+const sentOnce = new Map(); // dedupe keys -> time
+function once(key, ms = 864e5) {
+  const now = Date.now();
+  if (sentOnce.size > 5000) for (const [k, t] of sentOnce) if (now - t > 2 * 864e5) sentOnce.delete(k);
+  if (sentOnce.has(key) && now - sentOnce.get(key) < ms) return false;
+  sentOnce.set(key, now); return true;
+}
+/** Push to every device of a user, if they allow this kind. Dead subscriptions are removed. */
+async function notify(userId, kind, msg, opts = {}) {
+  const subs = db.prepare('SELECT * FROM push_subs WHERE user_id = ?').all(userId);
+  if (!subs.length) return 0;
+  if (kind !== 'test' && !notifyPrefs(opts.data || userData(userId))[kind]) return 0;
+  let ok = 0;
+  await Promise.all(subs.map(async s => {
+    try {
+      const st = await sendPush(VAPID, s, { tag: kind, url: '/#today', ...msg }, { ttl: opts.ttl ?? 86400, urgency: opts.urgency || 'normal', topic: opts.topic });
+      if (st === 404 || st === 410) db.prepare('DELETE FROM push_subs WHERE endpoint = ?').run(s.endpoint);
+      else if (st < 300) ok++;
+      else console.warn('push', kind, st);
+    } catch (e) { console.warn('push failed', e.message); }
+  }));
+  return ok;
+}
+const nameOf = u => u.display || u.username;
+
+// Rest timer: one pending push per user, sent when the timer ends while the app is in the background.
+const restTimers = new Map();
+function cancelRest(id) { clearTimeout(restTimers.get(id)); restTimers.delete(id); }
+
+/** Board scores for a challenge, to spot who got passed after a sync. */
+function boardScores(c) {
+  const mem = db.prepare('SELECT user_id FROM members WHERE challenge_id = ?').all(c.id).map(r => r.user_id);
+  const out = new Map();
+  for (const id of mem) {
+    const rows = db.prepare('SELECT date, json FROM summaries WHERE user_id = ? AND date >= ? AND date <= ? ORDER BY date').all(id, c.start, c.end).map(r => ({ date: r.date, s: JSON.parse(r.json) }));
+    out.set(id, scoreMember(c.type, rows).score);
+  }
+  return out;
+}
+function activeChallenges(userId) {
+  const from = new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10);
+  return db.prepare('SELECT c.* FROM challenges c JOIN members m ON m.challenge_id = c.id WHERE m.user_id = ? AND c.end >= ?').all(userId, from);
+}
+/** After a sync: tell people I just passed on a leaderboard, and my followers about fresh PRs. */
+function afterSync(me, before, oldData, newData) {
+  for (const c of activeChallenges(me.id)) {
+    const was = before.get(c.id), now = boardScores(c);
+    if (!was) continue;
+    const mineWas = was.get(me.id) ?? 0, mineNow = now.get(me.id) ?? 0;
+    for (const [other, sNow] of now) {
+      if (other === me.id) continue;
+      const sWas = was.get(other) ?? 0;
+      if (sWas > mineWas && mineNow > sNow && once(`passed:${other}:${me.id}:${c.id}`))
+        notify(other, 'passed', { title: `${nameOf(me)} passed you`, body: `You dropped behind in “${c.name}”. Time to catch up.`, url: '/#friends' });
+    }
+  }
+  if (!sharesWorkouts(newData)) return;
+  const oldIds = new Set(Object.keys(oldData?.lifts || {}));
+  const since = new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10);
+  const fresh = workoutCards(newData, since, 5).filter(w => w.prs > 0 && !oldIds.has(w.id));
+  if (!fresh.length) return;
+  const fans = db.prepare('SELECT follower FROM follows WHERE followee = ?').all(me.id).map(r => r.follower);
+  for (const w of fresh) {
+    if (!once(`pr:${me.id}:${w.id}`, 30 * 864e5)) continue;
+    for (const f of fans) notify(f, 'prs', { title: `${nameOf(me)} hit ${w.prs} PR${w.prs > 1 ? 's' : ''} 🏆`, body: `${w.title}: ${w.ex.slice(0, 3).map(e => e.n).join(', ')}`, url: `/#friends` });
+  }
+}
+
+// Reminders: checked every minute in each user's own time zone (settings.tz = getTimezoneOffset()).
+function localNow(d) {
+  const tz = Number(d?.settings?.tz) || 0;
+  const t = new Date(Date.now() - tz * 60000);
+  return { date: t.toISOString().slice(0, 10), hm: t.toISOString().slice(11, 16), dow: t.getUTCDay() };
+}
+async function reminderTick() {
+  const users = db.prepare('SELECT DISTINCT user_id FROM push_subs').all().map(r => r.user_id);
+  for (const id of users) {
+    const d = userData(id); if (!d) continue;
+    const n = notifyPrefs(d), now = localNow(d);
+    const due = k => n[k] && n[k] === now.hm && once(`rem:${id}:${k}:${now.date}`);
+    if (due('weigh') && !live(d.weights).some(w => w.date === now.date))
+      notify(id, 'test', { title: 'Weigh-in', body: 'Step on the scale before breakfast and log it.', url: '/#progress', tag: 'weigh' }, { data: d });
+    if (due('log') && !live(d.entries).some(e => e.date === now.date))
+      notify(id, 'test', { title: 'Nothing logged today', body: 'Add what you ate so your coach can keep your targets right.', url: '/#diary', tag: 'log' }, { data: d });
+    const days = Array.isArray(n.workoutDays) ? n.workoutDays : [];
+    if ((days.length === 0 || days.includes(now.dow)) && due('workout') && !live(d.lifts).some(l => l.date === now.date)) {
+      const prog = d.liftProgram;
+      const next = prog?.name ? `Next up: ${prog.nextTitle || prog.name}.` : 'Your session is waiting.';
+      notify(id, 'test', { title: 'Workout time 🏋️', body: next, url: '/#lift', tag: 'workout' }, { data: d });
+    }
+  }
+}
+setInterval(() => reminderTick().catch(e => console.warn('reminders', e.message)), 60000).unref();
+
+async function pushRoutes(p, m, req, res, me) {
+  if (p === '/api/push/subscribe' && m === 'POST') {
+    const b = await readBody(req, 8e3);
+    let host = '';
+    try { const u = new URL(b.endpoint); if (u.protocol === 'https:') host = u.hostname; } catch { }
+    if (!PUSH_HOSTS.test(host) || !b.keys?.p256dh || !b.keys?.auth) return json(res, 400, { error: 'Unsupported push service' });
+    db.prepare('INSERT INTO push_subs VALUES (?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth')
+      .run(String(b.endpoint).slice(0, 1000), me.id, String(b.keys.p256dh).slice(0, 200), String(b.keys.auth).slice(0, 100), Date.now());
+    return json(res, 200, { ok: true, devices: db.prepare('SELECT COUNT(*) n FROM push_subs WHERE user_id = ?').get(me.id).n });
+  }
+  if (p === '/api/push/subscribe' && m === 'DELETE') {
+    const b = await readBody(req, 8e3);
+    db.prepare('DELETE FROM push_subs WHERE endpoint = ? AND user_id = ?').run(String(b.endpoint || ''), me.id);
+    return json(res, 200, { ok: true });
+  }
+  if (p === '/api/push/test' && m === 'POST') {
+    if (!rateLimit('ptest:' + me.id, 10, 36e5)) return json(res, 429, { error: 'Slow down' });
+    const n = await notify(me.id, 'test', { title: 'ProFactor', body: 'Notifications are working 🎉', tag: 'test' });
+    return json(res, n ? 200 : 404, n ? { ok: true, sent: n } : { error: 'No device is subscribed yet' });
+  }
+  if (p === '/api/push/rest' && m === 'POST') {
+    const b = await readBody(req, 4e3);
+    const sec = Math.max(1, Math.min(1800, Number(b.in) || 0));
+    cancelRest(me.id);
+    restTimers.set(me.id, setTimeout(() => {
+      restTimers.delete(me.id);
+      notify(me.id, 'rest', { title: 'Rest is over 💪', body: String(b.body || 'Time for your next set.').slice(0, 120), tag: 'rest', url: '/#lift' }, { ttl: 120, urgency: 'high', topic: 'rest' });
+    }, sec * 1000));
+    return json(res, 200, { ok: true });
+  }
+  if (p === '/api/push/rest' && m === 'DELETE') { cancelRest(me.id); return json(res, 200, { ok: true }); }
   return null;
 }
 
@@ -489,7 +765,7 @@ async function api(req, res, url) {
   const p = url.pathname;
   const m = req.method;
 
-  if (p === '/api/config') return json(res, 200, { ai: AI_ENABLED, challengeTypes: CHALLENGE_TYPES });
+  if (p === '/api/config') return json(res, 200, { ai: AI_ENABLED, challengeTypes: CHALLENGE_TYPES, pushKey: VAPID.publicKey });
 
   if (p === '/api/register' && m === 'POST') {
     if (!rateLimit('reg:' + ipOf(req), 10, 36e5)) return json(res, 429, { error: 'Too many attempts, try later' });
@@ -530,6 +806,8 @@ async function api(req, res, url) {
   const me = auth(req);
   if (!me) return json(res, 401, { error: 'Sign in required' });
 
+  const pr = await pushRoutes(p, m, req, res, me);
+  if (pr !== null) return pr;
   if (p === '/api/me' && m === 'GET') return json(res, 200, { user: publicUser(me) });
   if (p === '/api/me' && m === 'PATCH') {
     const b = await readBody(req);
@@ -559,12 +837,15 @@ async function api(req, res, url) {
       return json(res, 409, { error: 'conflict', data: JSON.parse(full.data), version: full.version });
     }
     const version = cur + 1;
+    const oldData = userData(me.id);
+    const before = new Map(activeChallenges(me.id).map(c => [c.id, boardScores(c)]));
     db.prepare('INSERT INTO userdata (user_id, data, version, updated) VALUES (?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET data = excluded.data, version = excluded.version, updated = excluded.updated')
       .run(me.id, JSON.stringify(b.data), version, Date.now());
     if (b.summaries && typeof b.summaries === 'object') {
       const ins = db.prepare('INSERT INTO summaries (user_id, date, json) VALUES (?,?,?) ON CONFLICT(user_id, date) DO UPDATE SET json = excluded.json');
       for (const [date, s] of Object.entries(b.summaries)) if (/^\d{4}-\d{2}-\d{2}$/.test(date)) ins.run(me.id, date, JSON.stringify(s));
     }
+    try { afterSync(me, before, oldData, b.data); } catch (e) { console.warn('afterSync', e.message); }
     return json(res, 200, { version });
   }
 
@@ -578,6 +859,14 @@ async function api(req, res, url) {
       if (AI_PROVIDER === 'anthropic' && e instanceof Anthropic.APIError) return json(res, 502, { error: `AI error: ${e.message}` });
       return json(res, 502, { error: 'Could not reach the AI. Try again.' });
     }
+  }
+  if ((p === '/api/ai/review' || p === '/api/ai/workout') && m === 'POST') {
+    if (!AI_ENABLED) return json(res, 503, { error: 'AI is not set up on this server.' });
+    const review = p === '/api/ai/review';
+    if (!rateLimit((review ? 'rev:' : 'wk:') + me.id, review ? 8 : 20, 36e5)) return json(res, 429, { error: 'AI limit reached, try again later' });
+    const b = await readBody(req, 60e3);
+    try { return json(res, 200, review ? await aiReview(JSON.stringify(b.summary || {})) : await aiWorkout(b)); }
+    catch (e) { return aiError(res, e); }
   }
   if (p === '/api/ai/food' && m === 'POST') {
     if (!AI_ENABLED) return json(res, 503, { error: 'AI logging is not set up on this server (add GEMINI_API_KEY to .env).' });

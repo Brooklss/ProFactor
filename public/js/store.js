@@ -7,9 +7,9 @@ const AUTH = 'pf:auth';
 // Keyed collections: each record carries `u` (updated ms) and optional `del` tombstone.
 export const COLLECTIONS = ['entries', 'weights', 'bodyfat', 'measurements', 'water', 'steps', 'notes', 'foods', 'recipes',
   'savedMeals', 'workouts', 'vo2tests', 'checkins', 'dayflags', 'fasts', 'favorites', 'photosMeta', 'achievements',
-  'lifts', 'routines', 'exercises'];
+  'lifts', 'routines', 'exercises', 'exphotos'];
 // Whole-object last-write-wins singletons.
-export const SINGLETONS = ['profile', 'plan', 'settings', 'meals', 'program', 'recents', 'fastActive', 'liveLift'];
+export const SINGLETONS = ['profile', 'plan', 'settings', 'meals', 'program', 'recents', 'fastActive', 'liveLift', 'liftProgram'];
 
 export function defaultState() {
   const s = { v: 1 };
@@ -25,6 +25,7 @@ export function defaultState() {
   s.recents = { u: 0, list: [] };
   s.fastActive = null;
   s.liveLift = null;
+  s.liftProgram = null;
   return s;
 }
 

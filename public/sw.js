@@ -1,11 +1,11 @@
 // Offline support. Every app file is cached; when online we fetch fresh copies (and update the cache),
 // but if the network is missing or slow (>2.5s) the cached copy is served so the app always opens.
-const CACHE = 'profactor-v8';
+const CACHE = 'profactor-v9';
 const EXT = 'pf-exercises'; // exercise library + photos, kept across app updates
 const SHELL = ['/', '/index.html', '/css/app.css', '/manifest.webmanifest',
   '/js/app.js', '/js/util.js', '/js/store.js', '/js/calc.js', '/js/foods.js', '/js/charts.js', '/js/ui.js', '/js/vo2.js', '/js/lift.js',
   '/js/views/today.js', '/js/views/diary.js', '/js/views/add.js', '/js/views/logs.js', '/js/views/train.js', '/js/views/lift.js', '/js/views/progress.js',
-  '/js/views/period.js', '/js/xlsx.js', '/js/export.js', '/js/fx.js', '/js/views/tips.js', '/js/views/recap.js', '/js/views/import.js', '/js/views/friends.js', '/js/views/settings.js', '/js/views/onboarding.js', '/js/views/achievements.js',
+  '/js/views/period.js', '/js/xlsx.js', '/js/export.js', '/js/fx.js', '/js/push.js', '/js/gym.js', '/js/voice.js', '/js/views/tools.js', '/js/views/photos.js', '/js/views/tips.js', '/js/views/recap.js', '/js/views/import.js', '/js/views/friends.js', '/js/views/settings.js', '/js/views/onboarding.js', '/js/views/achievements.js',
   '/icons/icon.svg', '/icons/apple-touch-icon.png', '/icons/icon-192.png', '/icons/icon-512.png'];
 self.addEventListener('install', e => {
   // cache each file on its own so one missing file can't break the install
@@ -34,4 +34,22 @@ self.addEventListener('fetch', e => {
   const cached = () => caches.match(key, { ignoreSearch: true });
   const slow = new Promise(r => setTimeout(r, 2500)).then(cached);
   e.respondWith(Promise.race([net, slow]).then(r => r || net).catch(() => cached().then(r => r || caches.match('/index.html'))));
+});
+
+// Push notifications (rest timer, friends, reminders)
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data?.text() }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'ProFactor', {
+    body: d.body || '', tag: d.tag || 'pf', renotify: true, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', data: { url: d.url || '/#today' },
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = e.notification.data?.url || '/#today';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    const c = list.find(w => new URL(w.url).origin === location.origin);
+    if (c) { c.focus(); return c.navigate ? c.navigate(url).catch(() => { }) : null; }
+    return self.clients.openWindow(url);
+  }));
 });

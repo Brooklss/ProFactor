@@ -24,6 +24,10 @@ const OC = { add: 'var(--ok)', reps: 'var(--blue)', deload: 'var(--warn)', hold:
 import { openImport } from './import.js';
 import { sound, buzz, prCelebrate } from '../fx.js';
 import { openRecap, shareRecap } from './recap.js';
+import { setRestPush } from '../push.js';
+import { openPhotoPicker } from './photos.js';
+import { programCardHTML, toolsGridHTML, advanceProgram, openPlates, openCountdown, openTool } from './tools.js';
+import { warmups, gymSettings, RPE_OPTIONS } from '../gym.js';
 const prTag = kinds => kinds.length ? `<span class="set-prs" title="Personal record">${icon('medal', 11)} ${kinds.join(' · ')}</span>` : '';
 
 export const liftUI = { sec: 'workout', range: '3m' };
@@ -51,6 +55,8 @@ function workoutHTML() {
   ${L ? `<button class="banner" data-a="${A(openLive)}">${icon('dumbbell', 22)}<div class="grow"><b>${esc(L.title)}</b><div class="small">In progress · <span class="live-elapsed">${elapsed(L.start)}</span></div></div><span class="pill solid" style="background:var(--bg);color:var(--text)">Resume</span></button>`
     : `<button class="btn block big" data-a="${A(() => startWorkout())}">${icon('plus', 18)} Start empty workout</button>`}
 
+  ${L ? '' : programCardHTML()}
+
   <div class="section-title">This week <span class="small muted">${streakWeeks() ? `${streakWeeks()}-week streak` : ''}</span></div>
   <div class="card">
     <div class="kpis"><div class="kpi"><div class="kpi-v">${cur.n}</div><div class="kpi-l">Workouts</div></div>
@@ -66,6 +72,9 @@ function workoutHTML() {
       <button class="btn block mt" data-a="${A(() => startWorkout({ routine: r }))}">Start routine</button></div>`).join('')
     : `<div class="card outline center"><p class="muted small">No routines yet. Start from a template like Push / Pull / Legs or build your own.</p>
       <div class="row gap"><button class="btn ghost grow" data-a="${A(openTemplates)}">Browse templates</button><button class="btn ghost grow" data-a="${A(() => openRoutine())}">New routine</button></div></div>`}
+
+  <div class="section-title">Tools</div>
+  ${toolsGridHTML()}
 
   <button class="banner subtle mt" data-a="${A(() => openImport())}">${icon('upload', 20)}<div class="grow"><b>Import workout history</b><div class="small">Hevy, Strong, Fitbod or any CSV</div></div>${icon('chevR', 18)}</button>`;
 }
@@ -213,7 +222,7 @@ function liftMenu(l, parent) {
   </div>`);
 }
 function saveAsRoutine(l) {
-  const r = { name: l.title || 'Routine', ex: (l.ex || []).map(e => { const w = e.sets.filter(isWork); const reps = w.map(s => s.r || 0).filter(Boolean); return { n: e.n, sets: Math.max(1, w.length), lo: reps.length ? Math.min(...reps) : 8, hi: reps.length ? Math.max(Math.max(...reps), Math.min(...reps) + 2) : 12, rest: 120 }; }) };
+  const r = { name: l.title || 'Routine', ex: (l.ex || []).map(e => { const w = e.sets.filter(isWork); const reps = w.map(s => s.r || 0).filter(Boolean); return { n: e.n, sup: e.sup || undefined, sets: Math.max(1, w.length), lo: reps.length ? Math.min(...reps) : 8, hi: reps.length ? Math.max(Math.max(...reps), Math.min(...reps) + 2) : 12, rest: 120 }; }) };
   add('routines', { ...r, id: uid() });
   toast('Saved as routine');
 }
@@ -291,7 +300,7 @@ export function openExercise(name) {
     const guide = g ? `<details class="card how-to"${h.length ? '' : ' open'}><summary><b>How to do it</b><span class="muted small">${esc(cap(g.level || ''))}</span></summary>
         <div class="muted small" style="margin:6px 0 8px">Works: <b>${esc(g.prim.map(cap).join(', '))}</b>${g.sec.length ? ` · also ${esc(g.sec.map(cap).join(', '))}` : ''}</div>
         <ol class="steps small">${g.steps.map(t => `<li>${esc(t)}</li>`).join('')}</ol></details>` : '';
-    return `${sheetHead(name, s)}<div class="pad">${exPhoto(name)}<div class="row gap"><div><div class="muscle-tag"><i class="zdot" style="background:${muscleColor(info.muscle)}"></i>${esc(info.muscle)} · ${esc(info.equip)}</div><div class="muted small">${h.length} session${h.length === 1 ? '' : 's'}</div></div></div>
+    return `${sheetHead(name, s)}<div class="pad">${exPhoto(name) ? `${exPhoto(name)}<div class="photo-change"><button class="link small" data-a="${A(() => openPhotoPicker(name, () => s.update()))}">${icon('camera', 13)} Change photo</button></div>` : `<button class="photo-pick" style="width:100%;margin:0 0 12px" data-a="${A(() => openPhotoPicker(name, () => s.update()))}">${icon('photo', 22)}<span><b>Add a photo</b><br><span class="muted small">Search the web or use your own</span></span></button>`}<div class="row gap"><div><div class="muscle-tag"><i class="zdot" style="background:${muscleColor(info.muscle)}"></i>${esc(info.muscle)} · ${esc(info.equip)}</div><div class="muted small">${h.length} session${h.length === 1 ? '' : 's'}</div></div></div>
       ${guide}<div class="mt">${tabs}</div>${body}</div>`;
   }, { full: true });
   if (!extLoaded()) loadExtLibrary().then(r => r && s.update());
@@ -418,17 +427,20 @@ export function openPicker(onPick, { multi = true } = {}) {
 
 // ======================= live workout =======================
 const blankSet = (t = 'n') => ({ w: null, r: null, t, done: false });
-export function startWorkout({ routine, from } = {}) {
+export function startWorkout({ routine, from, program } = {}) {
   if (live()) { toast('Finish or discard your current workout first'); openLive(); return; }
-  const ex = routine ? routine.ex.map(e => ({ n: e.n, lo: e.lo, hi: e.hi, rest: e.rest, sets: Array.from({ length: e.sets }, () => blankSet()) }))
-    : from ? from.ex.map(e => ({ n: e.n, rest: 120, sets: e.sets.map(s => blankSet(s.t || 'n')) })) : [];
+  const ex = program ? program.ex.map(e => ({ n: e.n, lo: e.lo || undefined, hi: e.hi || undefined, rest: e.rest, note: e.note || '', fixed: e.fixed || undefined, sets: e.sets.map(x => ({ ...blankSet(), tw: x.tw || undefined, tr: x.tr || undefined, amrap: x.amrap || undefined })) }))
+    : routine ? routine.ex.map(e => ({ n: e.n, lo: e.lo, hi: e.hi, rest: e.rest, sup: e.sup || undefined, sets: Array.from({ length: e.sets }, () => blankSet()) }))
+    : from ? from.ex.map(e => ({ n: e.n, rest: 120, sup: e.sup || undefined, sets: e.sets.map(s => blankSet(s.t || 'n')) })) : [];
   const h = new Date().getHours();
-  setSingle('liveLift', { active: true, id: uid(), title: routine?.name || from?.title || (h < 11 ? 'Morning workout' : h < 17 ? 'Afternoon workout' : 'Evening workout'), start: Date.now(), routineId: routine?.id || null, ex });
+  setSingle('liveLift', { active: true, id: uid(), title: program?.title || routine?.name || from?.title || (h < 11 ? 'Morning workout' : h < 17 ? 'Afternoon workout' : 'Evening workout'), start: Date.now(), routineId: routine?.id || null, prog: program ? { key: program.key, done: program.done } : null, ex });
   openLive();
 }
 
 let liveSheet = null, tick = null;
 const rest = { end: 0, total: 0 };
+/** Keep the background push in step with the on-screen rest timer. */
+function restSync() { const L = live(); const next = L?.ex.find(e => e.sets.some(x => !x.done)); setRestPush(rest.end, next ? `Next: ${next.n}` : 'Time for your next set.'); }
 export function openLive() {
   if (liveSheet && !liveSheet.closed) return;
   const s = liveSheet = sheet(s => liveHTML(s), { full: true, onClose: () => { liveSheet = null; rerender(); } });
@@ -444,7 +456,7 @@ export function openLive() {
       bar.querySelector('.rp > div').style.width = `${rest.total ? left / rest.total * 100 : 0}%`;
     }
     if (rest.end && left > 0 && left <= 3 && rest.lastTick !== left) { rest.lastTick = left; sound('tick'); buzz('light'); }
-    if (rest.end && left <= 0) { rest.end = 0; rest.lastTick = 0; sound('restDone'); buzz('success'); s.update(); }
+    if (rest.end && left <= 0) { rest.end = 0; rest.lastTick = 0; restSync(); sound('restDone'); buzz('success'); s.update(); }
   }, 500);
 }
 function elapsed(start) { const sec = Math.floor((Date.now() - start) / 1000); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), ss = sec % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(ss).padStart(2, '0')}` : `${m}:${String(ss).padStart(2, '0')}`; }
@@ -464,15 +476,20 @@ function liveHTML(s) {
       ${L.ex.map((e, ei) => exBlock(L, e, ei, s, u)).join('')}
       ${!L.ex.length ? `<div class="empty">Add your first exercise to get started.</div>` : ''}
       <button class="btn block mt" data-a="${A(() => openPicker(names => { const L2 = live(); names.forEach(n => L2.ex.push({ n, rest: exInfo(n).type === 'wr' ? 120 : 60, sets: [blankSet(), blankSet(), blankSet()] })); saveLive(); s.update(); }))}">${icon('plus', 16)} Add exercise</button>
-      <button class="btn ghost block mt danger-text" data-a="${A(async () => { if (await confirmBox('Discard this workout? Nothing will be saved.', { ok: 'Discard', danger: true })) { rest.end = 0; setSingle('liveLift', null); s.close(); } })}">Discard workout</button>
+      <button class="btn ghost block mt danger-text" data-a="${A(async () => { if (await confirmBox('Discard this workout? Nothing will be saved.', { ok: 'Discard', danger: true })) { rest.end = 0; restSync(); setSingle('liveLift', null); s.close(); } })}">Discard workout</button>
     </div>
     ${rest.end ? `<div class="rest-bar" style="margin:0 14px"><span>${icon('timer', 18)}</span><span class="rt">${Math.floor(restLeft / 60)}:${String(restLeft % 60).padStart(2, '0')}</span><span class="rp"><div style="width:${rest.total ? restLeft / rest.total * 100 : 0}%"></div></span>
-      <button data-a="${A(() => { buzz('light'); rest.end -= 15000; rest.total = Math.max(1, rest.total - 15); s.update(); })}">−15</button><button data-a="${A(() => { buzz('light'); rest.end += 15000; rest.total += 15; s.update(); })}">+15</button><button data-a="${A(() => { rest.end = 0; s.update(); })}">Skip</button></div>` : ''}`;
+      <button data-a="${A(() => { buzz('light'); rest.end -= 15000; rest.total = Math.max(1, rest.total - 15); restSync(); s.update(); })}">−15</button><button data-a="${A(() => { buzz('light'); rest.end += 15000; rest.total += 15; restSync(); s.update(); })}">+15</button><button data-a="${A(() => { rest.end = 0; restSync(); s.update(); })}">Skip</button></div>` : ''}`;
 }
 
 function exBlock(L, e, ei, s, u) {
   const info = exInfo(e.n);
   const t = info.type;
+  const rpeOn = (gymSettings(u).rpe || e.rpe) && (t === 'wr' || t === 'bw');
+  const grp = e.sup ? L.ex.filter(x => x.sup === e.sup) : [];
+  const supFirst = grp[0] === e, supLast = grp[grp.length - 1] === e;
+  const barbell = info.equip === 'Barbell' || info.equip === 'Smith';
+  const nextW = (e.sets.find(x => !x.done && x.t !== 'w') || {});
   const prev = lastSession(e.n, L.start);
   const sg = suggest(e.n, e.lo ? { lo: e.lo, hi: e.hi } : null, L.start);
   const rec = history(e.n).filter(h => h.start < L.start);
@@ -483,8 +500,8 @@ function exBlock(L, e, ei, s, u) {
     const label = st.t === 'w' ? 'W' : st.t === 'd' ? 'D' : st.t === 'f' ? 'F' : ++n;
     const isW = st.t !== 'w';
     const pw = isW ? prevWork[wi] : prevWarm[wu++];
-    const phW = isW && sg?.w ? fmtLoad(sg.w) : pw?.w ? fmtLoad(pw.w) : '';
-    const phR = isW && sg?.r ? sg.r : pw?.r || (e.lo ? e.hi : '');
+    const phW = st.tw ? fmtLoad(st.tw) : isW && sg?.w ? fmtLoad(sg.w) : pw?.w ? fmtLoad(pw.w) : '';
+    const phR = st.tr ? `${st.tr}${st.amrap ? '+' : ''}` : isW && sg?.r ? sg.r : pw?.r || (e.lo ? e.hi : '');
     if (isW) wi++;
     const pr = st.done && isW && bestBefore > 0 && e1rm(st.w, st.r) > bestBefore + 0.01;
     const W = t === 'car' ? 'dist' : 'w', R = t === 'dur' || t === 'car' ? 'sec' : 'r';
@@ -495,17 +512,20 @@ function exBlock(L, e, ei, s, u) {
       <td class="set-prev">${pw ? setText(pw, t, u) : '–'}</td>
       <td><input class="set-in" inputmode="decimal" enterkeyhint="next" placeholder="${t === 'car' ? '' : phW}" value="${wVal}" data-in="${A(el => { const v = parseFloat(el.value); if (t === 'car') st.dist = v > 0 ? (u === 'metric' ? v * 1000 : v * 1609.34) : null; else st.w = v > 0 ? toKg(v, u) : null; saveLiveSoon(); })}"></td>
       <td><input class="set-in" inputmode="numeric" enterkeyhint="done" placeholder="${t === 'dur' ? (pw?.sec || e.lo || '') : t === 'car' ? '' : phR}" value="${rVal}" data-in="${A(el => { const v = parseFloat(el.value); if (t === 'car') st.sec = v > 0 ? v * 60 : null; else if (t === 'dur') st.sec = v > 0 ? v : null; else st.r = v > 0 ? Math.round(v) : null; saveLiveSoon(); })}"></td>
-      <td><button class="set-ok" aria-label="Complete set" data-a="${A(() => toggleSet(e, st, { phW, phR, t, u }, s))}">${pr ? '<span class="set-pr">PR</span>' : icon('check', 18)}</button></td></tr>`;
+      ${rpeOn ? `<td><select class="rpe-in" aria-label="RPE" data-ch="${A(el => { st.rpe = el.value ? +el.value : undefined; saveLiveSoon(); })}"><option value="">–</option>${RPE_OPTIONS.map(v => `<option value="${v}" ${st.rpe === v ? 'selected' : ''}>${v}</option>`).join('')}</select></td>` : ''}
+      <td>${t === 'dur' && !st.done ? `<button class="set-ok play" aria-label="Start timer" data-a="${A(() => { const secs = st.sec || parseInt(phR) || 30; openCountdown(secs, { title: e.n, onDone: got => { st.sec = got; toggleSet(e, st, { phW, phR, t, u }, s); } }); })}">${icon('play', 16)}</button>` : `<button class="set-ok" aria-label="Complete set" data-a="${A(() => toggleSet(e, st, { phW, phR, t, u }, s))}">${pr ? '<span class="set-pr">PR</span>' : icon('check', 18)}</button>`}</td></tr>`;
   }).join('');
-  const hint = sg && sg.kind !== 'new' && t !== 'dur' && t !== 'car' ? `<div class="lx-hint" style="--oc:${OC[sg.kind]}">${icon('trend', 14)}<span>${sg.w ? `<b>${fmtLoad(sg.w)} ${wUnit(u)} × ${sg.r}</b> · ` : sg.r ? `<b>${sg.r}+ reps</b> · ` : ''}${esc(sg.msg)}</span></div>`
+  const hint = e.fixed ? '' : sg && sg.kind !== 'new' && t !== 'dur' && t !== 'car' ? `<div class="lx-hint" style="--oc:${OC[sg.kind]}">${icon('trend', 14)}<span>${sg.w ? `<b>${fmtLoad(sg.w)} ${wUnit(u)} × ${sg.r}</b> · ` : sg.r ? `<b>${sg.r}+ reps</b> · ` : ''}${esc(sg.msg)}</span></div>`
     : sg?.kind === 'new' ? `<div class="lx-hint">${icon('info', 14)}<span>${esc(sg.msg)}</span></div>` : '';
   const heads = t === 'car' ? [u === 'metric' ? 'km' : 'mi', 'min'] : t === 'dur' ? [wUnit(u), 'sec'] : [t === 'bw' ? '+' + wUnit(u) : wUnit(u), 'reps'];
-  return `<div class="lx">
+  return `<div class="lx${e.sup ? ' sup' : ''}${e.sup && !supFirst ? ' sup-cont' : ''}${e.sup && !supLast ? ' sup-mid' : ''}" ${e.sup ? `style="--sc:${SUP_COLORS[e.sup.charCodeAt(0) % SUP_COLORS.length]}"` : ''}>
+    ${e.sup && supFirst ? `<div class="sup-tag">${icon('link', 12)} ${grp.length > 2 ? 'Circuit' : 'Superset'} · rest after the round</div>` : ''}
     <div class="lx-head">${exAva(e.n)}<button class="lx-name" data-a="${A(() => openExercise(e.n))}">${esc(e.n)}${e.lo ? ` <span class="muted small" style="font-weight:600">${e.lo === e.hi ? e.lo : e.lo + '–' + e.hi} reps</span>` : ''}</button>
+      ${barbell ? `<button class="icon-btn" aria-label="Plate calculator" data-a="${A(() => openPlates(nextW.w || nextW.tw || (sg?.w) || null))}">${icon('layers', 18)}</button>` : ''}
       <button class="icon-btn" data-a="${A(() => exMenu(L, ei, s))}">${icon('dots')}</button></div>
     ${hint}
     <input class="lx-note" placeholder="Add a note" value="${esc(e.note || '')}" data-in="${A(el => { e.note = el.value; saveLiveSoon(); })}">
-    <table class="sets"><thead><tr><th>Set</th><th>Previous</th><th>${heads[0]}</th><th>${heads[1]}</th><th>${icon('check', 13)}</th></tr></thead><tbody>${rows}</tbody></table>
+    <table class="sets${rpeOn ? ' rpe' : ''}"><thead><tr><th>Set</th><th>Previous</th><th>${heads[0]}</th><th>${heads[1]}</th>${rpeOn ? '<th>RPE</th>' : ''}<th>${icon('check', 13)}</th></tr></thead><tbody>${rows}</tbody></table>
     <button class="add-set" data-a="${A(() => { sound('add'); const last = e.sets[e.sets.length - 1]; e.sets.push({ ...blankSet(), w: last?.w ?? null, r: last?.r ?? null, sec: last?.sec ?? null }); saveLive(); s.update(); })}">${icon('plus', 14)} Add set</button>
   </div>`;
 }
@@ -514,14 +534,18 @@ function toggleSet(e, st, { phW, phR, t, u }, s) {
   if (!st.done) {
     if (t === 'wr' || t === 'bw') {
       if (st.w == null && phW !== '' && t === 'wr') st.w = toKg(parseFloat(phW), u);
-      if (st.r == null && phR !== '') st.r = Math.round(+phR);
+      if (st.r == null && phR !== '' && parseInt(phR) > 0) st.r = parseInt(phR);
       if (!(st.r > 0)) { toast('Enter reps first'); return; }
     }
     if (t === 'dur' && !(st.sec > 0)) { toast('Enter seconds first'); return; }
     st.done = true;
     sound('set'); buzz('medium');
-    const secs = e.rest ?? 120;
-    if (secs > 0) { rest.end = Date.now() + secs * 1000; rest.total = secs; rest.lastTick = 0; }
+    const L0 = live(), grp = e.sup ? L0.ex.filter(x => x.sup === e.sup) : [];
+    // supersets / circuits: rest only after the last exercise of the round
+    const midRound = grp.length > 1 && grp[grp.length - 1] !== e;
+    const secs = midRound ? 0 : (grp.length > 1 ? Math.max(...grp.map(x => x.rest ?? 120)) : e.rest ?? 120);
+    if (midRound) { rest.end = 0; restSync(); toast(`Next: ${grp[grp.indexOf(e) + 1].n}`); }
+    if (secs > 0) { rest.end = Date.now() + secs * 1000; rest.total = secs; rest.lastTick = 0; restSync(); }
     const pr = livePR(e, st, t);
     if (pr) setTimeout(() => prCelebrate(pr), 120);
   } else { st.done = false; sound('undo'); buzz('light'); }
@@ -553,6 +577,11 @@ function exMenu(L, ei, parent) {
   const e = L.ex[ei];
   sheet(s => `${sheetHead(e.n, s)}<div class="pad menu">
     <div class="row-btn">${icon('timer', 18)}<span class="grow">Rest timer</span><select class="select sm" data-ch="${A(el => { e.rest = +el.value; saveLive(); })}">${[0, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300].map(v => `<option value="${v}" ${v === (e.rest ?? 120) ? 'selected' : ''}>${v ? `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}` : 'Off'}</option>`).join('')}</select></div>
+    <button class="row-btn" data-a="${A(() => { const first = e.sets.find(x => x.t !== 'w'); const sg = suggest(e.n, e.lo ? { lo: e.lo, hi: e.hi } : null, L.start); const kg = first?.w || first?.tw || sg?.w || lastSession(e.n, L.start)?.top; if (!kg) { s.close(); toast('Enter your first working weight, then add warm-ups'); return; } const ws = warmups(kg, e.n); if (!ws.length) { s.close(); toast('Weight is too light for warm-ups'); return; } e.sets = e.sets.filter(x => x.t !== 'w' || x.done); e.sets.unshift(...ws.map(x => ({ ...blankSet('w'), w: x.w, r: x.r }))); saveLive(); s.close(); parent.update(); toast(`Added ${ws.length} warm-up sets`); })}">${icon('fire', 18)} Add warm-up sets</button>
+    ${['Barbell', 'Smith'].includes(exInfo(e.n).equip) ? `<button class="row-btn" data-a="${A(() => { s.close(); const x = e.sets.find(z => !z.done && z.t !== 'w') || {}; openPlates(x.w || x.tw || null); })}">${icon('layers', 18)} Plate calculator</button>` : ''}
+    ${ei < L.ex.length - 1 && !(e.sup && e.sup === L.ex[ei + 1].sup) ? `<button class="row-btn" data-a="${A(() => { const nx = L.ex[ei + 1]; const g = e.sup || nx.sup || nextSup(L); e.sup = g; nx.sup = g; saveLive(); s.close(); parent.update(); })}">${icon('link', 18)} Superset with next (${esc(L.ex[ei + 1].n.replace(/ \(.*\)/, ''))})</button>` : ''}
+    ${e.sup ? `<button class="row-btn" data-a="${A(() => { const g = e.sup; delete e.sup; const rest = L.ex.filter(x => x.sup === g); if (rest.length < 2) rest.forEach(x => delete x.sup); saveLive(); s.close(); parent.update(); })}">${icon('x', 18)} Remove from superset</button>` : ''}
+    ${!gymSettings().rpe && ['wr', 'bw'].includes(exInfo(e.n).type) ? `<div class="row-btn">${icon('chart', 18)}<span class="grow">Rate sets (RPE)</span><input type="checkbox" class="toggle" ${e.rpe ? 'checked' : ''} data-ch="${A(el => { e.rpe = el.checked || undefined; saveLive(); parent.update(); })}"></div>` : ''}
     <button class="row-btn" data-a="${A(() => { s.close(); openPicker(([n]) => { e.n = n; saveLive(); parent.update(); }, { multi: false }); })}">${icon('swap', 18)} Replace exercise</button>
     ${ei > 0 ? `<button class="row-btn" data-a="${A(() => { [L.ex[ei - 1], L.ex[ei]] = [L.ex[ei], L.ex[ei - 1]]; saveLive(); s.close(); parent.update(); })}">${icon('chevD', 18).replace('<svg', '<svg style="transform:rotate(180deg)"')} Move up</button>` : ''}
     ${ei < L.ex.length - 1 ? `<button class="row-btn" data-a="${A(() => { [L.ex[ei + 1], L.ex[ei]] = [L.ex[ei], L.ex[ei + 1]]; saveLive(); s.close(); parent.update(); })}">${icon('chevD', 18)} Move down</button>` : ''}
@@ -560,20 +589,24 @@ function exMenu(L, ei, parent) {
     <button class="row-btn danger-text" data-a="${A(() => { L.ex.splice(ei, 1); saveLive(); s.close(); parent.update(); })}">${icon('trash', 18)} Remove exercise</button></div>`);
 }
 
+const SUP_COLORS = ['var(--blue)', 'var(--purple)', 'var(--teal)', 'var(--warn)', 'var(--p)'];
+const nextSup = L => { const used = new Set(L.ex.map(x => x.sup).filter(Boolean)); return 'ABCDEFGHIJ'.split('').find(c => !used.has(c)) || 'Z'; };
 async function finishLive(s) {
   const L = live();
-  const done = L.ex.map(e => ({ n: e.n, note: e.note || undefined, sets: e.sets.filter(x => x.done).map(({ done, ...x }) => clean(x)) })).filter(e => e.sets.length);
+  const done = L.ex.map(e => ({ n: e.n, note: e.note || undefined, sup: e.sup || undefined, sets: e.sets.filter(x => x.done).map(({ done, tw, tr, amrap, ...x }) => clean(x)) })).filter(e => e.sets.length);
   const undone = L.ex.reduce((a, e) => a + e.sets.filter(x => !x.done).length, 0);
   if (!done.length) {
-    if (await confirmBox('No sets are checked off yet. Discard this workout?', { ok: 'Discard', danger: true })) { rest.end = 0; setSingle('liveLift', null); s.close(); }
+    if (await confirmBox('No sets are checked off yet. Discard this workout?', { ok: 'Discard', danger: true })) { rest.end = 0; restSync(); setSingle('liveLift', null); s.close(); }
     return;
   }
   if (undone && !(await confirmBox(`Finish workout? ${undone} unchecked set${undone === 1 ? '' : 's'} will be dropped.`, { ok: 'Finish' }))) return;
   const id = L.id || uid();
   const rec = { id, date: dstr(new Date(L.start)), start: L.start, end: Date.now(), title: (L.title || 'Workout').trim(), ex: done, source: 'app', routineId: L.routineId || undefined };
+  if (L.prog) rec.program = L.prog.key;
   put('lifts', id, rec);
+  if (L.prog) advanceProgram(L.prog.done);
   sound('finish'); buzz('success');
-  rest.end = 0;
+  rest.end = 0; restSync();
   setSingle('liveLift', null);
   s.close();
   openRecap(id, { fresh: true });

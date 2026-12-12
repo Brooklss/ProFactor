@@ -5,6 +5,7 @@ import { esc, num, r0, r1, today, kgTo, toKg, wUnit, fmtHeight, cmTo, toCm, mlTo
 import { ACTIVITY, DIETS, PROTEIN_LEVELS, recommendTargets, targetsOn, currentWeight, ageOf, buildCheckin, tdeeOn } from '../calc.js';
 import { authHTML, signOut } from './friends.js';
 import { openImport } from './import.js';
+import { pushStatus, enablePush, disablePush, testPush, syncTz } from '../push.js';
 
 export function openSettings() {
   sheet(sh => {
@@ -35,6 +36,7 @@ export function openSettings() {
       ${row('book', 'Meal names', (S().meals?.list || []).join(', '), () => openMeals(sh))}
       <div class="row-btn">${icon('heart', 18)}<span class="grow">Workout sounds</span><input type="checkbox" class="toggle" ${set.sounds ? 'checked' : ''} data-ch="${A(el => setSingle('settings', { ...S().settings, sounds: el.checked }))}"></div>
       <div class="row-btn">${icon('spark', 18)}<span class="grow">Workout haptics</span><input type="checkbox" class="toggle" ${set.haptics !== false ? 'checked' : ''} data-ch="${A(el => setSingle('settings', { ...S().settings, haptics: el.checked }))}"></div>
+      ${row('bell', 'Notifications', set.notify ? 'On' : 'Off', () => openNotifications(sh))}
       <div class="row-btn">${icon('chat', 18)}<span class="grow">Voice coaching</span><input type="checkbox" class="toggle" ${set.voice ? 'checked' : ''} data-ch="${A(el => setSingle('settings', { ...S().settings, voice: el.checked }))}"></div>
 
       <div class="section-label">Account & sync</div>
@@ -178,4 +180,52 @@ export function openInstallHelp() {
   sheet(sh => `${sheetHead('Install on iPhone', sh)}<div class="pad">
     <ol class="steps"><li>Open this site in <b>Safari</b>.</li><li>Tap the <b>Share</b> button (square with arrow).</li><li>Scroll and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. ProFactor now opens full-screen like an app.</li></ol>
     <p class="muted small">Tip: create an account so your data is backed up and syncs between your phone and other devices. Data saved in the home-screen app is separate from Safari's, so sign in there too.</p></div>`);
+}
+
+const NOTE_KINDS = [
+  ['rest', 'timer', 'Rest timer is over', 'When your phone is locked or you are in another app'],
+  ['likes', 'heart', 'Likes', 'Someone liked your workout or day'],
+  ['follows', 'users', 'New followers', ''],
+  ['prs', 'trophy', 'Friends’ PRs', 'People you follow hit a personal record'],
+  ['passed', 'medal', 'Passed on a leaderboard', 'Someone overtook you in a challenge'],
+];
+function openNotifications(parent) {
+  const st = { status: 'checking', busy: false };
+  const refresh = () => pushStatus().then(v => { st.status = v; sh.update(); });
+  const notify = () => ({ rest: true, likes: true, follows: true, prs: true, passed: true, weigh: '', log: '', workout: '', workoutDays: [], ...(S().settings.notify || {}) });
+  const save = patch => { setSingle('settings', { ...S().settings, notify: { ...notify(), ...patch }, tz: new Date().getTimezoneOffset() }); sh.update(); parent.update(); };
+  const MSG = {
+    checking: '',
+    signin: 'Sign in (Settings › Account) first. Notifications are sent by the server, so it needs to know which phone is yours.',
+    install: 'On iPhone, notifications only work in the home-screen app. In Safari tap Share › Add to Home Screen, open ProFactor from there, then come back here.',
+    unsupported: 'This browser can’t receive push notifications. On iPhone use the home-screen app (iOS 16.4 or newer).',
+    denied: 'Notifications are blocked for ProFactor. Turn them on in iPhone Settings › Notifications › ProFactor, then reopen the app.',
+    off: 'Not turned on for this phone yet.',
+    ok: 'On for this phone.',
+  };
+  const sh = sheet(s => {
+    const n = notify();
+    const timeRow = (k, ic, label, hint) => `<div class="row-btn">${icon(ic, 18)}<span class="grow">${label}<div class="muted tiny">${hint}</div></span>
+      <input type="time" class="input sm" style="width:auto;min-height:0;padding:6px 8px" value="${n[k] || ''}" data-ch="${A(el => save({ [k]: el.value }))}">
+      ${n[k] ? `<button class="icon-btn" aria-label="Turn off" data-a="${A(() => save({ [k]: '' }))}">${icon('x', 16)}</button>` : ''}</div>`;
+    return `${sheetHead('Notifications', s)}<div class="pad">
+      <div class="card pad"><div class="row" style="gap:10px;align-items:center">${icon('bell', 22)}<div class="grow"><b>${st.status === 'ok' ? 'Notifications are on' : 'Push notifications'}</b><div class="muted small">${MSG[st.status] || ''}</div></div></div>
+        ${st.status === 'off' ? `<button class="btn block mt" ${st.busy ? 'disabled' : ''} data-a="${A(async () => { st.busy = true; s.update(); try { await enablePush(); if (!S().settings.notify) save({}); toast('Notifications on'); } catch (e) { toast(e.message); } st.busy = false; refresh(); })}">${st.busy ? 'Turning on…' : 'Turn on notifications'}</button>` : ''}
+        ${st.status === 'ok' ? `<div class="row mt" style="gap:8px"><button class="btn ghost grow" data-a="${A(async () => { try { await testPush(); toast('Sent. It should pop up in a few seconds.'); } catch (e) { toast(e.message); } })}">Send a test</button>
+          <button class="btn ghost grow" data-a="${A(async () => { await disablePush(); toast('Turned off for this phone'); refresh(); })}">Turn off</button></div>` : ''}
+      </div>
+      <div class="section-label">Alerts</div>
+      ${NOTE_KINDS.map(([k, ic, label, hint]) => `<div class="row-btn">${icon(ic, 18)}<span class="grow">${label}${hint ? `<div class="muted tiny">${hint}</div>` : ''}</span><input type="checkbox" class="toggle" ${n[k] !== false ? 'checked' : ''} data-ch="${A(el => save({ [k]: el.checked }))}"></div>`).join('')}
+      <div class="section-label">Reminders</div>
+      <p class="muted tiny" style="margin:0 0 6px">Only sent if you haven’t done it yet that day.</p>
+      ${timeRow('weigh', 'scale', 'Weigh-in', 'If no weight is logged')}
+      ${timeRow('log', 'book', 'Log your food', 'If nothing is logged today')}
+      ${timeRow('workout', 'dumbbell', 'Workout', 'If you haven’t trained today')}
+      ${n.workout ? `<div class="chip-row" style="margin:6px 0 0 30px">${DOW.map((d, i) => `<button class="chip ${n.workoutDays.includes(i) ? 'on' : ''}" data-a="${A(() => save({ workoutDays: n.workoutDays.includes(i) ? n.workoutDays.filter(x => x !== i) : [...n.workoutDays, i] }))}">${d}</button>`).join('')}</div>
+        <p class="muted tiny" style="margin:4px 0 0 30px">${n.workoutDays.length ? 'Only on the days picked.' : 'Every day. Pick days to limit it.'}</p>` : ''}
+      <p class="muted tiny mt">Notifications come through the server, so this phone needs the app open from its home-screen icon on the same address. If the address of the app changes, turn them on again here.</p>
+    </div>`;
+  }, { full: true });
+  refresh();
+  syncTz();
 }

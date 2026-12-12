@@ -3,7 +3,7 @@ import { S, getAuth, apiFetch } from '../store.js';
 import { A, icon, toast } from '../ui.js';
 import { esc, today, addDays, dateRange, avg, r0, r1 } from '../util.js';
 import { dayTotals, targetsOn, trendSeries, isLogged, stepsOn } from '../calc.js';
-import { index, liftSets, liftVolume } from '../lift.js';
+import { index, liftSets, liftVolume, prsFor, weekStart } from '../lift.js';
 
 const KEY = 'pf:tips';
 const st = { busy: false };
@@ -53,4 +53,49 @@ export function tipsHTML() {
     <button class="chip mini" ${st.busy ? 'disabled' : ''} data-a="${A(get)}">${st.busy ? '<span class="spinner"></span>' : 'Get tips'}</button></div>`;
   return `<div class="tip-card open"><div class="row between"><span class="label">${icon('spark', 15)} AI tips</span><button class="link small muted" data-a="${A(hide)}">Hide today</button></div>
     <ul class="tips">${t.tips.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
+}
+
+// ---------- weekly review: three lines about the last 7 days ----------
+const RKEY = 'pf:review';
+const rst = { busy: false };
+function weekNums(a, b) {
+  const s = S();
+  const days = dateRange(a, b), logged = days.filter(isLogged), tot = logged.map(dayTotals);
+  const tr = trendSeries(), wd = days.filter(x => tr[x] != null);
+  const lifts = index().lifts.filter(l => l.date >= a && l.date <= b);
+  const cardio = Object.values(s.workouts || {}).filter(w => !w.del && w.date >= a && w.date <= b);
+  return {
+    daysLogged: `${logged.length} of 7`, avgKcal: tot.length ? r0(avg(tot.map(t => t.cal))) : null, avgProtein_g: tot.length ? r0(avg(tot.map(t => t.p))) : null,
+    proteinTargetHitDays: logged.filter(x => dayTotals(x).p >= targetsOn(x).p * 0.95).length,
+    trendWeightKg: wd.length > 1 ? { start: r1(tr[wd[0]]), end: r1(tr[wd.at(-1)]) } : null,
+    workouts: lifts.length, workSets: lifts.reduce((x, l) => x + liftSets(l), 0), volumeKg: r0(lifts.reduce((x, l) => x + liftVolume(l), 0)),
+    prs: lifts.reduce((x, l) => x + prsFor(l.id).length, 0), cardioSessions: cardio.length, cardioMinutes: r0(cardio.reduce((x, c) => x + (c.minutes || 0), 0)),
+    avgSteps: r0(avg(days.map(stepsOn).filter(Boolean)) || 0),
+  };
+}
+export function reviewSummary() {
+  const d = today(), tg = targetsOn(d);
+  return { goal: S().plan?.goal, dailyTargets: { kcal: tg.cal, protein_g: tg.p }, last7Days: weekNums(addDays(d, -7), addDays(d, -1)), previous7Days: weekNums(addDays(d, -14), addDays(d, -8)) };
+}
+export function reviewHTML() {
+  if (!aiOn() || !getAuth()) return '';
+  const wk = weekStart(today());
+  let r = null; try { r = JSON.parse(localStorage.getItem(RKEY) || 'null'); } catch { }
+  if (r?.week !== wk) r = null;
+  if (r?.hidden) return '';
+  const get = async () => {
+    if (!navigator.onLine) return toast('The review needs internet');
+    rst.busy = true; window.dispatchEvent(new Event('pf:render'));
+    try {
+      const res = await apiFetch('/api/ai/review', { method: 'POST', body: { summary: reviewSummary() } });
+      localStorage.setItem(RKEY, JSON.stringify({ week: wk, lines: res.lines || [] }));
+    } catch (e) { toast(e.message); }
+    rst.busy = false; window.dispatchEvent(new Event('pf:render'));
+  };
+  const hide = () => { localStorage.setItem(RKEY, JSON.stringify({ ...(r || {}), week: wk, hidden: true })); window.dispatchEvent(new Event('pf:render')); };
+  if (!r?.lines?.length) return `<div class="tip-card"><span class="tip-ico">${icon('chart', 15)}</span><span class="grow muted small">Your week in 3 lines</span>
+    <button class="chip mini" ${rst.busy ? 'disabled' : ''} data-a="${A(get)}">${rst.busy ? '<span class="spinner"></span>' : 'Review'}</button></div>`;
+  const labels = ['Food', 'Training', 'Next week'];
+  return `<div class="tip-card open"><div class="row between"><span class="label">${icon('chart', 15)} Week in review</span><button class="link small muted" data-a="${A(hide)}">Hide</button></div>
+    <div class="review">${r.lines.map((x, i) => `<div><b>${labels[i] || ''}</b><span>${esc(x)}</span></div>`).join('')}</div></div>`;
 }

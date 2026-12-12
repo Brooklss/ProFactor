@@ -3,6 +3,7 @@ import { S, getAuth, setAuth, apiFetch, sync, syncStatus, replaceAll, merge, add
 import { A, sheet, sheetHead, toast, icon, seg, confirmBox } from '../ui.js';
 import { esc, num, today, addDays, prettyDate, shortDate, ago, dayDiff, uid, debounce } from '../util.js';
 import { exAva } from './lift.js';
+import { streakWeeks, e1rm, U } from '../lift.js';
 import { buzz } from '../fx.js';
 import { loggingStreak } from '../calc.js';
 
@@ -129,7 +130,8 @@ export function openProfile(id) {
     if (!p) return `${sheetHead('Profile', sh)}<div class="loading"><span class="spinner"></span></div>`;
     const isMe = p.user.id === getAuth()?.user.id;
     const head = `<div class="prof-head">${ava(p.user, 'xl')}<h2>${esc(p.user.display)}</h2><div class="muted small">@${esc(p.user.username)}${p.followsYou && !isMe ? ' · follows you' : ''}</div>
-      <div class="prof-counts"><div><b>${p.stats?.workouts ?? '–'}</b><span>Workouts</span></div><div><b>${p.followers}</b><span>Followers</span></div><div><b>${p.followingCount}</b><span>Following</span></div>${p.stats ? `<div><b>${p.stats.streak}🔥</b><span>Day streak</span></div>` : ''}</div>
+      <div class="prof-counts"><div><b>${p.stats?.workouts ?? '–'}</b><span>Workouts</span></div><div><b>${p.followers}</b><span>Followers</span></div><div><b>${p.followingCount}</b><span>Following</span></div></div>
+      ${p.stats ? `<div class="streaks"><div><span class="st-ico">🔥</span><b>${p.stats.streak}</b><span>day logging streak</span></div><div><span class="st-ico">💪</span><b>${p.stats.gymWeeks ?? 0}</b><span>week gym streak${p.stats.bestGymWeeks > (p.stats.gymWeeks ?? 0) ? ` · best ${p.stats.bestGymWeeks}` : ''}</span></div></div>` : ''}
       ${isMe ? '' : `<button class="btn ${p.following ? 'ghost' : ''} block mt" data-a="${A(async () => { const r = await follow(p.user.id, !p.following); if (r) load(); })}">${p.following ? 'Following ✓' : 'Follow'}</button>`}</div>`;
     if (!p.canSee) return `${sheetHead('', sh)}<div class="pad">${head}<div class="empty">Follow ${esc(p.user.display)} to see their workouts and routines.</div></div>`;
     if (p.private) return `${sheetHead('', sh)}<div class="pad">${head}<div class="empty">${esc(p.user.display)} keeps workouts private.</div></div>`;
@@ -141,7 +143,8 @@ export function openProfile(id) {
           <div class="muted small">${prettyDate(w.date)} · ${kFmt(w.vol)} · ${w.sets} sets${mins(w) ? ` · ${mins(w)} min` : ''}</div>
           <div class="fex mt">${w.ex.map(e => `<div class="fex-row">${exAva(e.n)}<span class="grow">${e.sets} × ${esc(e.n)}</span><span class="muted small">${e.best ? e.best.w > 0 ? `${wFmt(e.best.w)} × ${e.best.r}` : `${e.best.r || e.best.sec + 's'}` : ''}</span></div>`).join('')}</div>
           ${isMe ? '' : `<button class="btn ghost block mt" data-a="${A(() => copyRoutine({ name: w.title, ex: w.ex.map(e => ({ n: e.n, sets: e.sets || 3, lo: e.best?.r || 8, hi: e.best?.r || 12, rest: 120 })) }, p.user))}">${icon('copy', 16)} Save as my routine</button>`}</div>`).join('') || '<div class="empty">No workouts yet.</div>');
-    return `${sheetHead('', sh)}<div class="pad">${head}<div class="mt">${seg([{ v: 'workouts', label: 'Workouts' }, { v: 'routines', label: `Routines (${p.routines.length})` }], st.tab, v => { st.tab = v; sh.update(); })}</div>${body}</div>`;
+    const cmpBtn = isMe ? '' : `<button class="btn ghost block mt" data-a="${A(() => openCompare(p.user))}">${icon('swap', 16)} Compare with me</button>`;
+    return `${sheetHead('', sh)}<div class="pad">${head}${cmpBtn}<div class="mt">${seg([{ v: 'workouts', label: 'Workouts' }, { v: 'routines', label: `Routines (${p.routines.length})` }], st.tab, v => { st.tab = v; sh.update(); })}</div>${body}</div>`;
   }, { full: true });
   async function load() { try { st.p = await apiFetch(`/api/profile/${id}`); } catch (e) { toast(e.message); } if (!s.closed) s.update(); }
   load();
@@ -156,7 +159,7 @@ export function renderFriends() {
   const so = state.social;
   return `<header class="top"><h1>Friends</h1><div class="row gap" style="gap:4px"><button class="icon-btn" aria-label="Find friends" data-a="${A(openSearch)}">${icon('search', 20)}</button><button class="icon-btn" aria-label="Refresh" data-a="${A(loadChallenges)}">${icon('sync', 20)}</button></div></header>
     <div class="card me-card">${ava(a.user, '')}
-      <div class="grow"><b>${esc(a.user.display || a.user.username)}</b><div class="muted small">@${esc(a.user.username)} · ${loggingStreak()}-day streak</div>
+      <div class="grow"><b>${esc(a.user.display || a.user.username)}</b><div class="muted small">@${esc(a.user.username)} · 🔥 ${loggingStreak()}-day · 💪 ${streakWeeks()}-week gym streak</div>
         <div class="me-counts"><button data-a="${A(() => openSocialList('followers'))}"><b>${so?.followers ?? '–'}</b> followers</button><button data-a="${A(() => openSocialList('following'))}"><b>${so?.followingCount ?? '–'}</b> following</button><button data-a="${A(() => openProfile(a.user.id))}">My profile</button></div></div>
       <span class="muted tiny" style="align-self:flex-start">${syncStatus.state === 'ok' ? 'Synced ' + ago(syncStatus.at) : syncStatus.state === 'error' ? 'Sync error' : syncStatus.state === 'syncing' ? 'Syncing…' : syncStatus.state === 'offline' ? 'Offline · syncs later' : ''}</span></div>
     ${seg([{ v: 'feed', label: 'Feed' }, { v: 'challenges', label: `Challenges${active.length ? ` (${active.length})` : ''}` }], state.tab, v => { state.tab = v; rerender(); window.scrollTo(0, 0); })}
@@ -313,4 +316,46 @@ export async function signOut() {
   if (!(await confirmBox('Sign out? Data stays on this device.', { ok: 'Sign out' }))) return;
   try { await apiFetch('/api/logout', { method: 'POST' }); } catch { }
   setAuth(null); state.challenges = null; state.feed = null; state.social = null; for (const k of ['pf:challenges', 'pf:feed', 'pf:social', 'pf:dirty']) localStorage.removeItem(k); rerender();
+}
+
+// ---------- compare: you vs someone you follow ----------
+export function openCompare(user) {
+  const st = { d: null, err: '' };
+  const me = getAuth()?.user;
+  const s = sheet(sh => {
+    const d = st.d;
+    const top = `${sheetHead('Compare', sh)}`;
+    if (st.err) return `${top}<div class="pad"><div class="empty">${esc(st.err)}</div></div>`;
+    if (!d) return `${top}<div class="loading"><span class="spinner"></span></div>`;
+    const row = (label, a, b, fmt = v => num(v), lowerWins = false) => {
+      const tot = (a || 0) + (b || 0);
+      const pa = tot ? (a || 0) / tot * 100 : 50;
+      const win = a === b ? 0 : (lowerWins ? a < b : a > b) ? 1 : -1;
+      return `<div class="cmp-row"><div class="cmp-vals"><b class="${win > 0 ? 'lead' : ''}">${a ? fmt(a) : '–'}</b><span>${label}</span><b class="${win < 0 ? 'lead' : ''}">${b ? fmt(b) : '–'}</b></div>
+        <div class="cmp-bar"><i style="width:${pa}%;background:${me?.color || 'var(--blue)'}"></i><i style="width:${100 - pa}%;background:${d.user.color || 'var(--warn)'}"></i></div></div>`;
+    };
+    const A1 = d.me, B = d.them;
+    const score = [[A1.month.workouts, B.month.workouts], [A1.month.volume, B.month.volume], [A1.streaks.gym, B.streaks.gym], [A1.streaks.food, B.streaks.food], [A1.total.prs, B.total.prs]];
+    const wins = score.filter(([a, b]) => a > b).length, losses = score.filter(([a, b]) => b > a).length;
+    const maxW = Math.max(1, ...A1.weeks, ...B.weeks);
+    const bigLbl = { squat: 'Squat', bench: 'Bench press', deadlift: 'Deadlift', ohp: 'Overhead press' };
+    return `${top}<div class="pad">
+      <div class="cmp-head"><div>${ava(me, 'lg')}<b>You</b></div><div class="cmp-score">${wins}<span>–</span>${losses}</div><div>${ava(d.user, 'lg')}<b>${esc(d.user.display)}</b></div></div>
+      <p class="muted tiny center" style="margin:-4px 0 8px">${wins > losses ? 'You’re ahead this month 💪' : wins < losses ? `${esc(d.user.display)} is ahead. Time to catch up!` : 'Neck and neck'}</p>
+      <div class="section-label">Last 30 days</div>
+      <div class="card pad">${row('Workouts', A1.month.workouts, B.month.workouts)}${row('Volume', A1.month.volume, B.month.volume, kFmt)}${row('Working sets', A1.month.sets, B.month.sets)}${row('Avg. session', A1.month.avgMin, B.month.avgMin, v => v + ' min')}${row('Days food logged', A1.month.daysLogged, B.month.daysLogged)}</div>
+      <div class="section-label">Streaks &amp; records</div>
+      <div class="card pad">${row('💪 Gym week streak', A1.streaks.gym, B.streaks.gym)}${row('🔥 Logging streak', A1.streaks.food, B.streaks.food, v => v + 'd')}${row('Best gym streak', A1.streaks.gymBest, B.streaks.gymBest, v => v + ' wk')}${row('PRs all time', A1.total.prs, B.total.prs)}${row('Workouts all time', A1.total.workouts, B.total.workouts)}</div>
+      <div class="section-label">Weekly volume <span class="muted tiny">last 8 weeks</span></div>
+      <div class="card pad"><div class="cmp-weeks">${A1.weeks.map((v, i) => `<div><i style="height:${v / maxW * 100}%;background:${me?.color || 'var(--blue)'}"></i><i style="height:${B.weeks[i] / maxW * 100}%;background:${d.user.color || 'var(--warn)'}"></i></div>`).join('')}</div>
+        <div class="row between muted tiny" style="margin-top:4px"><span>8 weeks ago</span><span>this week</span></div></div>
+      ${Object.keys(bigLbl).some(k => A1.big[k] || B.big[k]) ? `<div class="section-label">Big lifts <span class="muted tiny">best estimated 1RM</span></div>
+        <div class="card pad">${Object.entries(bigLbl).filter(([k]) => A1.big[k] || B.big[k]).map(([k, l]) => row(l, A1.big[k], B.big[k], wFmt)).join('')}</div>` : ''}
+      ${d.shared.length ? `<div class="section-label">Exercises you both do</div>
+        <div class="card pad">${d.shared.map(x => `<div class="cmp-ex">${exAva(x.n)}<div class="grow">${row(esc(x.n.replace(/ \(.*\)/, '')), x.me.best, x.them.best, wFmt)}
+          <div class="row between muted tiny"><span>${x.me.set ? `${wFmt(x.me.set.w)} × ${x.me.set.r}` : ''}</span><span>${x.them.set ? `${wFmt(x.them.set.w)} × ${x.them.set.r}` : ''}</span></div></div></div>`).join('')}</div>` : '<p class="muted small center">No exercises in common yet.</p>'}
+      <p class="muted tiny center">Body weight and food details are never shared.</p>
+    </div>`;
+  }, { full: true });
+  apiFetch(`/api/compare/${user.id}`).then(d => { st.d = d; }).catch(e => { st.err = e.message; }).finally(() => !s.closed && s.update());
 }

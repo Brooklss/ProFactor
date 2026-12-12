@@ -2,8 +2,9 @@
 // saved meals, custom foods and recipes.
 import { S, list, get, put, add, del, patch, batch, setSingle, pushRecent, apiFetch, getAuth } from '../store.js';
 import { A, mount, sheet, sheetHead, toast, icon, seg, confirmBox, promptBox } from '../ui.js';
+import { voiceSupported, listen } from '../voice.js';
 import { esc, num, r0, r1, uid, debounce, today, prettyDate, sum } from '../util.js';
-import { localSearch, onlineSearch, barcodeLookup, scale, unitOptions, snapshot, recipeFood, COMMON, ETHIOPIAN, ETH_CATS } from '../foods.js';
+import { friendFoodsAsFoods, refreshFriendFoods, localSearch, onlineSearch, barcodeLookup, scale, unitOptions, snapshot, recipeFood, COMMON, ETHIOPIAN, ETH_CATS } from '../foods.js';
 import { NUTRIENTS, NKEYS, dayEntries } from '../calc.js';
 
 const cfg = { ai: false };
@@ -40,6 +41,7 @@ export function logFood(food, { date, meal, qty, unit, unitG }) {
 export function openAdd({ date = today(), meal = guessMeal(), tab = 'search', pick = null } = {}) {
   const s = sheet(render, { full: true, state: { date, meal, tab, q: '', local: [], online: [], loading: false, err: '', added: 0 } });
   const st = s.state;
+  refreshFriendFoods();
   const runOnline = debounce(async q => {
     if (q.length < 2) return;
     st.loading = true; renderResults();
@@ -376,19 +378,31 @@ function aiHTML(s, st) {
     <p class="muted small mt">Free. Works offline and without an account. You review everything before it's logged.</p></div>`;
   if (!cfg.ai) return `${modes}<div class="card pad"><h3>${icon('spark', 18)} Photo AI</h3><p class="muted">Photo AI is off on this server${navigator.onLine ? '' : ' (or you’re offline)'}. Use <b>Use any AI</b> instead; it works with any AI app for free.</p></div>`;
   if (!getAuth()) return `${modes}<div class="card pad"><h3>${icon('spark', 18)} Photo AI</h3><p class="muted">Sign in (Friends tab) to use Photo AI, or use <b>Use any AI</b>, which needs no account.</p></div>`;
+  const estimate = async () => {
+    if (!ai.text.trim() && !ai.image) { toast('Add a photo or describe the meal'); return; }
+    if (!navigator.onLine) { toast('Photo AI needs internet. Use “Use any AI” or try again later.'); return; }
+    ai.busy = true; s.update();
+    try { ai.result = await apiFetch('/api/ai/food', { method: 'POST', body: { text: ai.text, image: ai.image } }); ai.source = ai.image ? 'Photo AI' : 'AI'; if (!ai.result.items?.length) { ai.result = null; toast('No food found. Try a clearer photo or add details.'); } }
+    catch (e) { toast(e.message); }
+    ai.busy = false; s.update();
+  };
   return `${modes}<div class="card pad">
     <label class="photo-pick big">${ai.image ? `<img src="${ai.image}"><span class="retake">${icon('camera', 14)} Retake</span>` : `${icon('camera', 30)}<b>Take or choose a photo</b><span class="muted small">The AI finds each food and estimates portions</span>`}
       <input type="file" accept="image/*" capture="environment" hidden data-ch="${A(async el => { const f = el.files[0]; if (f) { ai.image = await shrinkImage(f, 1280); s.update(); } })}"></label>
     ${ai.image ? `<button class="link small" data-a="${A(() => { ai.image = null; s.update(); })}">Remove photo</button>` : ''}
-    <textarea class="input mt" rows="2" placeholder="Optional details, e.g. “half injera, extra shiro, 2 tbsp oil” (or describe the meal with no photo)" data-in="${A(el => { ai.text = el.value; })}">${esc(ai.text)}</textarea>
-    <button class="btn block mt" ${ai.busy ? 'disabled' : ''} data-a="${A(async () => {
-      if (!ai.text.trim() && !ai.image) { toast('Add a photo or describe the meal'); return; }
-      if (!navigator.onLine) { toast('Photo AI needs internet. Use “Use any AI” or try again later.'); return; }
-      ai.busy = true; s.update();
-      try { ai.result = await apiFetch('/api/ai/food', { method: 'POST', body: { text: ai.text, image: ai.image } }); ai.source = 'Photo AI'; if (!ai.result.items?.length) { ai.result = null; toast('No food found. Try a clearer photo or add details.'); } }
-      catch (e) { toast(e.message); }
-      ai.busy = false; s.update();
-    })}">${ai.busy ? '<span class="spinner"></span> Looking at your meal…' : `${icon('spark', 16)} Estimate`}</button>
+    <div class="voice-row mt"><textarea class="input grow ai-desc" rows="2" placeholder="Optional details, e.g. “half injera, extra shiro, 2 tbsp oil” (or just say what you ate)" data-in="${A(el => { ai.text = el.value; })}">${esc(ai.text)}</textarea>
+      <button class="icon-btn filled mic-btn ${ai.listening ? 'on' : ''}" aria-label="Say what you ate" data-a="${A(() => {
+        if (ai.listening) { ai.stop?.(); return; }
+        if (!voiceSupported()) { const ta = s.body.querySelector('.ai-desc'); ta?.focus(); toast('Tap the 🎤 key on your keyboard and say what you ate'); return; }
+        ai.listening = true; s.update();
+        ai.stop = listen({
+          onText: t => { ai.text = t; const ta = s.body.querySelector('.ai-desc'); if (ta) ta.value = t; },
+          onEnd: t => { ai.listening = false; ai.stop = null; s.update(); if (t) estimate(); },
+          onError: e => { ai.listening = false; s.update(); toast(e.message === 'no-speech-api' ? 'Use the 🎤 key on your keyboard' : e.message); },
+        });
+      })}">${icon('mic', 20)}</button></div>
+    ${ai.listening ? '<p class="small" style="color:var(--danger);margin:4px 0 0">Listening… say something like “two injera and a plate of shiro”</p>' : ''}
+    <button class="btn block mt" ${ai.busy ? 'disabled' : ''} data-a="${A(() => estimate())}">${ai.busy ? '<span class="spinner"></span> Looking at your meal…' : `${icon('spark', 16)} Estimate`}</button>
     <p class="muted small mt">Estimates are approximate; adjust portions before logging.</p></div>`;
 }
 export function shrinkImage(file, max = 1024, quality = 0.82) {
@@ -423,7 +437,10 @@ function savedHTML(s, st) {
       : '<div class="empty">Build recipes from ingredients and log them by the serving.</div>'}
     <div class="section-label">My foods</div>
     ${list('foods').map(f => `<div class="food-row"><div class="grow" data-a="${A(() => openFoodDetail({ ...f, key: 'cust:' + f.id, source: 'My foods' }, { date: st.date, meal: st.meal }))}"><div class="fname">${esc(f.name)}</div><div class="fsub">${esc(f.brand || '')} ${f.barcode ? '· ' + esc(f.barcode) : ''}</div></div>
-      <button class="icon-btn" data-a="${A(() => openCustomFood(f))}">${icon('edit', 18)}</button></div>`).join('') || '<div class="empty">Create foods that aren’t in the database.</div>'}`;
+      <button class="icon-btn" data-a="${A(() => openCustomFood(f))}">${icon('edit', 18)}</button></div>`).join('') || '<div class="empty">Create foods that aren’t in the database.</div>'}
+    ${(() => { const ff = friendFoodsAsFoods(); return ff.length ? `<div class="section-label">Friends’ foods <span class="muted tiny">${ff.length}</span></div>
+      ${ff.slice(0, 60).map(f => `<div class="food-row"><div class="grow" data-a="${A(() => openFoodDetail(f, { date: st.date, meal: st.meal }))}"><div class="fname">${esc(f.name)}</div><div class="fsub">${esc(f.brand)} · ${r0((f.per100?.cal || 0) * (f.servings?.[0]?.g || 100) / 100)} kcal/${esc((f.servings?.[0]?.label || '100 g').replace(/\s*\(.*\)$/, ''))}</div></div>
+        <button class="icon-btn" aria-label="Save to my foods" data-a="${A(() => { const { key, source, by, byId, id, ...rest } = f; add('foods', { ...rest, brand: rest.brand.replace(/(^| · )(by )?[^·]*$/, '').trim() }); toast('Saved to your foods'); s.update(); })}">${icon('plus', 18)}</button></div>`).join('')}` : ''; })()}`;
 }
 export function sumN(items) {
   const t = { cal: 0, p: 0, c: 0, f: 0 };
@@ -440,7 +457,7 @@ export function openCustomFood(existing = {}) {
   const sv = existing.servings?.[0];
   const servingG = sv?.g || 100;
   const per = k => existing.per100?.[k] != null ? r1(existing.per100[k] * servingG / 100) : '';
-  const f = { name: existing.name || '', brand: existing.brand || '', barcode: existing.barcode || '', servingLabel: sv ? sv.label.replace(/\s*\([^)]*g\)$/, '') : '1 serving', servingG, };
+  const f = { name: existing.name || '', brand: existing.brand || '', barcode: existing.barcode || '', servingLabel: sv ? sv.label.replace(/\s*\([^)]*g\)$/, '') : '1 serving', servingG, share: existing.share !== false };
   const vals = {}; for (const k of ['cal', 'p', 'c', 'f', 'fiber', 'sugar', 'satfat', 'sodium', 'chol', 'potassium', 'calcium', 'iron', 'vitc', 'vitd']) vals[k] = per(k);
   const s = sheet(sh => {
     const inp = (obj, k, label, type = 'number') => `<label class="field"><span>${label}</span><input class="input" type="${type}" ${type === 'number' ? 'inputmode="decimal" step="any"' : ''} value="${esc(obj[k])}" data-in="${A(el => { obj[k] = el.value; })}"></label>`;
@@ -451,13 +468,14 @@ export function openCustomFood(existing = {}) {
       <div class="grid2">${inp(vals, 'cal', 'Calories')}${inp(vals, 'p', 'Protein g')}${inp(vals, 'c', 'Carbs g')}${inp(vals, 'f', 'Fat g')}${inp(vals, 'fiber', 'Fiber g')}${inp(vals, 'sugar', 'Sugar g')}${inp(vals, 'satfat', 'Sat. fat g')}${inp(vals, 'sodium', 'Sodium mg')}
       ${inp(vals, 'chol', 'Cholesterol mg')}${inp(vals, 'potassium', 'Potassium mg')}${inp(vals, 'calcium', 'Calcium mg')}${inp(vals, 'iron', 'Iron mg')}${inp(vals, 'vitc', 'Vitamin C mg')}${inp(vals, 'vitd', 'Vitamin D µg')}</div>
       ${inp(f, 'barcode', 'Barcode (optional)', 'text')}
+      <label class="row-btn">${icon('users', 18)}<span class="grow">Share with friends<div class="muted tiny">People you follow and challenge mates can find it in search</div></span><input type="checkbox" class="toggle" ${f.share ? 'checked' : ''} data-ch="${A(el => { f.share = el.checked; })}"></label>
       <div class="sticky-actions">${isEdit ? `<button class="btn ghost danger-text" data-a="${A(async () => { if (await confirmBox('Delete this food?', { ok: 'Delete', danger: true })) { del('foods', existing.id); sh.close(); } })}">${icon('trash', 18)}</button>` : ''}
       <button class="btn grow" data-a="${A(() => {
         const g = Number(f.servingG) || 100;
         if (!f.name.trim()) { toast('Give it a name'); return; }
         if (!(Number(vals.cal) >= 0) || vals.cal === '') { toast('Enter calories'); return; }
         const per100 = {}; for (const k in vals) if (vals[k] !== '' && vals[k] != null) per100[k] = Number(vals[k]) / g * 100;
-        const rec = { name: f.name.trim(), brand: f.brand.trim(), barcode: f.barcode.trim() || undefined, per100, servings: [{ label: `${f.servingLabel || '1 serving'} (${r1(g)} g)`, g }] };
+        const rec = { name: f.name.trim(), brand: f.brand.trim(), barcode: f.barcode.trim() || undefined, share: f.share ? undefined : false, per100, servings: [{ label: `${f.servingLabel || '1 serving'} (${r1(g)} g)`, g }] };
         if (isEdit) put('foods', existing.id, rec); else add('foods', rec);
         toast('Food saved'); sh.close();
       })}">Save food</button></div></div>`;

@@ -1,5 +1,5 @@
 // Food search: built-in common foods (instant, offline) + your custom foods/recipes + online databases.
-import { S, list, apiFetch } from './store.js';
+import { S, list, apiFetch, getAuth } from './store.js';
 import { NKEYS } from './calc.js';
 
 // name, kcal, protein, carbs, fat, fiber, sugar, sodium(mg) per 100 g; servings "label=g;label=g"
@@ -261,6 +261,22 @@ function matchScore(food, words) {
 export function customFoodsAsFoods() {
   return list('foods').map(f => ({ ...f, key: `cust:${f.id}`, source: 'My foods' }));
 }
+// Custom foods that people you follow (or who follow you, or share a challenge) made and shared.
+const FF = 'pf:ffoods';
+export function friendFoodsAsFoods() {
+  let d = null; try { d = JSON.parse(localStorage.getItem(FF) || 'null'); } catch { }
+  const mine = new Set(list('foods').map(f => norm(f.name)));
+  return (d?.foods || []).filter(f => !mine.has(norm(f.name))).map(f => ({ ...f, key: `ff:${f.byId}:${f.id}`, brand: f.brand ? `${f.brand} · ${f.by}` : `by ${f.by}`, source: 'Friends' }));
+}
+let ffBusy = false;
+export async function refreshFriendFoods(force = false) {
+  if (ffBusy || !getAuth() || !navigator.onLine) return;
+  let d = null; try { d = JSON.parse(localStorage.getItem(FF) || 'null'); } catch { }
+  if (!force && d && Date.now() - d.at < 20 * 60e3) return;
+  ffBusy = true;
+  try { const r = await apiFetch('/api/friends/foods'); localStorage.setItem(FF, JSON.stringify({ at: Date.now(), foods: r.foods || [] })); } catch { }
+  ffBusy = false;
+}
 export function recipesAsFoods() {
   return list('recipes').map(r => recipeFood(r)).filter(Boolean);
 }
@@ -278,9 +294,9 @@ export function recipeFood(r) {
 
 export function localSearch(q) {
   const words = norm(q).split(/\s+/).filter(Boolean);
-  const pool = [...recipesAsFoods(), ...customFoodsAsFoods(), ...(S().recents?.list || []), ...COMMON];
+  const pool = [...recipesAsFoods(), ...customFoodsAsFoods(), ...friendFoodsAsFoods(), ...(S().recents?.list || []), ...COMMON];
   const seen = new Set();
-  return pool.map(f => ({ f, s: matchScore(f, words) + (f.source === 'Recipe' || f.source === 'My foods' ? 2 : 0) }))
+  return pool.map(f => ({ f, s: matchScore(f, words) + (f.source === 'Recipe' || f.source === 'My foods' ? 2 : f.source === 'Friends' ? 1 : 0) }))
     .filter(x => x.s >= 0)
     .sort((a, b) => b.s - a.s)
     .map(x => x.f)
@@ -293,7 +309,7 @@ export async function onlineSearch(q) {
   return r.results || [];
 }
 export async function barcodeLookup(code) {
-  const mine = customFoodsAsFoods().find(f => f.barcode === code);
+  const mine = customFoodsAsFoods().find(f => f.barcode === code) || friendFoodsAsFoods().find(f => f.barcode === code);
   if (mine) return mine;
   try { return (await apiFetch(`/api/food/barcode/${code}`)).food; }
   catch (e) { if (e.status === 404) return null; throw e; }

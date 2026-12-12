@@ -286,7 +286,12 @@ export function loadExtLibrary() {
 }
 export const extLoaded = () => !!EXT;
 /** Photo URLs (start and end position) for an exercise, or [] if there is none. */
+export const photoKey = name => norm(name).slice(0, 80);
+/** A photo the user picked for this exercise (synced), or null. */
+export function customPhoto(name) { const r = S().exphotos?.[photoKey(name)]; return r && !r.del && (r.img || r.url || r.imgs?.length) ? r : null; }
 export function exImages(name) {
+  const c = customPhoto(name);
+  if (c) return c.imgs?.length ? c.imgs : [c.img || c.url];
   const e = exerciseMap().get(norm(name));
   if (e?.imgs?.length) return e.imgs;
   const id = e?.xid || imgIdFor.get(norm(name));
@@ -519,8 +524,9 @@ export function setText(s, type = 'wr', units = U()) {
   const wu = units === 'metric' ? 'kg' : 'lb';
   if (type === 'dur') return `${s.w > 0 ? fmtLoad(s.w, units) + ' ' + wu + ' · ' : ''}${s.sec || 0}s`;
   if (type === 'car') return `${s.dist ? (units === 'metric' ? r1(s.dist / 1000) + ' km' : r1(s.dist / 1609.34) + ' mi') : ''}${s.sec ? ' · ' + Math.round(s.sec / 60) + ' min' : ''}`;
-  if (s.w > 0) return `${fmtLoad(s.w, units)} ${wu} × ${s.r || 0}`;
-  return `${s.r || 0} reps`;
+  const rpe = s.rpe ? ` @${s.rpe}` : '';
+  if (s.w > 0) return `${fmtLoad(s.w, units)} ${wu} × ${s.r || 0}${rpe}`;
+  return `${s.r || 0} reps${rpe}`;
 }
 
 // ---------- starter routines ----------

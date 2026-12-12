@@ -60,6 +60,7 @@ The phone needs to reach the server over **HTTPS** (required for camera barcode 
 2. **Render** (render.com, sign in with GitHub): New → Blueprint → pick this repo (it reads `render.yaml`). Paste `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` and `GEMINI_API_KEY` when asked.
 3. **Keep it awake** (Render's free plan sleeps after 15 min, which would delay reminders): at cron-job.org (free) add a job that opens `https://<your-app>.onrender.com/api/config` every 10 minutes.
 4. Open the `onrender.com` address in Safari → Share → **Add to Home Screen**.
+5. Updates: every push to `master` redeploys automatically (Render's GitHub app must have access to the repo). Close and reopen the app on the phone to load them.
 
 To move existing data, put the two `TURSO_…` lines in this PC's `.env` and run `npm start` once: the local database is uploaded to the empty Turso database. After that Turso is the source of truth.
 

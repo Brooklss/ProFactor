@@ -55,12 +55,15 @@ Open http://localhost:3000.
 
 The phone needs to reach the server over **HTTPS** (required for camera barcode scanning and home-screen install). Pick one:
 
-**A. Host it (recommended for friends)**: any Docker host with a persistent volume, e.g. Railway or Fly.io.
-1. Push this folder to a GitHub repo.
-2. Create a service from the repo (it uses the `Dockerfile`).
-3. Attach a volume mounted at `/data` (your database lives there; without it data is lost on redeploy).
-4. Optional settings go in a `.env` file next to `server.js` (copy `.env.example`): `GEMINI_API_KEY` (free Photo AI meal logging; `ANTHROPIC_API_KEY` also works), `FDC_API_KEY` (free key from api.data.gov; the default demo key is rate-limited).
-5. Open the HTTPS URL in Safari → Share → **Add to Home Screen**.
+**A. Free hosting, no card (recommended)**: Render runs the app, Turso keeps the data.
+1. **Turso** (turso.tech, sign in with GitHub): create a database, then copy its URL (`libsql://…`) and create a token.
+2. **Render** (render.com, sign in with GitHub): New → Blueprint → pick this repo (it reads `render.yaml`). Paste `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` and `GEMINI_API_KEY` when asked.
+3. **Keep it awake** (Render's free plan sleeps after 15 min, which would delay reminders): at cron-job.org (free) add a job that opens `https://<your-app>.onrender.com/api/config` every 10 minutes.
+4. Open the `onrender.com` address in Safari → Share → **Add to Home Screen**.
+
+To move existing data, put the two `TURSO_…` lines in this PC's `.env` and run `npm start` once: the local database is uploaded to the empty Turso database. After that Turso is the source of truth.
+
+**Other hosts**: any Docker host with a volume mounted at `/data` works too (Dockerfile included).
 
 **B. Quick test from this PC**: run `npm start`, then `cloudflared tunnel --url http://localhost:3000` and open the printed https URL on your phone. The URL changes each time and the PC must stay on.
 
@@ -70,6 +73,7 @@ The phone needs to reach the server over **HTTPS** (required for camera barcode 
 |---|---|
 | `PORT` | default 3000 |
 | `DATA_DIR` | where the SQLite DB is stored (default `./data`) |
+| `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | optional: mirror the database to Turso so it survives restarts on free hosts |
 | `ANTHROPIC_API_KEY` | turns on AI meal estimates |
 | `AI_MODEL` | default `claude-opus-5-5` |
 | `FDC_API_KEY` | USDA FoodData Central key (default `DEMO_KEY`) |

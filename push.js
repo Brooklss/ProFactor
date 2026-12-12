@@ -9,15 +9,18 @@ const unb64u = s => Buffer.from(String(s), 'base64url');
 const hmac = (key, data) => crypto.createHmac('sha256', key).update(data).digest();
 
 /** Load the server's VAPID key pair from dataDir/vapid.json, creating it on first run. */
-export function loadVapid(dataDir) {
+// The key lives in the database (so it survives hosts that wipe the disk); an older data/vapid.json is moved in.
+export function loadVapid(dataDir, store) {
   const file = path.join(dataDir, 'vapid.json');
   let jwk;
-  try { jwk = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { }
+  try { jwk = JSON.parse(store?.get() || 'null'); } catch { }
+  if (!jwk?.d) try { jwk = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { }
   if (!jwk?.d) {
     const { privateKey } = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
     jwk = privateKey.export({ format: 'jwk' });
-    fs.writeFileSync(file, JSON.stringify(jwk), { mode: 0o600 });
   }
+  if (store) { if (!store.get()) store.set(JSON.stringify(jwk)); }
+  else fs.writeFileSync(file, JSON.stringify(jwk), { mode: 0o600 });
   const privateKey = crypto.createPrivateKey({ key: jwk, format: 'jwk' });
   const publicRaw = Buffer.concat([Buffer.from([4]), unb64u(jwk.x), unb64u(jwk.y)]);
   return { privateKey, publicKey: b64u(publicRaw) };

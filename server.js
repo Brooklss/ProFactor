@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { DatabaseSync } from 'node:sqlite';
+import { openDB } from './db.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { loadVapid, sendPush } from './push.js';
 
@@ -25,8 +25,7 @@ const AI_MODEL = process.env.AI_MODEL || 'claude-opus-5-5';
 const UA = 'ProFactor/1.0 (personal nutrition app)';
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
-const db = new DatabaseSync(path.join(DATA_DIR, 'profactor.db'));
-db.exec(`
+const SCHEMA = `
 PRAGMA journal_mode = WAL;
 CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, username TEXT UNIQUE NOT NULL, display TEXT, pass TEXT NOT NULL, color TEXT, created INTEGER);
 CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id INTEGER NOT NULL, created INTEGER);
@@ -38,7 +37,10 @@ CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY, challenge_id INTEGE
 CREATE TABLE IF NOT EXISTS follows (follower INTEGER NOT NULL, followee INTEGER NOT NULL, created INTEGER, PRIMARY KEY(follower, followee));
 CREATE TABLE IF NOT EXISTS likes (user_id INTEGER NOT NULL, target TEXT NOT NULL, created INTEGER, PRIMARY KEY(user_id, target));
 CREATE TABLE IF NOT EXISTS push_subs (endpoint TEXT PRIMARY KEY, user_id INTEGER NOT NULL, p256dh TEXT NOT NULL, auth TEXT NOT NULL, created INTEGER);
-`);
+CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
+`;
+const TABLES = ['users', 'sessions', 'userdata', 'summaries', 'challenges', 'members', 'messages', 'follows', 'likes', 'push_subs', 'meta'];
+const { db, remote: TURSO, flush: flushDB } = await openDB(path.join(DATA_DIR, 'profactor.db'), SCHEMA, { tables: TABLES });
 
 // ---------- helpers ----------
 const json = (res, status, body) => {
@@ -628,7 +630,10 @@ async function socialRoutes(p, m, req, res, url, me) {
 }
 
 // ---------- push notifications ----------
-const VAPID = loadVapid(DATA_DIR);
+const VAPID = loadVapid(DATA_DIR, {
+  get: () => db.prepare("SELECT value FROM meta WHERE key = 'vapid'").get()?.value,
+  set: v => db.prepare("INSERT OR REPLACE INTO meta VALUES ('vapid', ?)").run(v),
+});
 const PUSH_HOSTS = /(^|\.)(push\.apple\.com|fcm\.googleapis\.com|android\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/;
 const NOTIFY_DEFAULTS = { rest: true, likes: true, follows: true, prs: true, passed: true, weigh: '', log: '', workout: '', workoutDays: [] };
 const notifyPrefs = d => ({ ...NOTIFY_DEFAULTS, ...(d?.settings?.notify || {}) });
@@ -1012,4 +1017,6 @@ const server = http.createServer(async (req, res) => {
     if (!res.headersSent) json(res, e.status || 500, { error: e.status ? e.message : 'Server error' });
   }
 });
-server.listen(PORT, () => console.log(`ProFactor running on http://localhost:${PORT}  (AI meal logging: ${AI_ENABLED ? 'on via ' + AI_PROVIDER : 'off'})`));
+// hosts stop the app with SIGTERM on deploys/restarts: send any pending writes to Turso first
+for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { Promise.race([flushDB(), new Promise(r => setTimeout(r, 8000))]).finally(() => process.exit(0)); });
+server.listen(PORT, () => console.log(`ProFactor running on http://localhost:${PORT}  (AI meal logging: ${AI_ENABLED ? 'on via ' + AI_PROVIDER : 'off'}, database: ${TURSO ? 'local + Turso' : 'local'})`));

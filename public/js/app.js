@@ -43,6 +43,7 @@ function render() {
     mount(view, renderOnboarding);
     return;
   }
+  if (!render.fixed) { render.fixed = 1; import('./lift.js').then(m => m.fixCustomMuscles()).catch(() => { }); }
   nav.hidden = false; $('#fab').hidden = tab === 'friends' || tab === 'train';
   const t = TABS.find(x => x.id === tab);
   const y = window.scrollY;
@@ -124,7 +125,14 @@ async function start() {
   } catch { /* offline: use the saved config */ }
   if (getAuth()) { syncTz(); sync(); }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    navigator.serviceWorker?.register('/sw.js').catch(() => { });
+    const hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker?.register('/sw.js').then(r => { document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => { }); }); }).catch(() => { });
+    // a new version finished downloading: offer to switch now (never mid-workout)
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController) return;
+      if (S().liveLift?.active) return;
+      toast('ProFactor was updated', () => location.reload(), { label: 'Refresh', ms: 12000 });
+    });
   }
 }
 start();

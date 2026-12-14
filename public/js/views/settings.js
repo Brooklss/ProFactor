@@ -45,9 +45,9 @@ export function openSettings() {
         ${row('x', 'Sign out', '', () => signOut().then(() => sh.update()))}` : `<div class="mt">${authHTML()}</div>`}
 
       <div class="section-label">Data</div>
+      ${backupCardHTML(sh)}
       ${a ? `<div class="row-btn">${icon('users', 18)}<span class="grow">Share workouts &amp; routines with followers</span><input type="checkbox" class="toggle" ${set.shareWorkouts !== false ? 'checked' : ''} data-ch="${A(el => setSingle('settings', { ...S().settings, shareWorkouts: el.checked }))}"></div>` : ''}
       ${row('chart', 'Export everything (Excel, all sheets)', '', exportExcel)}
-      ${row('copy', 'Export backup (JSON)', '', exportBackup)}
       ${row('chart', 'Export diary (CSV)', '', exportCSV)}
       <button class="row-btn" data-a="${A(() => openImport())}">${icon('upload', 18)}<span class="grow">Import CSV (Hevy, Strong, MyFitnessPal…)</span>${icon('chevR', 16)}</button>
       <label class="row-btn">${icon('sync', 18)}<span class="grow">Import backup</span>${icon('chevR', 16)}<input type="file" accept="application/json,.json" hidden data-ch="${A(el => importBackup(el.files[0]))}"></label>
@@ -152,13 +152,31 @@ async function exportExcel() {
     toast(`Exported ${sheets.length} sheets`);
   } catch (e) { toast('Export failed: ' + e.message); }
 }
+// One-tap backup: on iPhone this opens the share sheet (Save to Files / iCloud Drive / AirDrop).
+function backupCardHTML(sh) {
+  const at = +localStorage.getItem('pf:lastBackup') || 0;
+  const days = at ? Math.floor((Date.now() - at) / 864e5) : null;
+  const when = at ? (days === 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`) : 'never';
+  return `<div class="card backup-card"><div class="row gap">${icon('upload', 20)}<div class="grow"><b>Backup</b><div class="small ${days == null || days > 14 ? 'warn-text' : 'muted'}">Last backup: ${when}</div></div>
+    <button class="btn sm" data-a="${A(async () => { await backupNow(); sh.update(); })}">Back up now</button></div>
+    <p class="muted tiny" style="margin:8px 0 0">Saves everything (food, weights, workouts, routines, settings) as one file. Restore it with Import backup below.</p></div>`;
+}
+export async function backupNow() {
+  const name = `profactor-backup-${today()}.json`;
+  const file = new File([exportJSON()], name, { type: 'application/json' });
+  try {
+    if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: 'ProFactor backup' });
+    else download(name, file);
+  } catch (e) { if (e.name === 'AbortError') return; download(name, file); }
+  localStorage.setItem('pf:lastBackup', String(Date.now()));
+  toast('Backup saved');
+}
 function download(name, text, type) {
   const blob = text instanceof Blob ? text : new Blob([text], { type });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
-function exportBackup() { download(`profactor-backup-${today()}.json`, exportJSON(), 'application/json'); }
 function exportCSV() {
   const rows = [['date', 'meal', 'food', 'brand', 'amount', 'unit', 'grams', 'calories', 'protein_g', 'carbs_g', 'fat_g', 'fiber_g', 'sodium_mg']];
   for (const e of list('entries').sort((a, b) => (a.date < b.date ? -1 : 1))) rows.push([e.date, e.meal, e.name, e.food?.brand || '', e.qty, e.unit, r0(e.grams), r0(e.n?.cal), r1(e.n?.p), r1(e.n?.c), r1(e.n?.f), r1(e.n?.fiber), r0(e.n?.sodium)]);

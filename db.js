@@ -34,6 +34,8 @@ export async function openDB(file, schema, { tables, url = process.env.TURSO_DAT
         const rs = await remote.execute(`SELECT * FROM ${t}`);
         if (!rs.rows.length) continue;
         const cols = rs.columns;
+        const have = new Set(local.prepare(`PRAGMA table_info(${t})`).all().map(c => c.name));
+        for (const c of cols) if (!have.has(c)) local.exec(`ALTER TABLE ${t} ADD COLUMN ${c}`);
         const ins = local.prepare(`INSERT INTO ${t} (${cols.join(',')}) VALUES (${cols.map(() => '?').join(',')})`);
         for (const r of rs.rows) ins.run(...cols.map((c, i) => r[i] ?? null));
       }

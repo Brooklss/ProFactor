@@ -1,6 +1,6 @@
 // Strength training model: exercise library, history index, personal records,
 // estimated 1RM and progressive-overload suggestions. Weights are stored in kg.
-import { S, list, ver } from './store.js';
+import { S, list, ver, put } from './store.js';
 import { today, addDays, dstr, parseD, kgTo, r1 } from './util.js';
 
 // name|muscle|equipment|type   type: wr = weight×reps, bw = bodyweight reps (+ optional load), dur = seconds, car = distance/time
@@ -198,13 +198,27 @@ export const MUSCLES = ['Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Quad
 export const EQUIPMENT = ['Barbell', 'Dumbbell', 'Machine', 'Cable', 'Bodyweight', 'Kettlebell', 'Smith', 'Band', 'Other'];
 export const LIBRARY = LIB.trim().split('\n').map(l => { const [name, muscle, equip, type] = l.split('|'); return { name, muscle, equip, type }; });
 
+// Order matters: the first match wins, so specific patterns come before broad ones
+// (e.g. "Chest Supported Row" is a row → Back, "Leg Curl" → Hamstrings, "Rowing Machine" → Cardio).
 const KEYWORDS = [
-  [/calf/i, 'Calves'], [/shrug/i, 'Traps'], [/curl/i, 'Biceps'], [/leg curl|hamstring|rdl|romanian|stiff/i, 'Hamstrings'],
-  [/tricep|pushdown|skull|kickback.*tricep|dip/i, 'Triceps'], [/lateral|shoulder|overhead press|military|arnold|delt|face pull|upright/i, 'Shoulders'],
-  [/bench|chest|fly|pec|push ?up/i, 'Chest'], [/row|pulldown|pull ?up|chin|lat |deadlift|back ext/i, 'Back'],
-  [/squat|leg press|lunge|extension|split/i, 'Quads'], [/hip thrust|glute|abduct|bridge/i, 'Glutes'],
-  [/crunch|plank|ab |abs|sit ?up|leg raise|twist|rollout|core/i, 'Abs'], [/wrist|farmer|grip/i, 'Forearms'],
-  [/run|row(ing)? machine|bike|cycl|elliptic|stair|walk|swim|rope/i, 'Cardio'],
+  [/rowing machine|\brower\b|\berg\b|treadmill|elliptic|stair ?climb|stair ?master|assault bike|air bike|stationary bike|exercise bike|spin bike|jump ?rope|skipping|swim/i, 'Cardio'],
+  [/battle rope/i, 'Cardio'], [/box jump|ball slam|sled|carry|yoke|atlas|tire flip|overhead squat/i, 'Full body'],
+  [/calf|calves|tibialis/i, 'Calves'], [/shrug|neck/i, 'Traps'], [/reverse nordic/i, 'Quads'], [/sumo deadlift|reverse hyper/i, 'Glutes'], [/jefferson|rope climb/i, 'Back'],
+  [/handstand|viking|z press|cuban|lu raise/i, 'Shoulders'], [/diamond push|close[- ]?grip (bench|press|push)/i, 'Triceps'], [/cable cross|larsen|spoto/i, 'Chest'],
+  [/leg curl|hamstring|nordic|\brdl\b|romanian|stiff[- ]?leg|good ?morning|glute[- ]?ham/i, 'Hamstrings'],
+  [/wrist|farmer|gripper|grip trainer|reverse curl|forearm|dead ?hang|plate pinch/i, 'Forearms'],
+  [/face ?pull|upright row|rear delt|reverse fly|reverse pec|lateral raise|side raise|front raise|\by raise|shoulder press|overhead press|military|arnold|\bdelt|\bohp\b|push press|landmine press|pull ?apart|external rotation/i, 'Shoulders'],
+  [/chest dip|pec dip/i, 'Chest'],
+  [/\brows?\b|pulldown|pull[- ]?down|pull[- ]?ups?\b|chin[- ]?ups?\b|\blats?\b|pullover|back ext|hyperextension|deadlift|rack pull|muscle[- ]?up/i, 'Back'],
+  [/tricep|pushdown|push[- ]?down|skull|close[- ]?grip bench|\bdips?\b|jm press|tate press|french press/i, 'Triceps'],
+  [/curl|bicep/i, 'Biceps'],
+  [/crunch|plank|\bab\b|\babs\b|sit[- ]?up|leg raise|knee raise|rollout|dragon flag|dead ?bug|hollow|v[- ]?up|oblique|pallof|l[- ]?sit/i, 'Abs'],
+  [/bench|chest|\bfly|flye|pec\b|pec deck|push[- ]?ups?\b|incline press|decline press|floor press|svend/i, 'Chest'],
+  [/hip thrust|glute|abduct|bridge|kickback|pull[- ]?through|frog pump|hip extension/i, 'Glutes'],
+  [/squat|leg press|lunge|leg extension|split|step[- ]?up|hack|adduct|sissy|quad/i, 'Quads'],
+  [/twist|core|woodchop/i, 'Abs'],
+  [/\brun|jog|bike|cycl|walk|hike|sprint|cardio/i, 'Cardio'],
+  [/kettlebell swing|hip hinge/i, 'Glutes'], [/clean|snatch|jerk|thruster|burpee|get[- ]?up|swing/i, 'Full body'],
 ];
 const norm = s => String(s || '').trim().toLowerCase();
 
@@ -314,18 +328,25 @@ export function exerciseMap() {
   if (EXT) for (const e of EXT) if (!usedIds.has(e.xid)) m.set(norm(e.name), e);
   for (const e of LIBRARY) m.set(norm(e.name), { ...e, builtin: true });
   for (const e of list('exercises')) m.set(norm(e.name), { name: e.name, muscle: e.muscle || guessMuscle(e.name), equip: e.equip || 'Other', type: e.type || 'wr', custom: true, id: e.id });
+  for (const [k, mu] of Object.entries(S().settings?.muscleFix || {})) { const e = m.get(k); if (e) m.set(k, { ...e, muscle: mu, fixed: true }); }
   memo = m; memoKey = key;
   return m;
 }
-export function guessMuscle(name) {
-  for (const [re, m] of KEYWORDS) if (re.test(name)) {
-    if (m === 'Biceps' && /leg curl/i.test(name)) return 'Hamstrings';
-    return m;
+/** Custom exercises used to start on "Chest" whatever their name. Once per exercise, move ones left on
+ *  that default to the group their name points to (e.g. "Chest Supported Incline Row" → Back). */
+export function fixCustomMuscles() {
+  for (const e of list('exercises')) {
+    if (e.mChecked) continue;
+    const g = guessMuscle(e.name);
+    put('exercises', e.id, { ...e, mChecked: 1, ...(e.muscle === 'Chest' && g !== 'Other' && g !== 'Chest' ? { muscle: g } : {}) });
   }
+}
+export function guessMuscle(name) {
+  for (const [re, m] of KEYWORDS) if (re.test(name)) return m;
   return 'Other';
 }
 export function exInfo(name) {
-  return exerciseMap().get(norm(name)) || { name, muscle: guessMuscle(name), equip: /dumbbell/i.test(name) ? 'Dumbbell' : /barbell/i.test(name) ? 'Barbell' : /machine/i.test(name) ? 'Machine' : /cable/i.test(name) ? 'Cable' : 'Other', type: /plank|hold/i.test(name) ? 'dur' : 'wr' };
+  return exerciseMap().get(norm(name)) || { name, muscle: S().settings?.muscleFix?.[norm(name)] || guessMuscle(name), equip: /dumbbell/i.test(name) ? 'Dumbbell' : /barbell/i.test(name) ? 'Barbell' : /machine/i.test(name) ? 'Machine' : /cable/i.test(name) ? 'Cable' : 'Other', type: /plank|hold/i.test(name) ? 'dur' : 'wr' };
 }
 export const initials = name => String(name).replace(/\(.*?\)/g, '').trim().split(/\s+/).slice(0, 2).map(w => w[0]?.toUpperCase() || '').join('');
 

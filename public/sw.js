@@ -1,11 +1,11 @@
-// Offline support. Every app file is cached; when online we fetch fresh copies (and update the cache),
-// but if the network is missing or slow (>2.5s) the cached copy is served so the app always opens.
-const CACHE = 'profactor-v12';
+// Offline support and fast starts: every app file is cached and served from the cache right away,
+// while a fresh copy is fetched in the background.
+const CACHE = 'profactor-v14';
 const EXT = 'pf-exercises'; // exercise library + photos, kept across app updates
 const SHELL = ['/', '/index.html', '/css/app.css', '/manifest.webmanifest',
   '/js/app.js', '/js/util.js', '/js/store.js', '/js/calc.js', '/js/foods.js', '/js/charts.js', '/js/ui.js', '/js/vo2.js', '/js/lift.js',
   '/js/views/today.js', '/js/views/diary.js', '/js/views/add.js', '/js/views/logs.js', '/js/views/train.js', '/js/views/lift.js', '/js/views/progress.js',
-  '/js/views/period.js', '/js/xlsx.js', '/js/export.js', '/js/fx.js', '/js/push.js', '/js/gym.js', '/js/voice.js', '/js/views/tools.js', '/js/views/photos.js', '/js/views/tips.js', '/js/views/recap.js', '/js/views/import.js', '/js/views/friends.js', '/js/views/settings.js', '/js/views/onboarding.js', '/js/views/achievements.js',
+  '/js/views/period.js', '/js/xlsx.js', '/js/export.js', '/js/fx.js', '/js/push.js', '/js/gym.js', '/js/voice.js', '/js/views/tools.js', '/js/views/photos.js', '/js/views/tips.js', '/js/views/quick.js', '/js/views/body.js', '/js/views/records.js', '/js/views/recap.js', '/js/views/import.js', '/js/views/friends.js', '/js/views/settings.js', '/js/views/onboarding.js', '/js/views/achievements.js',
   '/icons/icon.svg', '/icons/apple-touch-icon.png', '/icons/icon-192.png', '/icons/icon-512.png'];
 self.addEventListener('install', e => {
   // cache each file on its own so one missing file can't break the install
@@ -17,7 +17,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   // exercise library and photos: cache first, so they work offline once seen
-  if (req.method === 'GET' && url.hostname === 'cdn.jsdelivr.net' && url.pathname.includes('/free-exercise-db')) {
+  if (req.method === 'GET' && ((url.hostname === 'cdn.jsdelivr.net' && url.pathname.includes('/free-exercise-db')) || url.hostname === 'wsrv.nl')) {
     e.respondWith(caches.open(EXT).then(c => c.match(req).then(hit => hit || fetch(req).then(res => {
       if (res.ok || res.type === 'opaque') c.put(req, res.clone());
       return res;
@@ -26,14 +26,14 @@ self.addEventListener('fetch', e => {
   }
   if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
   const key = req.mode === 'navigate' ? '/index.html' : req;
+  // Open instantly from the saved copy and refresh it in the background (stale-while-revalidate).
+  // New versions arrive with a new sw.js, which re-downloads every file; the app then offers a refresh.
   const net = fetch(req).then(res => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(key, copy)); }
     return res;
   });
   e.waitUntil(net.then(() => { }, () => { }));
-  const cached = () => caches.match(key, { ignoreSearch: true });
-  const slow = new Promise(r => setTimeout(r, 2500)).then(cached);
-  e.respondWith(Promise.race([net, slow]).then(r => r || net).catch(() => cached().then(r => r || caches.match('/index.html'))));
+  e.respondWith(caches.match(key, { ignoreSearch: true }).then(hit => hit || net.catch(() => caches.match('/index.html'))));
 });
 
 // Push notifications (rest timer, friends, reminders)

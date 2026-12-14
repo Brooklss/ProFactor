@@ -5,6 +5,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { openDB } from './db.js';
 import Anthropic from '@anthropic-ai/sdk';
@@ -41,6 +42,8 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
 `;
 const TABLES = ['users', 'sessions', 'userdata', 'summaries', 'challenges', 'members', 'messages', 'follows', 'likes', 'push_subs', 'meta'];
 const { db, remote: TURSO, flush: flushDB } = await openDB(path.join(DATA_DIR, 'profactor.db'), SCHEMA, { tables: TABLES });
+// columns added after launch (ALTER runs once; on later starts it fails harmlessly because the column exists)
+for (const sql of ['ALTER TABLE challenges ADD COLUMN repeat TEXT', 'ALTER TABLE challenges ADD COLUMN next_id INTEGER']) { try { db.exec(sql); } catch { } }
 
 // ---------- helpers ----------
 const json = (res, status, body) => {
@@ -449,6 +452,30 @@ function streakFor(userId) {
   while (logged.has(d.toISOString().slice(0, 10))) { streak++; d.setUTCDate(d.getUTCDate() - 1); }
   return streak;
 }
+// Weekly challenges start again every Monday with the same people; last week's stays as history.
+const mondayOf = d => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() - (x.getUTCDay() + 6) % 7); return x.toISOString().slice(0, 10); };
+const plusDays = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+function rollWeekly() {
+  const t = todayStr();
+  for (const c of db.prepare("SELECT * FROM challenges WHERE repeat = 'week' AND next_id IS NULL AND end < ?").all(t)) {
+    const start = mondayOf(t), end = plusDays(start, 6);
+    const code = crypto.randomBytes(4).toString('hex').toUpperCase().slice(0, 6);
+    const r = db.prepare('INSERT INTO challenges (code, name, type, start, end, goal, description, creator, created, repeat) VALUES (?,?,?,?,?,?,?,?,?,?)')
+      .run(code, c.name, c.type, start, end, c.goal, c.description, c.creator, Date.now(), 'week');
+    const id = Number(r.lastInsertRowid);
+    db.prepare('UPDATE challenges SET next_id = ? WHERE id = ?').run(id, c.id);
+    const mem = db.prepare('SELECT user_id FROM members WHERE challenge_id = ?').all(c.id);
+    for (const m of mem) db.prepare('INSERT OR IGNORE INTO members VALUES (?,?,?)').run(id, m.user_id, Date.now());
+    const anyone = mem[0] && { id: mem[0].user_id };
+    if (anyone) {
+      const top = challengeView(c, anyone).board[0];
+      const text = top && top.score > 0 ? `New week! Last week's winner: ${top.display} 🏆` : 'New week, new scores!';
+      db.prepare('INSERT INTO messages (challenge_id, user_id, kind, text, created) VALUES (?,?,?,?,?)').run(id, c.creator, 'event', text, Date.now());
+    }
+  }
+}
+const latestInChain = c => { let x = c, n = 0; while (x?.next_id && n++ < 520) x = db.prepare('SELECT * FROM challenges WHERE id = ?').get(x.next_id) || x; return x; };
+
 function challengeView(c, me) {
   const mem = db.prepare('SELECT u.id, u.username, u.display, u.color FROM members m JOIN users u ON u.id = m.user_id WHERE m.challenge_id = ?').all(c.id);
   // summaries only exist up to each person's own "today", so no need to clamp to the server's (UTC) date
@@ -461,7 +488,7 @@ function challengeView(c, me) {
   }).sort((a, b) => b.score - a.score);
   const msgs = db.prepare('SELECT m.id, m.kind, m.text, m.created, u.id AS uid, u.display, u.username, u.color FROM messages m JOIN users u ON u.id = m.user_id WHERE m.challenge_id = ? ORDER BY m.id DESC LIMIT 60').all(c.id)
     .map(m => ({ id: m.id, kind: m.kind, text: m.text, created: m.created, user: { id: m.uid, display: m.display || m.username, color: m.color } })).reverse();
-  return { id: c.id, code: c.code, name: c.name, type: c.type, typeLabel: CHALLENGE_TYPES[c.type] || c.type, start: c.start, end: c.end, goal: c.goal, description: c.description, creator: c.creator, isCreator: c.creator === me.id, board, messages: msgs };
+  return { id: c.id, code: c.code, name: c.name, type: c.type, typeLabel: CHALLENGE_TYPES[c.type] || c.type, start: c.start, end: c.end, goal: c.goal, description: c.description, creator: c.creator, isCreator: c.creator === me.id, repeat: c.repeat || null, ended: !!c.next_id, board, messages: msgs };
 }
 
 // ---------- social: follows, profiles, shared workouts + routines ----------
@@ -712,6 +739,7 @@ function localNow(d) {
   return { date: t.toISOString().slice(0, 10), hm: t.toISOString().slice(11, 16), dow: t.getUTCDay() };
 }
 async function reminderTick() {
+  try { rollWeekly(); } catch (e) { console.warn('rollWeekly', e.message); }
   const users = db.prepare('SELECT DISTINCT user_id FROM push_subs').all().map(r => r.user_id);
   for (const id of users) {
     const d = userData(id); if (!d) continue;
@@ -942,6 +970,7 @@ async function api(req, res, url) {
 
   // Challenges
   if (p === '/api/challenges' && m === 'GET') {
+    try { rollWeekly(); } catch (e) { console.warn('rollWeekly', e.message); }
     const list = db.prepare('SELECT c.* FROM challenges c JOIN members m ON m.challenge_id = c.id WHERE m.user_id = ? ORDER BY c.end DESC').all(me.id);
     return json(res, 200, { challenges: list.map(c => challengeView(c, me)) });
   }
@@ -950,15 +979,18 @@ async function api(req, res, url) {
     if (!CHALLENGE_TYPES[b.type]) return json(res, 400, { error: 'Unknown challenge type' });
     if (!/^\d{4}-\d{2}-\d{2}$/.test(b.start) || !/^\d{4}-\d{2}-\d{2}$/.test(b.end) || b.end < b.start) return json(res, 400, { error: 'Check the dates' });
     const code = crypto.randomBytes(4).toString('hex').toUpperCase().slice(0, 6);
-    const r = db.prepare('INSERT INTO challenges (code, name, type, start, end, goal, description, creator, created) VALUES (?,?,?,?,?,?,?,?,?)')
-      .run(code, String(b.name || CHALLENGE_TYPES[b.type]).slice(0, 60), b.type, b.start, b.end, Number(b.goal) || null, String(b.description || '').slice(0, 300), me.id, Date.now());
+    const weekly = b.repeat === 'week';
+    if (weekly) { b.start = mondayOf(b.start); b.end = plusDays(b.start, 6); }
+    const r = db.prepare('INSERT INTO challenges (code, name, type, start, end, goal, description, creator, created, repeat) VALUES (?,?,?,?,?,?,?,?,?,?)')
+      .run(code, String(b.name || CHALLENGE_TYPES[b.type]).slice(0, 60), b.type, b.start, b.end, Number(b.goal) || null, String(b.description || '').slice(0, 300), me.id, Date.now(), weekly ? 'week' : null);
     db.prepare('INSERT INTO members VALUES (?,?,?)').run(r.lastInsertRowid, me.id, Date.now());
     return json(res, 200, { challenge: challengeView(db.prepare('SELECT * FROM challenges WHERE id = ?').get(r.lastInsertRowid), me) });
   }
   if (p === '/api/challenges/join' && m === 'POST') {
     const b = await readBody(req);
-    const c = db.prepare('SELECT * FROM challenges WHERE code = ?').get(String(b.code || '').trim().toUpperCase());
-    if (!c) return json(res, 404, { error: 'No challenge with that code' });
+    const c0 = db.prepare('SELECT * FROM challenges WHERE code = ?').get(String(b.code || '').trim().toUpperCase());
+    if (!c0) return json(res, 404, { error: 'No challenge with that code' });
+    const c = latestInChain(c0);
     db.prepare('INSERT OR IGNORE INTO members VALUES (?,?,?)').run(c.id, me.id, Date.now());
     db.prepare('INSERT INTO messages (challenge_id, user_id, kind, text, created) VALUES (?,?,?,?,?)').run(c.id, me.id, 'event', 'joined the challenge', Date.now());
     return json(res, 200, { challenge: challengeView(c, me) });
@@ -994,10 +1026,20 @@ async function api(req, res, url) {
 }
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.mp3': 'audio/mpeg', '.wav': 'audio/wav' };
-function serveFile(res, file, cacheCtl = 'no-cache') {
+const GZ = new Map(); // file -> { mtime, buf }: text files are gzipped once and kept in memory
+const ZIPPABLE = new Set(['.html', '.js', '.css', '.json', '.webmanifest', '.svg']);
+function serveFile(res, file, cacheCtl = 'no-cache', req = null) {
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) { res.writeHead(404); return res.end('Not found'); }
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Content-Length': st.size, 'Cache-Control': cacheCtl, 'X-Content-Type-Options': 'nosniff' });
+    const ext = path.extname(file);
+    const head = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': cacheCtl, 'X-Content-Type-Options': 'nosniff', 'Vary': 'Accept-Encoding' };
+    if (ZIPPABLE.has(ext) && /\bgzip\b/.test(req?.headers['accept-encoding'] || '')) {
+      let c = GZ.get(file);
+      if (!c || c.mtime !== st.mtimeMs) { c = { mtime: st.mtimeMs, buf: zlib.gzipSync(fs.readFileSync(file), { level: 9 }) }; GZ.set(file, c); }
+      res.writeHead(200, { ...head, 'Content-Encoding': 'gzip', 'Content-Length': c.buf.length });
+      return res.end(c.buf);
+    }
+    res.writeHead(200, { ...head, 'Content-Length': st.size });
     fs.createReadStream(file).pipe(res);
   });
 }
@@ -1006,12 +1048,12 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   try {
     if (url.pathname.startsWith('/api/')) return await api(req, res, url);
-    if (url.pathname === '/vendor/zxing.min.js') return serveFile(res, path.join(here, 'node_modules/@zxing/library/umd/index.min.js'), 'public, max-age=604800');
+    if (url.pathname === '/vendor/zxing.min.js') return serveFile(res, path.join(here, 'node_modules/@zxing/library/umd/index.min.js'), 'public, max-age=604800', req);
     let rel = decodeURIComponent(url.pathname);
     if (rel === '/' || !path.extname(rel)) rel = '/index.html';
     const file = path.normalize(path.join(PUBLIC, rel));
     if (!file.startsWith(PUBLIC)) { res.writeHead(403); return res.end(); }
-    serveFile(res, file);
+    serveFile(res, file, 'no-cache', req);
   } catch (e) {
     console.error(e);
     if (!res.headersSent) json(res, e.status || 500, { error: e.status ? e.message : 'Server error' });

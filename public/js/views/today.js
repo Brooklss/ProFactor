@@ -14,6 +14,9 @@ import { go } from '../app.js';
 import { openSettings } from './settings.js';
 import { achievementsHTML } from './achievements.js';
 import { tipsHTML, reviewHTML } from './tips.js';
+import { nextActionHTML, shortcutsHTML } from './quick.js';
+import { recoveryCardHTML } from './body.js';
+const todayUI = { more: localStorage.getItem('pf:todayMore') === '1' };
 
 export function renderToday() {
   const st = S();
@@ -52,14 +55,14 @@ export function renderToday() {
   return `<header class="top"><div><div class="eyebrow">${DOW_LONG[new Date().getDay()]}, ${prettyDate(d, { full: true, noWeekday: true })}</div><h1>${greet}${name ? ', ' + esc(name.split(' ')[0]) : ''}</h1></div>
     <div class="row">${syncDot}<button class="icon-btn" data-a="${A(openSettings)}" aria-label="Settings">${icon('gear')}</button></div></header>
 
-  ${checkinDue() ? `<button class="banner" data-a="${A(openCheckin)}">${icon('target', 22)}<div class="grow"><b>Weekly check-in is ready</b><div class="small">See your updated expenditure and new targets</div></div>${icon('chevR', 18)}</button>` : ''}
-  ${!weighedToday ? `<button class="banner subtle" data-a="${A(() => openWeight())}">${icon('scale', 20)}<div class="grow"><b>Log today's weight</b><div class="small">Daily weigh-ins sharpen your expenditure estimate</div></div>${icon('chevR', 18)}</button>` : ''}
+  ${nextActionHTML()}
 
   <div class="card nutri press" data-a="${A(() => go('diary'))}">
     <div class="nutri-top"><div><div class="label">Calories ${left >= 0 ? 'remaining' : 'over'}</div><div class="nutri-big">${num(Math.abs(r0(left)))}<small>kcal</small></div></div>
       <div class="right muted small" style="text-align:right">${num(r0(t.cal))} eaten<br>${num(tg.cal)} target</div></div>
     <div class="macro-cols">${col('p', 'Calories', t.cal, tg.cal, '').replace('var(--p)', 'var(--text)')}${col('p', 'Protein', t.p, tg.p, 'g')}${col('f', 'Fat', t.f, tg.f, 'g')}${col('c', 'Carbs', t.c, tg.c, 'g')}</div>
   </div>
+  ${goalLineHTML(proj, u)}
 
   <div class="row gap quick-row">
     <button class="qbtn" data-a="${A(() => openAdd())}">${icon('search', 20)}<span>Search</span></button>
@@ -67,6 +70,12 @@ export function renderToday() {
     <button class="qbtn" data-a="${A(() => openAdd({ tab: 'quick' }))}">${icon('bolt', 20)}<span>Quick</span></button>
     <button class="qbtn" data-a="${A(() => openAdd({ tab: 'ai' }))}">${icon('spark', 20)}<span>AI</span></button>
   </div>
+  ${shortcutsHTML()}
+  ${recoveryCardHTML(true)}
+
+  <button class="more-toggle" data-a="${A(() => { todayUI.more = !todayUI.more; localStorage.setItem('pf:todayMore', todayUI.more ? '1' : '0'); window.dispatchEvent(new Event('pf:render')); })}">
+    <span>${todayUI.more ? 'Hide insights & trackers' : 'Insights & trackers'}</span><span class="muted small">${todayUI.more ? '' : 'expenditure, weight, water, steps, cardio…'}</span>${icon('chevD', 18).replace('<svg', `<svg style="transform:rotate(${todayUI.more ? 180 : 0}deg)"`)}</button>
+  ${todayUI.more ? `<div class="more-body">
 
   <div class="section-title">Insights</div>
   <div class="tiles">
@@ -78,18 +87,13 @@ export function renderToday() {
     <div class="card tile" data-a="${A(() => go('diary'))}"><div class="label">${icon('target', 15)} Avg intake</div><div class="tile-v">${avgCal ? num(avgCal) : '–'}<small> kcal</small></div><div class="tile-sub">${last7.length}/7 days logged · protein ${pHit}/${last7.length || 0}</div>${sparkline(wk.map(x => isLogged(x) ? dayTotals(x).cal : null), 'var(--c)')}</div>
   </div>
 
-  ${L ? `<button class="banner" data-a="${A(openLive)}">${icon('dumbbell', 22)}<div class="grow"><b>${esc(L.title)}</b><div class="small">Workout in progress · <span class="live-elapsed"></span></div></div>${icon('chevR', 18)}</button>`
-    : `<div class="card"><div class="card-head"><h3>Workout</h3><button class="link" data-a="${A(() => go('train'))}">Routines</button></div>
-      ${lastLift ? `<div class="muted small">Last workout ${prettyDate(lastLift.date)} · ${liftSets(lastLift)} sets · ${fmtVol(liftVolume(lastLift))} ${wUnit(u)}</div>` : '<div class="muted small">Track sets and reps, and get told when to add weight.</div>'}
-      <button class="btn block mt" data-a="${A(() => startWorkout())}">${icon('plus', 16)} Start workout</button></div>`}
-
   <div class="card"><div class="card-head"><h3>Calories this week</h3><span class="muted small">dashed = target</span></div>
     ${barChart(wk.map(x => { const c = r0(dayTotals(x).cal), g = targetsOn(x).cal; return { x, y: c, color: x === d ? 'var(--faint)' : Math.abs(c - g) <= g * 0.1 ? 'var(--ok)' : c > g ? 'var(--warn)' : 'var(--blue)' }; }), { height: 120, target: tg.cal, color: 'var(--text)', tipFmt: v => `${num(v)} kcal`, labels: x => x === d ? 'Today' : DOW_LONG[parseD(x).getDay()].slice(0, 3) })}
     <div class="legend"><span><i style="background:var(--ok)"></i>On target</span><span><i style="background:var(--warn)"></i>Over</span><span><i style="background:var(--blue)"></i>Under</span><span><i style="background:var(--faint)"></i>Today</span></div></div>
 
   ${last30.length > 2 ? `<div class="card press" data-a="${A(() => go('progress', 'weight'))}"><div class="card-head"><h3>Weight trend</h3><span class="muted small">30 days</span></div>
     ${lineChart([{ points: last30, color: 'var(--blue)', area: true }], { height: 120, tipFmt: v => `${num(v, 1)} ${wUnit(u)}` })}
-    ${proj ? `<div class="muted small mt">${proj.reached ? 'Goal weight reached!' : `Goal ${num(kgTo(st.plan.targetWeightKg, u), 1)} ${wUnit(u)} · on pace for ~${shortDate(proj.date)}`}</div>` : ''}</div>` : ''}
+    </div>` : ''}
 
   <div class="tiles">
     <div class="card tile" data-a="${A(() => openWater())}"><div class="label">${icon('drop', 15)} Water</div><div class="tile-v">${num(mlTo(water, u))}<small> / ${num(mlTo(wGoal, u))} ${waterUnit(u)}</small></div>
@@ -110,6 +114,7 @@ export function renderToday() {
   ${avgCal ? `<p class="muted small" style="padding:0 4px">${insight(avgCal, tg, pHit, last7.length)}</p>` : ''}
   ${tipsHTML()}${reviewHTML()}
   ${achievementsHTML(true)}
+  </div>` : ''}
   `;
 }
 
@@ -120,4 +125,18 @@ function insight(avgCal, tg, pHit, n) {
   if (Math.abs(diff) < tg.cal * 0.05) return 'You’re right on target. Consistency like this is what drives results.';
   if (diff > 0) return `You’re averaging ${num(diff)} kcal above target. Your coach will adapt, but small swaps add up.`;
   return `You’re averaging ${num(-diff)} kcal under target. Under-eating hurts training; make sure you’re fueling.`;
+}
+
+/** One quiet line: when you'd hit your goal weight at the pace you're actually keeping. */
+function goalLineHTML(proj, u) {
+  const plan = S().plan;
+  if (!plan || plan.goal === 'maintain') return '';
+  if (!plan.targetWeightKg) return `<button class="goal-line" data-a="${A(() => openSettings())}">${icon('target', 14)}<span>Set a goal weight to see when you'll get there</span></button>`;
+  const goal = `${num(kgTo(plan.targetWeightKg, u), 1)} ${wUnit(u)}`;
+  if (!proj) return '';
+  if (proj.reached) return `<div class="goal-line done">${icon('check', 14)}<span>Goal of ${goal} reached</span></div>`;
+  const left = `${num(Math.abs(kgTo(proj.remaining, u)), 1)} ${wUnit(u)} to go`;
+  if (proj.stalled) return `<div class="goal-line">${icon('target', 14)}<span>${goal} goal · ${left} · <b>not moving at your current pace</b></span></div>`;
+  const w = proj.weeks, when = w < 1.5 ? `~${Math.max(1, Math.round(w * 7))} days` : w < 9 ? `~${Math.round(w)} weeks` : `~${Math.round(w / 4.35)} months`;
+  return `<div class="goal-line" title="${proj.basis === 'pace' ? 'Based on your weight trend over the last 4 weeks' : 'Based on your planned rate until you have more weigh-ins'}">${icon('target', 14)}<span>${goal} goal · <b>${when}</b> (${shortDate(proj.date)}) ${proj.basis === 'pace' ? 'at your pace' : 'at your planned rate'}</span></div>`;
 }

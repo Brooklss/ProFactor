@@ -114,13 +114,13 @@ export function sheetHead(title, s, right = '') {
 
 // ---- toast ----
 let toastTimer;
-export function toast(msg, undo) {
+export function toast(msg, undo, { label = 'Undo', ms } = {}) {
   let t = document.querySelector('.toast');
   if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); }
-  t.innerHTML = `<span>${esc(msg)}</span>${undo ? `<button data-a="${A(() => { undo(); t.classList.remove('show'); })}">Undo</button>` : ''}`;
+  t.innerHTML = `<span>${esc(msg)}</span>${undo ? `<button data-a="${A(() => { undo(); t.classList.remove('show'); })}">${esc(label)}</button>` : ''}`;
   t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), undo ? 4500 : 2600);
+  toastTimer = setTimeout(() => t.classList.remove('show'), ms || (undo ? 4500 : 2600));
 }
 window.addEventListener('pf:toast', e => toast(e.detail));
 

@@ -5,13 +5,15 @@ import { esc, num, today, addDays, prettyDate, shortDate, toKg, wUnit, uid, debo
 import { weekRows, dayShort } from './period.js';
 import { lineChart, barChart, donut, heatmap, sparkline } from '../charts.js';
 import {
-  LIBRARY, MUSCLES, EQUIPMENT, TEMPLATES, exInfo, exerciseMap, initials, history, prsFor, setPRs, lastSession, repMaxes, suggest, index,
+  LIBRARY, MUSCLES, EQUIPMENT, TEMPLATES, exInfo, guessMuscle, exerciseMap, initials, history, prsFor, setPRs, lastSession, repMaxes, suggest, index,
   e1rm, isWork, exImages, exGuide, loadExtLibrary, extLoaded, liftVolume, liftSets, liftMinutes, weekly, setsByMuscle, liftDays, streakWeeks, fmtLoad, fmtVol, setText, U, weekStart, muscleColor,
 } from '../lift.js';
 /** Round exercise thumbnail: the photo when we have one, otherwise initials. */
 export function exAva(n, extra = '') {
   const im = exImages(n)[0];
-  return im ? `<span class="ex-ava img">${extra}<img src="${esc(im)}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.classList.remove('img');this.parentNode.textContent='${esc(initials(n)).replace(/'/g, '')}'"></span>`
+  // small 96px thumbnails from a free resizing service (~3 KB instead of ~60 KB); falls back to the full photo, then initials
+  const th = /^https:\/\/cdn\.jsdelivr\.net\//.test(im || '') ? `https://wsrv.nl/?url=${encodeURIComponent(im.slice(8))}&w=96&h=96&fit=cover&output=webp&q=70` : im;
+  return im ? `<span class="ex-ava img">${extra}<img src="${esc(th)}" data-full="${esc(im)}" alt="" loading="lazy" decoding="async" onerror="if(this.dataset.full&&this.src!==this.dataset.full){this.src=this.dataset.full}else{this.parentNode.classList.remove('img');this.parentNode.textContent='${esc(initials(n)).replace(/'/g, '')}'}"></span>`
     : `<span class="ex-ava">${extra || esc(initials(n))}</span>`;
 }
 /** Start/end position photos that alternate, like a slow animation. */
@@ -26,6 +28,9 @@ import { sound, buzz, prCelebrate } from '../fx.js';
 import { openRecap, shareRecap } from './recap.js';
 import { setRestPush } from '../push.js';
 import { openPhotoPicker } from './photos.js';
+import { recoveryCardHTML } from './body.js';
+import { openRecords as openRecordsSheet } from './records.js';
+const openRecords = () => openRecordsSheet({ exAva, openExercise });
 import { programCardHTML, toolsGridHTML, advanceProgram, openPlates, openCountdown, openTool } from './tools.js';
 import { warmups, gymSettings, RPE_OPTIONS } from '../gym.js';
 const prTag = kinds => kinds.length ? `<span class="set-prs" title="Personal record">${icon('medal', 11)} ${kinds.join(' · ')}</span>` : '';
@@ -39,7 +44,8 @@ const saveLiveSoon = debounce(saveLive, 400);
 // ======================= Train ▸ Lifting =======================
 export function renderLifting() {
   const secs = [{ v: 'workout', label: 'Workout' }, { v: 'history', label: 'History' }, { v: 'exercises', label: 'Exercises' }, { v: 'stats', label: 'Stats' }];
-  if (!extLoaded()) setTimeout(() => loadExtLibrary(), 1500);
+  // the 880-exercise library (~1 MB) loads when you need it; otherwise later, while the phone is idle
+  if (!extLoaded()) { if (liftUI.sec === 'exercises' || liftUI.sec === 'stats') loadExtLibrary(); else if (!liftUI.extIdle) { liftUI.extIdle = 1; setTimeout(() => (self.requestIdleCallback || (f => f()))(() => loadExtLibrary()), 8000); } }
   const body = liftUI.sec === 'history' ? historyHTML() : liftUI.sec === 'exercises' ? exercisesHTML() : liftUI.sec === 'stats' ? statsHTML() : workoutHTML();
   return `${seg(secs, liftUI.sec, v => { liftUI.sec = v; rerender(); window.scrollTo(0, 0); })}${body}`;
 }
@@ -53,9 +59,18 @@ function workoutHTML() {
   const n = index().lifts.length;
   return `
   ${L ? `<button class="banner" data-a="${A(openLive)}">${icon('dumbbell', 22)}<div class="grow"><b>${esc(L.title)}</b><div class="small">In progress · <span class="live-elapsed">${elapsed(L.start)}</span></div></div><span class="pill solid" style="background:var(--bg);color:var(--text)">Resume</span></button>`
-    : `<button class="btn block big" data-a="${A(() => startWorkout())}">${icon('plus', 18)} Start empty workout</button>`}
+    : programCardHTML()}
 
-  ${L ? '' : programCardHTML()}
+  <div class="section-title">Start <span class="row gap"><button class="btn xs ghost" data-a="${A(openTemplates)}">Templates</button><button class="btn xs ghost" data-a="${A(() => openRoutine())}">${icon('plus', 13)} Routine</button></span></div>
+  ${routines.length ? `<div class="routine-list">${routines.map(r => `<div class="card routine">
+      <div class="row between"><h3 style="margin:0">${esc(r.name)}</h3><button class="icon-btn" data-a="${A(() => routineMenu(r))}" aria-label="Routine options">${icon('dots')}</button></div>
+      <div class="routine-ex">${esc(r.ex.map(e => e.n.replace(/ \(.*\)/, '')).join(' · '))}</div>
+      ${L ? '' : `<button class="btn block mt" data-a="${A(() => startWorkout({ routine: r }))}">Start ${esc(r.name)}</button>`}</div>`).join('')}</div>`
+    : `<div class="card outline center"><p class="muted small">No routines yet. Start from a template like Push / Pull / Legs or build your own.</p>
+      <div class="row gap"><button class="btn ghost grow" data-a="${A(openTemplates)}">Browse templates</button><button class="btn ghost grow" data-a="${A(() => openRoutine())}">New routine</button></div></div>`}
+  ${L ? '' : `<button class="btn ghost block mt" data-a="${A(() => startWorkout())}">${icon('plus', 16)} Empty workout</button>`}
+
+  ${recoveryCardHTML(true)}
 
   <div class="section-title">This week <span class="small muted">${streakWeeks() ? `${streakWeeks()}-week streak` : ''}</span></div>
   <div class="card">
@@ -65,18 +80,14 @@ function workoutHTML() {
     ${n ? barChart(wk.map((w, i) => ({ x: w.x, y: w.vol, label: 'Week of ' + shortDate(w.x), color: i === wk.length - 1 ? 'var(--ok)' : 'var(--blue)' })), { height: 96, color: 'var(--blue)', yFmt: v => fmtVol(v), tipFmt: v => `${fmtVol(v)} ${wUnit(u)}`, labels: 'auto' }) : `<p class="muted small">Log a workout or import your history from Hevy or Strong to see your progress.</p>`}
   </div>
 
-  <div class="section-title">Routines <span class="row gap"><button class="link" data-a="${A(openTemplates)}">Templates</button><button class="link" data-a="${A(() => openRoutine())}">New</button></span></div>
-  ${routines.length ? routines.map(r => `<div class="card routine">
-      <div class="row between"><h3 style="margin:0">${esc(r.name)}</h3><button class="icon-btn" data-a="${A(() => routineMenu(r))}" aria-label="Routine options">${icon('dots')}</button></div>
-      <div class="routine-ex">${esc(r.ex.map(e => e.n.replace(/ \(.*\)/, '')).join(' · '))}</div>
-      <button class="btn block mt" data-a="${A(() => startWorkout({ routine: r }))}">Start routine</button></div>`).join('')
-    : `<div class="card outline center"><p class="muted small">No routines yet. Start from a template like Push / Pull / Legs or build your own.</p>
-      <div class="row gap"><button class="btn ghost grow" data-a="${A(openTemplates)}">Browse templates</button><button class="btn ghost grow" data-a="${A(() => openRoutine())}">New routine</button></div></div>`}
-
-  <div class="section-title">Tools</div>
-  ${toolsGridHTML()}
-
-  <button class="banner subtle mt" data-a="${A(() => openImport())}">${icon('upload', 20)}<div class="grow"><b>Import workout history</b><div class="small">Hevy, Strong, Fitbod or any CSV</div></div>${icon('chevR', 18)}</button>`;
+  <div class="card menu-card">
+    <button class="row-btn" data-a="${A(openRecords)}">${icon('trophy', 18)}<span class="grow">Personal records</span>${icon('chevR', 16)}</button>
+    <button class="row-btn" data-a="${A(openGymTools)}">${icon('tool', 18)}<span class="grow">Gym tools <span class="muted small">plates, warm-ups, 1RM, RPE, programs, AI</span></span>${icon('chevR', 16)}</button>
+    <button class="row-btn" data-a="${A(() => openImport())}">${icon('upload', 18)}<span class="grow">Import workout history <span class="muted small">Hevy, Strong, CSV</span></span>${icon('chevR', 16)}</button>
+  </div>`;
+}
+function openGymTools() {
+  sheet(s => `${sheetHead('Gym tools', s)}<div class="pad">${toolsGridHTML()}</div>`, { full: true });
 }
 
 // ---------------- history ----------------
@@ -262,6 +273,7 @@ function exListHTML() {
 }
 
 export function openExercise(name) {
+  if (!extLoaded()) loadExtLibrary();
   const st = { tab: 'summary', metric: 'best', range: 'all' };
   const s = sheet(s => {
     const u = U(), wu = wUnit(u);
@@ -312,19 +324,37 @@ export function openExercise(name) {
         <div class="muted small" style="margin:6px 0 8px">Works: <b>${esc(g.prim.map(cap).join(', '))}</b>${g.sec.length ? ` · also ${esc(g.sec.map(cap).join(', '))}` : ''}</div>
         <ol class="steps small">${g.steps.map(t => `<li>${esc(t)}</li>`).join('')}</ol></details>` : '';
     return `${sheetHead(name, s)}<div class="pad">${exPhoto(name) ? `${exPhoto(name)}<div class="photo-change"><button class="link small" data-a="${A(() => openPhotoPicker(name, () => s.update()))}">${icon('camera', 13)} Change photo</button></div>` : `<button class="photo-pick" style="width:100%;margin:0 0 12px" data-a="${A(() => openPhotoPicker(name, () => s.update()))}">${icon('photo', 22)}<span><b>Add a photo</b><br><span class="muted small">Search the web or use your own</span></span></button>`}<div class="row gap"><div><div class="muscle-tag"><i class="zdot" style="background:${muscleColor(info.muscle)}"></i>${esc(info.muscle)} · ${esc(info.equip)}</div><div class="muted small">${h.length} session${h.length === 1 ? '' : 's'}</div></div></div>
+      <button class="row-btn card" style="padding:10px 14px;margin-bottom:10px" data-a="${A(() => pickMuscle(name, () => s.update()))}">${icon('target', 18)}<span class="grow">Muscle group</span><b>${esc(info.muscle)}</b>${icon('chevR', 16)}</button>
       ${guide}<div class="mt">${tabs}</div>${body}</div>`;
   }, { full: true });
   if (!extLoaded()) loadExtLibrary().then(r => r && s.update());
 }
 
+/** Change which muscle group an exercise counts toward (library exercises get an override saved in settings). */
+function pickMuscle(name, onDone) {
+  const cur = exInfo(name).muscle;
+  sheet(s => `${sheetHead('Muscle group', s)}<div class="pad"><p class="muted small" style="margin-top:0">${esc(name)} counts toward this group in stats, recovery and records.</p>
+    ${MUSCLES.map(m => `<button class="row-btn" data-a="${A(() => {
+      const c = list('exercises').find(e => e.name.toLowerCase() === name.toLowerCase());
+      if (c) put('exercises', c.id, { ...c, muscle: m, mChecked: 1 });
+      else setSingle('settings', { ...S().settings, muscleFix: { ...(S().settings.muscleFix || {}), [name.trim().toLowerCase()]: m } });
+      s.close(); toast(`${name} → ${m}`); onDone?.();
+    })}"><span class="dot" style="background:${muscleColor(m)}"></span><span class="grow">${m}</span>${m === cur ? icon('check', 18) : ''}</button>`).join('')}</div>`);
+}
 function openCustomExercise(onDone) {
-  const st = { name: '', muscle: 'Chest', equip: 'Barbell', type: 'wr' };
+  const st = { name: '', muscle: 'Chest', equip: 'Barbell', type: 'wr', pickedM: false, pickedE: false };
+  const EQ_RE = [[/dumbbell|\bdb\b/i, 'Dumbbell'], [/barbell|\bbb\b|ez[- ]?bar/i, 'Barbell'], [/cable|rope/i, 'Cable'], [/machine|smith|hammer strength|pec deck|leverage/i, 'Machine'], [/kettlebell|\bkb\b/i, 'Kettlebell'], [/band/i, 'Band'], [/push[- ]?up|pull[- ]?up|chin[- ]?up|dip|plank|bodyweight/i, 'Bodyweight']];
+  const guess = el => {
+    const sh = el.closest('.sheet');
+    if (!st.pickedM) { const g = guessMuscle(st.name); if (g !== 'Other' && MUSCLES.includes(g)) { st.muscle = g; const sel = sh.querySelector('.cx-m'); if (sel) sel.value = g; } }
+    if (!st.pickedE) { const g = EQ_RE.find(([re]) => re.test(st.name))?.[1]; if (g && EQUIPMENT.includes(g)) { st.equip = g; const sel = sh.querySelector('.cx-e'); if (sel) sel.value = g; } }
+  };
   sheet(s => `${sheetHead('New exercise', s)}<div class="pad">
-    <label class="field"><span>Name</span><input class="input" value="${esc(st.name)}" data-in="${A(el => { st.name = el.value; })}" placeholder="e.g. Incline Hammer Press"></label>
-    <label class="field"><span>Muscle group</span><select class="select" data-ch="${A(el => { st.muscle = el.value; })}">${MUSCLES.map(m => `<option ${m === st.muscle ? 'selected' : ''}>${m}</option>`).join('')}</select></label>
-    <label class="field"><span>Equipment</span><select class="select" data-ch="${A(el => { st.equip = el.value; })}">${EQUIPMENT.map(m => `<option ${m === st.equip ? 'selected' : ''}>${m}</option>`).join('')}</select></label>
+    <label class="field"><span>Name</span><input class="input" value="${esc(st.name)}" data-in="${A(el => { st.name = el.value; guess(el); })}" placeholder="e.g. Incline Hammer Press"></label>
+    <label class="field"><span>Muscle group <span class="muted small">(picked from the name, change it if it's wrong)</span></span><select class="select cx-m" data-ch="${A(el => { st.muscle = el.value; st.pickedM = true; })}">${MUSCLES.map(m => `<option ${m === st.muscle ? 'selected' : ''}>${m}</option>`).join('')}</select></label>
+    <label class="field"><span>Equipment</span><select class="select cx-e" data-ch="${A(el => { st.equip = el.value; st.pickedE = true; })}">${EQUIPMENT.map(m => `<option ${m === st.equip ? 'selected' : ''}>${m}</option>`).join('')}</select></label>
     <label class="field"><span>Tracks</span><select class="select" data-ch="${A(el => { st.type = el.value; })}">${[['wr', 'Weight & reps'], ['bw', 'Bodyweight reps'], ['dur', 'Duration'], ['car', 'Distance & time']].map(([v, l]) => `<option value="${v}" ${v === st.type ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-    <button class="btn block mt" data-a="${A(() => { if (!st.name.trim()) return toast('Enter a name'); add('exercises', { ...st, name: st.name.trim(), id: uid() }); s.close(); toast('Exercise created'); onDone?.(st.name.trim()); })}">Create</button></div>`);
+    <button class="btn block mt" data-a="${A(() => { if (!st.name.trim()) return toast('Enter a name'); add('exercises', { name: st.name.trim(), muscle: st.muscle, equip: st.equip, type: st.type, mChecked: 1, id: uid() }); s.close(); toast('Exercise created'); onDone?.(st.name.trim()); })}">Create</button></div>`);
 }
 
 // ---------------- stats ----------------
@@ -499,16 +529,16 @@ function liveHTML(s) {
   const restLeft = rest.end ? Math.max(0, Math.ceil((rest.end - Date.now()) / 1000)) : 0;
   return `<div class="live-head"><button class="icon-btn" data-a="${A(() => s.close())}" aria-label="Minimize">${icon('chevD')}</button>
       <input class="input grow" style="background:none;font-weight:800;font-size:18px;padding:6px 4px;min-height:0" value="${esc(L.title)}" data-in="${A(el => { live().title = el.value; saveLiveSoon(); })}">
-      <button class="btn sm go" data-a="${A(() => finishLive(s))}">Finish</button></div>
+      <button class="btn sm ghost" data-a="${A(() => finishLive(s))}">Finish</button></div>
     <div class="live">
-      <div class="live-meta"><div>Duration<b class="live-elapsed">${elapsed(L.start)}</b></div><div>Volume<b>${fmtVol(vol)} ${wu}</b></div><div>Sets<b>${doneSets.length}</b></div></div>
       ${L.ex.map((e, ei) => exBlock(L, e, ei, s, u)).join('')}
       ${!L.ex.length ? `<div class="empty">Add your first exercise to get started.</div>` : ''}
       <button class="btn block mt" data-a="${A(() => openPicker(names => { const L2 = live(); names.forEach(n => L2.ex.push({ n, rest: exInfo(n).type === 'wr' ? 120 : 60, sets: [blankSet(), blankSet(), blankSet()] })); saveLive(); s.update(); }))}">${icon('plus', 16)} Add exercise</button>
       <button class="btn ghost block mt danger-text" data-a="${A(async () => { if (await confirmBox('Discard this workout? Nothing will be saved.', { ok: 'Discard', danger: true })) { rest.end = 0; restSync(); setSingle('liveLift', null); s.close(); } })}">Discard workout</button>
     </div>
-    ${rest.end ? `<div class="rest-bar" style="margin:0 14px"><span>${icon('timer', 18)}</span><span class="rt">${Math.floor(restLeft / 60)}:${String(restLeft % 60).padStart(2, '0')}</span><span class="rp"><div style="width:${rest.total ? restLeft / rest.total * 100 : 0}%"></div></span>
-      <button data-a="${A(() => { buzz('light'); rest.end -= 15000; rest.total = Math.max(1, rest.total - 15); restSync(); s.update(); })}">−15</button><button data-a="${A(() => { buzz('light'); rest.end += 15000; rest.total += 15; restSync(); s.update(); })}">+15</button><button data-a="${A(() => { rest.end = 0; restSync(); s.update(); })}">Skip</button></div>` : ''}`;
+    <div class="live-dock">${rest.end ? `<div class="rest-bar"><span>${icon('timer', 18)}</span><span class="rt">${Math.floor(restLeft / 60)}:${String(restLeft % 60).padStart(2, '0')}</span><span class="rp"><div style="width:${rest.total ? restLeft / rest.total * 100 : 0}%"></div></span>
+      <button data-a="${A(() => { buzz('light'); rest.end -= 15000; rest.total = Math.max(1, rest.total - 15); restSync(); s.update(); })}">−15</button><button data-a="${A(() => { buzz('light'); rest.end += 15000; rest.total += 15; restSync(); s.update(); })}">+15</button><button data-a="${A(() => { rest.end = 0; restSync(); s.update(); })}">Skip</button></div>`
+      : `<div class="dock-bar"><span class="dock-t">${icon('clock', 16)} <span class="live-elapsed">${elapsed(L.start)}</span></span><span class="muted small">${doneSets.length} set${doneSets.length === 1 ? '' : 's'} · ${fmtVol(vol)} ${wu}</span><button class="btn sm go" data-a="${A(() => finishLive(s))}">Finish</button></div>`}</div>`;
 }
 
 function exBlock(L, e, ei, s, u) {
@@ -544,8 +574,9 @@ function exBlock(L, e, ei, s, u) {
       ${rpeOn ? `<td><select class="rpe-in" aria-label="RPE" data-ch="${A(el => { st.rpe = el.value ? +el.value : undefined; saveLiveSoon(); })}"><option value="">–</option>${RPE_OPTIONS.map(v => `<option value="${v}" ${st.rpe === v ? 'selected' : ''}>${v}</option>`).join('')}</select></td>` : ''}
       <td>${t === 'dur' && !st.done ? `<button class="set-ok play" aria-label="Start timer" data-a="${A(() => { const secs = st.sec || parseInt(phR) || 30; openCountdown(secs, { title: e.n, onDone: got => { st.sec = got; toggleSet(e, st, { phW, phR, t, u }, s); } }); })}">${icon('play', 16)}</button>` : `<button class="set-ok" aria-label="Complete set" data-a="${A(() => toggleSet(e, st, { phW, phR, t, u }, s))}">${pr ? '<span class="set-pr">PR</span>' : icon('check', 18)}</button>`}</td></tr>`;
   }).join('');
-  const hint = e.fixed ? '' : sg && sg.kind !== 'new' && t !== 'dur' && t !== 'car' ? `<div class="lx-hint" style="--oc:${OC[sg.kind]}">${icon('trend', 14)}<span>${sg.w ? `<b>${fmtLoad(sg.w)} ${wUnit(u)} × ${sg.r}</b> · ` : sg.r ? `<b>${sg.r}+ reps</b> · ` : ''}${esc(sg.msg)}</span></div>`
-    : sg?.kind === 'new' ? `<div class="lx-hint">${icon('info', 14)}<span>${esc(sg.msg)}</span></div>` : '';
+  const tog = `data-a="${A(el => el.classList.toggle('open'))}"`;
+  const hint = e.fixed ? '' : sg && sg.kind !== 'new' && t !== 'dur' && t !== 'car' ? `<button class="lx-hint" ${tog} style="--oc:${OC[sg.kind]}">${icon('trend', 14)}<span>${sg.w ? `<b>Try ${fmtLoad(sg.w)} ${wUnit(u)} × ${sg.r}</b> · ` : sg.r ? `<b>Try ${sg.r}+ reps</b> · ` : ''}${esc(sg.msg)}</span></button>`
+    : sg?.kind === 'new' ? `<button class="lx-hint" ${tog}>${icon('info', 14)}<span>${esc(sg.msg)}</span></button>` : '';
   const heads = t === 'car' ? [u === 'metric' ? 'km' : 'mi', 'min'] : t === 'dur' ? [wUnit(u), 'sec'] : [t === 'bw' ? '+' + wUnit(u) : wUnit(u), 'reps'];
   return `<div class="lx${e.sup ? ' sup' : ''}${e.sup && !supFirst ? ' sup-cont' : ''}${e.sup && !supLast ? ' sup-mid' : ''}" ${e.sup ? `style="--sc:${SUP_COLORS[e.sup.charCodeAt(0) % SUP_COLORS.length]}"` : ''}>
     ${e.sup && supFirst ? `<div class="sup-tag">${icon('link', 12)} ${grp.length > 2 ? 'Circuit' : 'Superset'} · rest after the round</div>` : ''}
@@ -553,7 +584,7 @@ function exBlock(L, e, ei, s, u) {
       ${barbell ? `<button class="icon-btn" aria-label="Plate calculator" data-a="${A(() => openPlates(nextW.w || nextW.tw || (sg?.w) || null))}">${icon('layers', 18)}</button>` : ''}
       <button class="icon-btn" data-a="${A(() => exMenu(L, ei, s))}">${icon('dots')}</button></div>
     ${hint}
-    <input class="lx-note" placeholder="Add a note" value="${esc(e.note || '')}" data-in="${A(el => { e.note = el.value; saveLiveSoon(); })}">
+    ${e.note || e.noteOpen ? `<input class="lx-note" placeholder="Note for this exercise" value="${esc(e.note || '')}" data-in="${A(el => { e.note = el.value; saveLiveSoon(); })}">` : ''}
     <table class="sets${rpeOn ? ' rpe' : ''}"><thead><tr><th>Set</th><th>Previous</th><th>${heads[0]}</th><th>${heads[1]}</th>${rpeOn ? '<th>RPE</th>' : ''}<th>${icon('check', 13)}</th></tr></thead><tbody>${rows}</tbody></table>
     ${e.sets.some(x => x.t && x.t !== 'n') ? `<div class="set-legend">${[['w', 'Warm-up'], ['d', 'Drop'], ['f', 'Failure']].filter(([k]) => e.sets.some(x => x.t === k)).map(([k, l]) => `<span class="${k}"><i></i>${l}</span>`).join('')}</div>` : ''}
     <button class="add-set" data-a="${A(() => { sound('add'); const last = e.sets[e.sets.length - 1]; e.sets.push({ ...blankSet(), w: last?.w ?? null, r: last?.r ?? null, sec: last?.sec ?? null }); saveLive(); s.update(); })}">${icon('plus', 14)} Add set</button>
@@ -625,6 +656,7 @@ function exMenu(L, ei, parent) {
     ${ei < L.ex.length - 1 && !(e.sup && e.sup === L.ex[ei + 1].sup) ? `<button class="row-btn" data-a="${A(() => { const nx = L.ex[ei + 1]; const g = e.sup || nx.sup || nextSup(L); e.sup = g; nx.sup = g; saveLive(); s.close(); parent.update(); })}">${icon('link', 18)} Superset with next (${esc(L.ex[ei + 1].n.replace(/ \(.*\)/, ''))})</button>` : ''}
     ${e.sup ? `<button class="row-btn" data-a="${A(() => { const g = e.sup; delete e.sup; const rest = L.ex.filter(x => x.sup === g); if (rest.length < 2) rest.forEach(x => delete x.sup); saveLive(); s.close(); parent.update(); })}">${icon('x', 18)} Remove from superset</button>` : ''}
     ${!gymSettings().rpe && ['wr', 'bw'].includes(exInfo(e.n).type) ? `<div class="row-btn">${icon('chart', 18)}<span class="grow">Rate sets (RPE)</span><input type="checkbox" class="toggle" ${e.rpe ? 'checked' : ''} data-ch="${A(el => { e.rpe = el.checked || undefined; saveLive(); parent.update(); })}"></div>` : ''}
+    ${e.note || e.noteOpen ? '' : `<button class="row-btn" data-a="${A(() => { e.noteOpen = true; s.close(); parent.update(); setTimeout(() => parent.body.querySelectorAll('.lx')[ei]?.querySelector('.lx-note')?.focus(), 80); })}">${icon('edit', 18)} Add note</button>`}
     <button class="row-btn" data-a="${A(() => { s.close(); openPicker(([n]) => { e.n = n; saveLive(); parent.update(); }, { multi: false }); })}">${icon('swap', 18)} Replace exercise</button>
     ${ei > 0 ? `<button class="row-btn" data-a="${A(() => { [L.ex[ei - 1], L.ex[ei]] = [L.ex[ei], L.ex[ei - 1]]; saveLive(); s.close(); parent.update(); })}">${icon('chevD', 18).replace('<svg', '<svg style="transform:rotate(180deg)"')} Move up</button>` : ''}
     ${ei < L.ex.length - 1 ? `<button class="row-btn" data-a="${A(() => { [L.ex[ei + 1], L.ex[ei]] = [L.ex[ei], L.ex[ei + 1]]; saveLive(); s.close(); parent.update(); })}">${icon('chevD', 18)} Move down</button>` : ''}
@@ -652,7 +684,39 @@ async function finishLive(s) {
   rest.end = 0; restSync();
   setSingle('liveLift', null);
   s.close();
-  openRecap(id, { fresh: true });
+  const routine = L.routineId && get('routines', L.routineId);
+  const upd = routine && routineChanges(routine, L);
+  if (upd?.changes.length) offerRoutineUpdate(routine, upd, () => openRecap(id, { fresh: true }));
+  else openRecap(id, { fresh: true });
+}
+/** What changed between a routine and the workout done from it (exercises, order, set counts). */
+function routineChanges(routine, L) {
+  const ex = L.ex.filter(e => e.sets.some(x => x.done)).map(e => {
+    const was = routine.ex.find(r => r.n === e.n);
+    return { n: e.n, sets: e.sets.filter(x => x.done).length, lo: e.lo ?? was?.lo ?? 8, hi: e.hi ?? was?.hi ?? 12, rest: e.rest ?? was?.rest ?? 90, sup: e.sup || undefined };
+  });
+  const changes = [];
+  const before = routine.ex.map(r => r.n), after = ex.map(e => e.n);
+  for (const e of ex) {
+    const was = routine.ex.find(r => r.n === e.n);
+    if (!was) changes.push(`Added ${e.n} (${e.sets} set${e.sets === 1 ? '' : 's'})`);
+    else if (was.sets !== e.sets) changes.push(`${e.n}: ${was.sets} → ${e.sets} sets`);
+  }
+  for (const r of routine.ex) if (!after.includes(r.n)) changes.push(`Removed ${r.n}`);
+  const common = after.filter(n => before.includes(n));
+  if (!changes.some(c => c.startsWith('Added') || c.startsWith('Removed')) && common.join('|') !== before.filter(n => after.includes(n)).join('|')) changes.push('New exercise order');
+  return { ex, changes };
+}
+function offerRoutineUpdate(routine, { ex, changes }, then) {
+  let done = false;
+  const next = () => { if (!done) { done = true; then(); } };
+  const sh = sheet(s => `<div class="pad"><h3 style="margin:4px 0 6px">Update “${esc(routine.name)}”?</h3>
+    <p class="muted small" style="margin:0 0 10px">You changed a few things in this workout:</p>
+    <div class="card" style="padding:4px 14px">${changes.map(c => `<div class="row-btn" style="pointer-events:none">${icon(c.startsWith('Removed') ? 'x' : c.startsWith('Added') ? 'plus' : 'edit', 16)}<span class="grow">${esc(c)}</span></div>`).join('')}</div>
+    <div class="row gap mt"><button class="btn ghost grow" data-a="${A(() => { s.close(); })}">Keep routine</button>
+    <button class="btn grow" data-a="${A(() => { put('routines', routine.id, { ...routine, ex, updated: Date.now() }); toast('Routine updated'); s.close(); })}">Update routine</button></div></div>`,
+    { onClose: () => setTimeout(next, 250) });
+  return sh;
 }
 const clean = o => { const x = {}; for (const [k, v] of Object.entries(o)) if (v != null && v !== '') x[k] = v; if (!x.t) x.t = 'n'; return x; };
 

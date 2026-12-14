@@ -175,7 +175,7 @@ function challengeCard(c) {
   const started = c.start <= today();
   const meIdx = c.board.findIndex(b => b.id === getAuth()?.user.id);
   return `<button class="card challenge" data-a="${A(() => openChallenge(c.id))}">
-    <div class="row between"><b>${esc(c.name)}</b><span class="pill">${esc(c.typeLabel)}</span></div>
+    <div class="row between"><b>${esc(c.name)}</b><span class="pill">${c.repeat ? 'Weekly · ' : ''}${esc(c.typeLabel)}</span></div>
     <div class="muted small">${!started ? `Starts ${prettyDate(c.start)}` : daysLeft >= 0 ? `${daysLeft} day${daysLeft === 1 ? '' : 's'} left` : `Ended ${shortDate(c.end)}`} · ${c.board.length} member${c.board.length === 1 ? '' : 's'}${meIdx >= 0 ? ` · you're #${meIdx + 1}` : ''}</div>
     <div class="podium">${c.board.slice(0, 3).map((b, i) => `<div class="pod"><span class="medal">${['🥇', '🥈', '🥉'][i]}</span><span class="avatar sm" style="background:${b.color}">${esc(b.display[0].toUpperCase())}</span><span class="small">${esc(b.display)}</span><b class="small">${fmtScore(c, b.score)}</b></div>`).join('')}</div>
   </button>`;
@@ -207,14 +207,15 @@ const TYPE_HELP = {
 };
 
 function openCreate() {
-  const st = { name: '', type: 'points', start: today(), end: addDays(today(), 27), description: '', goal: '' };
+  const st = { name: '', type: 'points', start: today(), end: addDays(today(), 27), description: '', goal: '', repeat: null };
   sheet(sh => `${sheetHead('New challenge', sh)}<div class="pad">
     <label class="field"><span>Name</span><input class="input" placeholder="e.g. January shred" value="${esc(st.name)}" data-in="${A(el => { st.name = el.value; })}"></label>
     <label class="field"><span>Type</span><select class="select" data-ch="${A(el => { st.type = el.value; sh.update(); })}">${Object.entries(state.cfg.challengeTypes || {}).map(([k, l]) => `<option value="${k}" ${k === st.type ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
     <p class="muted small">${esc(TYPE_HELP[st.type] || '')}</p>
-    <div class="grid2"><label class="field"><span>Start</span><input class="input" type="date" value="${st.start}" data-ch="${A(el => { st.start = el.value; })}"></label>
+    <div class="row-btn" style="padding:10px 2px">${icon('sync', 18)}<span class="grow"><b>Repeat every week</b><br><span class="muted small">Scores reset each Monday with the same people. Last week's winner gets announced.</span></span><input type="checkbox" class="toggle" ${st.repeat ? 'checked' : ''} data-ch="${A(el => { st.repeat = el.checked ? 'week' : null; sh.update(); })}"></div>
+    ${st.repeat ? '' : `<div class="grid2"><label class="field"><span>Start</span><input class="input" type="date" value="${st.start}" data-ch="${A(el => { st.start = el.value; })}"></label>
     <label class="field"><span>End</span><input class="input" type="date" value="${st.end}" data-ch="${A(el => { st.end = el.value; })}"></label></div>
-    <div class="chip-row">${[[7, '1 week'], [14, '2 weeks'], [28, '4 weeks'], [56, '8 weeks'], [84, '12 weeks']].map(([n, l]) => `<button class="chip" data-a="${A(() => { st.end = addDays(st.start, n - 1); sh.update(); })}">${l}</button>`).join('')}</div>
+    <div class="chip-row">${[[7, '1 week'], [14, '2 weeks'], [28, '4 weeks'], [56, '8 weeks'], [84, '12 weeks']].map(([n, l]) => `<button class="chip" data-a="${A(() => { st.end = addDays(st.start, n - 1); sh.update(); })}">${l}</button>`).join('')}</div>`}
     <label class="field"><span>Rules / stakes (optional)</span><input class="input" placeholder="Loser buys smoothies 🥤" value="${esc(st.description)}" data-in="${A(el => { st.description = el.value; })}"></label>
     <button class="btn block mt" data-a="${A(async () => {
       try { const r = await apiFetch('/api/challenges', { method: 'POST', body: st }); sh.close(); await sync(); await loadChallenges(); openChallenge(r.challenge.id); share(r.challenge); }
@@ -243,7 +244,7 @@ export async function openChallenge(id) {
     const me = getAuth()?.user.id;
     const days = dayDiff(c.start, c.end) + 1, gone = Math.max(0, Math.min(days, dayDiff(c.start, today()) + 1));
     return `${sheetHead(c.name, sh, `<button class="icon-btn" data-a="${A(() => share(c))}">${icon('users', 20)}</button>`)}<div class="pad">
-      <div class="row between"><span class="pill">${esc(c.typeLabel)}</span><span class="muted small">${shortDate(c.start)} – ${shortDate(c.end)}</span></div>
+      <div class="row between"><span class="pill">${c.repeat ? 'Weekly · ' : ''}${esc(c.typeLabel)}</span><span class="muted small">${shortDate(c.start)} – ${shortDate(c.end)}${c.repeat && !c.ended ? ' · resets Monday' : ''}</span></div>
       <div class="minibar mt"><div style="width:${gone / days * 100}%;background:var(--accent)"></div></div>
       <div class="muted small">Day ${gone} of ${days} · invite code <b class="code">${esc(c.code)}</b></div>
       ${c.description ? `<p class="small">${esc(c.description)}</p>` : ''}

@@ -6,6 +6,7 @@ import { voiceSupported, listen } from '../voice.js';
 import { esc, num, r0, r1, uid, debounce, today, prettyDate, sum } from '../util.js';
 import { friendFoodsAsFoods, refreshFriendFoods, localSearch, onlineSearch, barcodeLookup, scale, unitOptions, snapshot, recipeFood, COMMON, ETHIOPIAN, ETH_CATS } from '../foods.js';
 import { NUTRIENTS, NKEYS, dayEntries } from '../calc.js';
+import { pastMealsHTML } from './quick.js';
 
 const cfg = { ai: false };
 export function setConfig(c) { Object.assign(cfg, c); }
@@ -76,7 +77,7 @@ export function openAdd({ date = today(), meal = guessMeal(), tab = 'search', pi
       const ethList = st.eth ? ETHIOPIAN.filter(f => f.cat === st.eth) : [];
       const eth = `<div class="section-label">Ethiopian food</div><div class="chip-row scroll">${ETH_CATS.map(c => `<button class="chip${st.eth === c.v ? ' on' : ''}" data-a="${A(() => { st.eth = st.eth === c.v ? null : c.v; renderResults(); })}">${esc(c.label)}</button>`).join('')}</div>
         ${ethList.map(foodRow).join('')}`;
-      return `${favs.length ? `<div class="section-label">Favorites</div>${favs.slice(0, 15).map(foodRow).join('')}` : ''}${st.eth ? eth : ''}
+      return `${pastMealsHTML(st, n => { st.added += n; s.update(); })}${favs.length ? `<div class="section-label">Favorites</div>${favs.slice(0, 15).map(foodRow).join('')}` : ''}${st.eth ? eth : ''}
         <div class="section-label">Recent</div>${rec.length ? rec.slice(0, 30).map(foodRow).join('') : `<div class="empty">Foods you log show up here. Try searching “chicken” or “banana”.</div>`}
         ${st.eth ? '' : eth}
         <div class="section-label">Common foods</div>${COMMON.slice(0, 12).map(foodRow).join('')}`;

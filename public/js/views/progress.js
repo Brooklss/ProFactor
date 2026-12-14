@@ -181,7 +181,7 @@ function weightHTML() {
       <div class="stat"><div class="stat-l">Change</div><div class="stat-v">${first != null ? `${last - first >= 0 ? '+' : ''}${num(last - first, 1)}` : '–'}</div></div>
       <div class="stat"><div class="stat-l">Rate</div><div class="stat-v">${rate != null ? `${rate >= 0 ? '+' : ''}${num(kgTo(rate, u), 2)}` : '–'}<small> /wk</small></div></div>
     </div>
-    ${plan && plan.goal !== 'maintain' ? `<p class="small muted">Goal rate ${expected >= 0 ? '+' : ''}${num(kgTo(expected, u), 2)} ${wUnit(u)}/wk. ${proj ? (proj.reached ? 'Goal reached! Update your goal in Settings.' : `Projected to reach ${num(goalW, 1)} ${wUnit(u)} around <b>${prettyDate(proj.date, { full: true })}</b>.`) : ''}</p>` : ''}
+    ${plan && plan.goal !== 'maintain' ? `<p class="small muted">Goal rate ${expected >= 0 ? '+' : ''}${num(kgTo(expected, u), 2)} ${wUnit(u)}/wk. ${proj ? (proj.reached ? 'Goal reached! Update your goal in Settings.' : proj.stalled ? 'At your current pace the goal isn’t getting closer.' : `Projected to reach ${num(goalW, 1)} ${wUnit(u)} around <b>${prettyDate(proj.date, { full: true })}</b>.`) : ''}</p>` : ''}
     <button class="btn block mt" data-a="${A(() => openWeight())}">${icon('plus', 16)} Log weight</button>
   </div>
   ${weeklyChangeHTML(u, start, tr, end)}

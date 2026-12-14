@@ -274,6 +274,8 @@ export function buildCheckin() {
     targets: { cal: rec.cal, p: rec.p, c: rec.c, f: rec.f }, quality: dataQuality(d).score,
   };
 }
+/** When you'd reach your goal weight. Uses your real pace (trend weight over the last 4 weeks, which already
+ *  reflects how you've been eating and training) once there are enough weigh-ins, otherwise the planned rate. */
 export function goalProjection() {
   const st = S();
   const plan = st.plan;
@@ -281,9 +283,19 @@ export function goalProjection() {
   if (!plan || !kg || plan.goal === 'maintain' || !plan.targetWeightKg) return null;
   const remaining = plan.targetWeightKg - kg;
   if ((plan.goal === 'lose' && remaining >= 0) || (plan.goal === 'gain' && remaining <= 0)) return { reached: true, remaining: 0 };
-  const perWeek = (plan.ratePct ?? 0.5) / 100 * kg;
-  const weeks = Math.abs(remaining) / perWeek;
-  return { remaining, weeks, date: addDays(today(), Math.ceil(weeks * 7)) };
+  const wm = weightMap(), from = addDays(today(), -28);
+  const recent = Object.keys(wm).filter(d => d >= from).sort();
+  const enough = recent.length >= 6 && recent[0] <= addDays(today(), -14);
+  const actual = enough ? trendRate(Math.min(28, Math.round((parseD(today()) - parseD(recent[0])) / 864e5))) : null;
+  const planned = (plan.ratePct ?? 0.5) / 100 * kg * Math.sign(remaining);
+  let perWeek = planned, basis = 'plan';
+  if (actual != null) {
+    if (Math.sign(actual) !== Math.sign(remaining) || Math.abs(actual) < 0.05) return { remaining, stalled: true, perWeek: actual, basis: 'pace' };
+    perWeek = actual; basis = 'pace';
+  }
+  const weeks = Math.abs(remaining / perWeek);
+  if (weeks > 260) return { remaining, stalled: true, perWeek, basis };
+  return { remaining, weeks, perWeek, basis, date: addDays(today(), Math.ceil(weeks * 7)) };
 }
 // Actual rate of change in trend weight over the last N days (kg/week).
 export function trendRate(days = 21) {

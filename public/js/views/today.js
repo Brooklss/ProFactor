@@ -1,6 +1,6 @@
 // Today dashboard.
 import { S, list, get, getAuth, syncStatus, sync } from '../store.js';
-import { A, icon } from '../ui.js';
+import { A, icon, sheet, sheetHead } from '../ui.js';
 import { esc, num, r0, today, addDays, kgTo, wUnit, mlTo, waterUnit, prettyDate, dateRange, avg, mmss, shortDate, DOW_LONG, parseD } from '../util.js';
 import { miniBar, lineChart, barChart, sparkline } from '../charts.js';
 import { index, weekly, liftSets, liftVolume, fmtVol } from '../lift.js';
@@ -60,7 +60,7 @@ export function renderToday() {
   <div class="card nutri press" data-a="${A(() => go('diary'))}">
     <div class="nutri-top"><div><div class="label">Calories ${left >= 0 ? 'remaining' : 'over'}</div><div class="nutri-big">${num(Math.abs(r0(left)))}<small>kcal</small></div></div>
       <div class="right muted small" style="text-align:right">${num(r0(t.cal))} eaten<br>${num(tg.cal)} target</div></div>
-    <div class="macro-cols">${col('p', 'Protein', t.p, tg.p, 'g')}${col('f', 'Fat', t.f, tg.f, 'g')}${col('c', 'Carbs', t.c, tg.c, 'g')}</div>
+    <div class="macro-cols">${col('p', 'Calories', t.cal, tg.cal, '').replace('var(--p)', 'var(--text)')}${col('p', 'Protein', t.p, tg.p, 'g')}${col('f', 'Fat', t.f, tg.f, 'g')}${col('c', 'Carbs', t.c, tg.c, 'g')}</div>
   </div>
   ${goalLineHTML(proj, u)}
 
@@ -71,11 +71,11 @@ export function renderToday() {
     <button class="qbtn" data-a="${A(() => openAdd({ tab: 'ai' }))}">${icon('spark', 20)}<span>AI</span></button>
   </div>
   ${shortcutsHTML()}
+  ${recoveryCardHTML(true)}
 
   <button class="more-toggle" data-a="${A(() => { todayUI.more = !todayUI.more; localStorage.setItem('pf:todayMore', todayUI.more ? '1' : '0'); window.dispatchEvent(new Event('pf:render')); })}">
-    <span>${todayUI.more ? 'Hide insights & trackers' : 'Insights & trackers'}</span><span class="muted small">${todayUI.more ? '' : 'recovery, weight, expenditure, water, steps…'}</span>${icon('chevD', 18).replace('<svg', `<svg style="transform:rotate(${todayUI.more ? 180 : 0}deg)"`)}</button>
+    <span>${todayUI.more ? 'Hide insights & trackers' : 'Insights & trackers'}</span><span class="muted small">${todayUI.more ? '' : 'expenditure, weight, water, steps, cardio…'}</span>${icon('chevD', 18).replace('<svg', `<svg style="transform:rotate(${todayUI.more ? 180 : 0}deg)"`)}</button>
   ${todayUI.more ? `<div class="more-body">
-  ${recoveryCardHTML(false)}
 
   <div class="section-title">Insights</div>
   <div class="tiles">
@@ -127,7 +127,7 @@ function insight(avgCal, tg, pHit, n) {
   return `You’re averaging ${num(-diff)} kcal under target. Under-eating hurts training; make sure you’re fueling.`;
 }
 
-/** One quiet line: when you'd hit your goal weight at the pace you're actually keeping. */
+/** One quiet line: when you'd hit your goal weight at how you're eating and training now. Tap for the math. */
 function goalLineHTML(proj, u) {
   const plan = S().plan;
   if (!plan || plan.goal === 'maintain') return '';
@@ -135,8 +135,23 @@ function goalLineHTML(proj, u) {
   const goal = `${num(kgTo(plan.targetWeightKg, u), 1)} ${wUnit(u)}`;
   if (!proj) return '';
   if (proj.reached) return `<div class="goal-line done">${icon('check', 14)}<span>Goal of ${goal} reached</span></div>`;
-  const left = `${num(Math.abs(kgTo(proj.remaining, u)), 1)} ${wUnit(u)} to go`;
-  if (proj.stalled) return `<div class="goal-line">${icon('target', 14)}<span>${goal} goal · ${left} · <b>not moving at your current pace</b></span></div>`;
+  const open = `data-a="${A(() => openGoalMath(u))}"`;
+  if (proj.stalled) return `<button class="goal-line" ${open}>${icon('target', 14)}<span>${goal} goal · <b>not getting closer</b> at this pace</span>${icon('chevR', 13)}</button>`;
   const w = proj.weeks, when = w < 1.5 ? `~${Math.max(1, Math.round(w * 7))} days` : w < 9 ? `~${Math.round(w)} weeks` : `~${Math.round(w / 4.35)} months`;
-  return `<div class="goal-line" title="${proj.basis === 'pace' ? 'Based on your weight trend over the last 4 weeks' : 'Based on your planned rate until you have more weigh-ins'}">${icon('target', 14)}<span>${goal} goal · <b>${when}</b> (${shortDate(proj.date)}) ${proj.basis === 'pace' ? 'at your pace' : 'at your planned rate'}</span></div>`;
+  return `<button class="goal-line" ${open}>${icon('target', 14)}<span>${goal} goal · <b>${when}</b> (${shortDate(proj.date)}) at this pace</span>${icon('chevR', 13)}</button>`;
+}
+function openGoalMath(u) {
+  const proj = goalProjection(), e = proj?.eb; if (!e) return;
+  const wu = wUnit(u), rate = kgTo(proj.perWeek, u);
+  const row = (l, v, sub = '') => `<div class="row between recov-row"><span>${l}${sub ? `<br><span class="muted tiny">${sub}</span>` : ''}</span><b>${v}</b></div>`;
+  sheet(s => `${sheetHead('Your pace', s)}<div class="pad">
+    <div class="card">${row('Eating', `${num(e.intake)} kcal/day`, e.fromLogs ? `average of ${e.loggedDays} logged days` : 'your target (log 3+ days to use real intake)')}
+      ${row('Everyday burn', `${num(e.base)} kcal`, 'your expenditure without workouts')}
+      ${row('Lifting', `+${num(e.lift)} kcal/day`, `last ${e.days} days`)}
+      ${row('Cardio', `+${num(e.cardio)} kcal/day`, `last ${e.days} days`)}
+      ${row('Total burn', `${num(e.burn)} kcal/day`)}</div>
+    <div class="card center"><div class="muted small">${e.intake < e.burn ? 'Deficit' : 'Surplus'} ${num(Math.abs(e.intake - e.burn))} kcal/day</div>
+      <div class="vo2-big" style="font-size:30px">${rate > 0 ? '+' : ''}${num(rate, 2)} ${wu}/wk</div>
+      <div class="muted small">${proj.stalled ? 'At this pace you are not moving toward your goal.' : `Goal ${num(kgTo(S().plan.targetWeightKg, u), 1)} ${wu} around <b>${prettyDate(proj.date)}</b>`}</div></div>
+    <p class="muted tiny center">Updates every time you log food, a workout or cardio. More lifting or cardio, or eating less, moves the date closer.</p></div>`);
 }

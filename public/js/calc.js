@@ -274,8 +274,31 @@ export function buildCheckin() {
     targets: { cal: rec.cal, p: rec.p, c: rec.c, f: rec.f }, quality: dataQuality(d).score,
   };
 }
-/** When you'd reach your goal weight. Uses your real pace (trend weight over the last 4 weeks, which already
- *  reflects how you've been eating and training) once there are enough weigh-ins, otherwise the planned rate. */
+/** Calories in vs out from what you actually log, so it moves as you eat, lift and do cardio.
+ *  Everyday burn = your expenditure estimate minus your usual exercise (the 4 weeks before the last 2);
+ *  burn now = everyday burn + exercise from the last 2 weeks; eating = average of your logged days. */
+export function energyBalance(days = 14) {
+  const st = S(), p = st.profile;
+  if (!p) return null;
+  const d = today(), kg = currentWeight() || p.weightKg || 75;
+  // average daily exercise kcal for days in (d - from, d - to]
+  const exercise = (from, to = 0) => {
+    const since = addDays(d, -from), until = addDays(d, -to), n = from - to;
+    const lifts = list('lifts').filter(l => l.date > since && l.date <= until);
+    const liftMin = lifts.reduce((a, l) => a + (l.end && l.start && l.end - l.start >= 6e4 ? Math.min(180, (l.end - l.start) / 6e4) : l.min || 45), 0);
+    const cardio = list('workouts').filter(w => w.date > since && w.date <= until).reduce((a, w) => a + (w.kcal || (w.minutes || 0) * 0.1 * kg), 0);
+    return { lift: liftMin * 0.08 * kg / n, cardio: cardio / n };
+  };
+  // the expenditure estimate mostly reflects the weeks before the recent window, so that's the 'usual' to take out
+  const usual = exercise(days + 28, days), recent = exercise(days);
+  const base = Math.max(bmr(p, kg) * 1.1, tdeeOn(d) - usual.lift - usual.cardio);
+  const burn = base + recent.lift + recent.cardio;
+  const logged = dateRange(addDays(d, -days), addDays(d, -1)).filter(isLogged);
+  const intakeLogged = logged.length >= 3 ? avg(logged.map(x => dayTotals(x).cal)) : null;
+  const intake = intakeLogged ?? targetsOn(d).cal;
+  return { intake: r0(intake), burn: r0(burn), base: r0(base), lift: r0(recent.lift), cardio: r0(recent.cardio), loggedDays: logged.length, fromLogs: intakeLogged != null, perWeek: (intake - burn) * 7 / KCAL_PER_KG, days };
+}
+/** When you'd reach your goal weight at your current eating and exercise. */
 export function goalProjection() {
   const st = S();
   const plan = st.plan;
@@ -283,19 +306,13 @@ export function goalProjection() {
   if (!plan || !kg || plan.goal === 'maintain' || !plan.targetWeightKg) return null;
   const remaining = plan.targetWeightKg - kg;
   if ((plan.goal === 'lose' && remaining >= 0) || (plan.goal === 'gain' && remaining <= 0)) return { reached: true, remaining: 0 };
-  const wm = weightMap(), from = addDays(today(), -28);
-  const recent = Object.keys(wm).filter(d => d >= from).sort();
-  const enough = recent.length >= 6 && recent[0] <= addDays(today(), -14);
-  const actual = enough ? trendRate(Math.min(28, Math.round((parseD(today()) - parseD(recent[0])) / 864e5))) : null;
-  const planned = (plan.ratePct ?? 0.5) / 100 * kg * Math.sign(remaining);
-  let perWeek = planned, basis = 'plan';
-  if (actual != null) {
-    if (Math.sign(actual) !== Math.sign(remaining) || Math.abs(actual) < 0.05) return { remaining, stalled: true, perWeek: actual, basis: 'pace' };
-    perWeek = actual; basis = 'pace';
-  }
+  const eb = energyBalance();
+  const perWeek = eb ? eb.perWeek : (plan.ratePct ?? 0.5) / 100 * kg * Math.sign(remaining);
+  const basis = eb?.fromLogs ? 'logs' : 'plan';
+  if (Math.sign(perWeek) !== Math.sign(remaining) || Math.abs(perWeek) < 0.03) return { remaining, stalled: true, perWeek, basis, eb };
   const weeks = Math.abs(remaining / perWeek);
-  if (weeks > 260) return { remaining, stalled: true, perWeek, basis };
-  return { remaining, weeks, perWeek, basis, date: addDays(today(), Math.ceil(weeks * 7)) };
+  if (weeks > 260) return { remaining, stalled: true, perWeek, basis, eb };
+  return { remaining, weeks, perWeek, basis, eb, date: addDays(today(), Math.ceil(weeks * 7)) };
 }
 // Actual rate of change in trend weight over the last N days (kg/week).
 export function trendRate(days = 21) {

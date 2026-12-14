@@ -67,19 +67,13 @@ const trainedToday = () => index().lifts.some(l => l.date === today());
 /** Small one-tap chips under the log buttons. */
 export function shortcutsHTML() {
   const chips = [];
-  const d = today(), meal = guessMeal();
-  const y = dayEntries(addDays(d, -1)).filter(e => e.meal === meal);
-  if (y.length && !dayEntries(d).some(e => e.meal === meal))
-    chips.push(`<button class="chip sc" data-a="${A(() => { copyEntries(y, d, meal); toast(`Logged yesterday's ${meal.toLowerCase()} again`, null); })}">${icon('copy', 14)} Yesterday's ${esc(meal.toLowerCase())} · ${num(kcalOf(y))} kcal</button>`);
   if (!S().liveLift?.active && !trainedToday()) {
     const p = S().liftProgram;
     if (p) { try { const wk = programWorkout(p); if (!wk.pos.finished) chips.push(`<button class="chip sc" data-a="${A(() => startProgramWorkout())}">${icon('play', 14)} ${esc(wk.day.name)}</button>`); } catch { } }
     const r = habitRoutine();
     if (r) chips.push(`<button class="chip sc" data-a="${A(() => startWorkout({ routine: r }))}">${icon('play', 14)} ${esc(r.name)} <span class="muted">· your ${DOW_LONG[new Date().getDay()]}</span></button>`);
   }
-  const u = S().profile?.units || 'imperial';
-  chips.push(`<button class="chip sc" data-a="${A(() => { addWater(d, u === 'metric' ? 250 : 236.6); toast('Water logged'); })}">${icon('drop', 14)} +${u === 'metric' ? '250 ml' : '8 oz'} water</button>`);
-  return `<div class="chip-row scroll shortcuts">${chips.join('')}</div>`;
+  return chips.length ? `<div class="chip-row scroll shortcuts">${chips.join('')}</div>` : '';
 }
 
 /** Exactly one "do this next" card, by priority. */
@@ -96,7 +90,7 @@ export function nextActionHTML() {
     const r = habitRoutine();
     if (r) return card('dumbbell', `${esc(r.name)} day`, `You usually train this on ${DOW_LONG[new Date().getDay()]}s`, 'Start', () => startWorkout({ routine: r }));
   }
-  // food logging lives in the log buttons right below, so no card for it here
-  if (weightMap()[d] == null && h < 15) return card('scale', 'Log today’s weight', 'Daily weigh-ins sharpen your expenditure estimate', 'Log', () => openWeight());
-  return '';
+  // food logging lives in the log buttons below, so no separate card for it here
+  if (weightMap()[d] == null) return card('scale', 'Log today’s weight', 'Daily weigh-ins sharpen your expenditure estimate', 'Log', () => openWeight());
+  return `<div class="next-card done"><span class="next-ic">${icon('check', 22)}</span><span class="grow"><b>You’re on track today</b><span class="small muted">${isLogged(d) ? 'Food logged' : 'Keep logging'}${trainedToday() ? ' · workout done' : ''}</span></span></div>`;
 }

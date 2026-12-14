@@ -151,7 +151,7 @@ input[type=date].input { min-height: 46px; }
 .nutri-top { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 14px; }
 .nutri-big { font-size: 44px; font-weight: 850; letter-spacing: -0.045em; line-height: 1; font-variant-numeric: tabular-nums; font-family: var(--font-d); }
 .nutri-big small { font-size: 15px; font-weight: 600; color: var(--muted); letter-spacing: 0; margin-left: 4px; }
-.macro-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.macro-cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .mcol { display: flex; flex-direction: column; gap: 6px; }
 .mcol-l { font-size: 12px; color: var(--muted); font-weight: 650; }
 .mcol-v { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; } .mcol-v small { color: var(--muted); font-weight: 550; font-size: 12px; }

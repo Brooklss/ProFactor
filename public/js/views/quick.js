@@ -96,8 +96,7 @@ export function nextActionHTML() {
     const r = habitRoutine();
     if (r) return card('dumbbell', `${esc(r.name)} day`, `You usually train this on ${DOW_LONG[new Date().getDay()]}s`, 'Start', () => startWorkout({ routine: r }));
   }
-  const meal = guessMeal();
-  if (!dayEntries(d).some(e => e.meal === meal) && h >= 6) return card('plus', `Log ${esc(meal.toLowerCase())}`, 'Search, scan, or repeat a past meal', 'Log', () => openAdd({ meal }));
-  if (weightMap()[d] == null) return card('scale', 'Log today’s weight', 'Daily weigh-ins sharpen your expenditure estimate', 'Log', () => openWeight());
-  return `<div class="next-card done"><span class="next-ic">${icon('check', 22)}</span><span class="grow"><b>You’re on track today</b><span class="small muted">${isLogged(d) ? 'Food logged' : 'Keep logging'}${trainedToday() ? ' · workout done' : ''}</span></span></div>`;
+  // food logging lives in the log buttons right below, so no card for it here
+  if (weightMap()[d] == null && h < 15) return card('scale', 'Log today’s weight', 'Daily weigh-ins sharpen your expenditure estimate', 'Log', () => openWeight());
+  return '';
 }

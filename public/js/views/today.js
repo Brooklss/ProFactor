@@ -60,7 +60,7 @@ export function renderToday() {
   <div class="card nutri press" data-a="${A(() => go('diary'))}">
     <div class="nutri-top"><div><div class="label">Calories ${left >= 0 ? 'remaining' : 'over'}</div><div class="nutri-big">${num(Math.abs(r0(left)))}<small>kcal</small></div></div>
       <div class="right muted small" style="text-align:right">${num(r0(t.cal))} eaten<br>${num(tg.cal)} target</div></div>
-    <div class="macro-cols">${col('p', 'Calories', t.cal, tg.cal, '').replace('var(--p)', 'var(--text)')}${col('p', 'Protein', t.p, tg.p, 'g')}${col('f', 'Fat', t.f, tg.f, 'g')}${col('c', 'Carbs', t.c, tg.c, 'g')}</div>
+    <div class="macro-cols">${col('p', 'Protein', t.p, tg.p, 'g')}${col('f', 'Fat', t.f, tg.f, 'g')}${col('c', 'Carbs', t.c, tg.c, 'g')}</div>
   </div>
   ${goalLineHTML(proj, u)}
 
@@ -71,11 +71,11 @@ export function renderToday() {
     <button class="qbtn" data-a="${A(() => openAdd({ tab: 'ai' }))}">${icon('spark', 20)}<span>AI</span></button>
   </div>
   ${shortcutsHTML()}
-  ${recoveryCardHTML(true)}
 
   <button class="more-toggle" data-a="${A(() => { todayUI.more = !todayUI.more; localStorage.setItem('pf:todayMore', todayUI.more ? '1' : '0'); window.dispatchEvent(new Event('pf:render')); })}">
-    <span>${todayUI.more ? 'Hide insights & trackers' : 'Insights & trackers'}</span><span class="muted small">${todayUI.more ? '' : 'expenditure, weight, water, steps, cardio…'}</span>${icon('chevD', 18).replace('<svg', `<svg style="transform:rotate(${todayUI.more ? 180 : 0}deg)"`)}</button>
+    <span>${todayUI.more ? 'Hide insights & trackers' : 'Insights & trackers'}</span><span class="muted small">${todayUI.more ? '' : 'recovery, weight, expenditure, water, steps…'}</span>${icon('chevD', 18).replace('<svg', `<svg style="transform:rotate(${todayUI.more ? 180 : 0}deg)"`)}</button>
   ${todayUI.more ? `<div class="more-body">
+  ${recoveryCardHTML(false)}
 
   <div class="section-title">Insights</div>
   <div class="tiles">

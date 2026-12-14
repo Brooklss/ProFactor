@@ -44,7 +44,7 @@ function render() {
     return;
   }
   if (!render.fixed) { render.fixed = 1; import('./lift.js').then(m => m.fixCustomMuscles()).catch(() => { }); }
-  nav.hidden = false; $('#fab').hidden = tab === 'friends' || tab === 'train';
+  nav.hidden = false; $('#fab').hidden = tab === 'friends' || tab === 'train' || tab === 'today'; // Today has its own log buttons
   const t = TABS.find(x => x.id === tab);
   const y = window.scrollY;
   mount(view, t.render);

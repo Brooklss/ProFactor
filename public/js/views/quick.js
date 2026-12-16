@@ -6,6 +6,7 @@ import { esc, num, r0, today, addDays, prettyDate, parseD, DOW_LONG } from '../u
 import { dayEntries, checkinDue, weightMap, isLogged } from '../calc.js';
 import { index } from '../lift.js';
 import { openAdd, guessMeal } from './add.js';
+import { activeRun, activeMachine, cardioStartHTML } from './cardio.js';
 import { openWeight, openCheckin, addWater } from './logs.js';
 import { startWorkout, openLive } from './lift.js';
 import { startProgramWorkout } from './tools.js';
@@ -81,6 +82,7 @@ export function nextActionHTML() {
   const d = today(), L = S().liveLift?.active ? S().liveLift : null;
   const card = (ic, title, sub, btn, fn, cls = '') => `<button class="next-card ${cls}" data-a="${A(fn)}"><span class="next-ic">${icon(ic, 22)}</span><span class="grow"><b>${title}</b><span class="small muted">${sub}</span></span><span class="pill solid">${btn}</span></button>`;
   if (L) return card('dumbbell', esc(L.title), 'Workout in progress · <span class="live-elapsed"></span>', 'Resume', openLive, 'live');
+  if (activeRun() || activeMachine()) return cardioStartHTML();
   if (checkinDue()) return card('target', 'Weekly check-in is ready', 'See your expenditure and new targets', 'Open', openCheckin);
   const h = new Date().getHours();
   if (weightMap()[d] == null && h < 12) return card('scale', 'Log today’s weight', 'Morning weigh-ins keep your expenditure accurate', 'Log', () => openWeight());

@@ -4,6 +4,7 @@ import { A, mount, sheet, sheetHead, toast, icon, seg, confirmBox } from '../ui.
 import { esc, num, r0, r1, today, addDays, prettyDate, shortDate, mmss, dayDiff, dateRange, sum, kgTo, wUnit, parseD, DOW } from '../util.js';
 import { lineChart, barChart, splitBar, heatmap } from '../charts.js';
 import { currentWeight, ageOf } from '../calc.js';
+import { cardioStartHTML, openCardioShare, fmtTime, fmtPace } from './cardio.js';
 import { WORKOUTS, PROGRAMS, ZONES, TESTS, CATS, CAT_COLORS, programSchedule, nextSession, hrMax, zoneRange, vo2Category, fitnessAge, sessionCalories, workoutMinutes, hardMinutes, parseTime } from '../vo2.js';
 
 const ui = { sec: 'overview', mode: 'lift', pk: 'month', poff: 0, day: null };
@@ -46,6 +47,7 @@ function overviewHTML(tests, latest, cat) {
   const hard = zoneMin[3] + zoneMin[4], easy = zoneMin[0] + zoneMin[1] + zoneMin[2];
   const delta = tests.length > 1 ? latest.vo2 - tests[0].vo2 : null;
   return `
+  ${cardioStartHTML()}
   <div class="card vo2-card">
     <div class="row between"><div><div class="label">VO2 max</div>
       ${latest ? `<div class="vo2-big">${num(latest.vo2, 1)}<small> ml/kg/min</small></div>
@@ -398,12 +400,13 @@ function historyHTML() {
     const weeks = wkStarts.map(x => { const inW = ws.filter(w => w.date >= x && w.date <= addDays(x, 6)); return { x, easy: sum(inW.map(w => (w.zoneMin?.[1] || 0) + (w.zoneMin?.[2] || 0) + (w.zoneMin?.[3] || 0))), hard: sum(inW.map(w => (w.zoneMin?.[4] || 0) + (w.zoneMin?.[5] || 0))) }; });
     html += `<div class="card"><h3>Weekly training minutes</h3>${barChart(weeks, { stack: [{ key: 'easy', color: 'var(--teal)', label: 'Easy (zones 1–3)' }, { key: 'hard', color: 'var(--p)', label: 'Hard (zones 4–5)' }], labels: 'auto', height: 140, tipFmt: v => `${v} min`, empty: 'No sessions in this period' })}</div>`;
   }
+  const runLine = w => w.gps ? `<div class="small"><b>${num(w.distance, 2)} ${units}</b> · ${fmtTime(w.gps.sec)} · ${fmtPace(w.gps.sec, w.distanceKm)} /${units}${w.gps.weather ? ` · ${Math.round(S().profile?.units === 'metric' ? w.gps.weather.c : w.gps.weather.c * 9 / 5 + 32)}°` : ''}</div>` : '';
   const card = w => `<div class="card session-row" style="box-shadow:inset 3px 0 0 ${isHiit(w) ? 'var(--p)' : 'var(--teal)'}">
       <div class="row between"><b>${esc(w.name)}</b><span class="muted small">${prettyDate(w.date)}</span></div>
       <div class="small muted">${isHiit(w) ? 'HIIT' : 'Cardio'}${w.modality ? ' · ' + esc(w.modality) : ''} · ${w.minutes} min${w.distance ? ` · ${w.distance} ${units}` : ''}${w.avgHr ? ` · avg ${w.avgHr} bpm` : ''} · RPE ${w.rpe || '–'} · ~${num(w.kcal)} kcal</div>
-      ${splitBar(ZONES.map(z => ({ v: w.zoneMin?.[z.z] || 0, color: z.color, label: 'Z' + z.z })))}
+      ${runLine(w)}${splitBar(ZONES.map(z => ({ v: w.zoneMin?.[z.z] || 0, color: z.color, label: 'Z' + z.z })))}
       ${w.notes ? `<div class="small">${esc(w.notes)}</div>` : ''}
-      <div class="row end"><button class="link danger-text" data-a="${A(() => { const old = get('workouts', w.id); del('workouts', w.id); toast('Deleted', () => put('workouts', w.id, old)); })}">Delete</button></div></div>`;
+      <div class="row end gap">${w.gps || w.machine ? `<button class="link" data-a="${A(() => openCardioShare(w.id))}">Share card</button>` : ''}<button class="link danger-text" data-a="${A(() => { const old = get('workouts', w.id); del('workouts', w.id); toast('Deleted', () => put('workouts', w.id, old)); })}">Delete</button></div></div>`;
   if (ui.day) {
     const l = cur.filter(w => w.date === ui.day);
     html += `<div class="row between" style="margin:14px 4px 6px"><b>${prettyDate(ui.day, { full: true })}</b><button class="link" data-a="${A(() => { ui.day = null; window.dispatchEvent(new Event('pf:render')); })}">Close</button></div>`;

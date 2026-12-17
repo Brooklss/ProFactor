@@ -294,6 +294,8 @@ export function authHTML() {
   return `<div class="card pad">
     <h2>${auth.mode === 'register' ? 'Create your account' : 'Welcome back'}</h2>
     <p class="muted small">An account syncs your data across devices and lets you join challenges with friends.</p>
+    ${googleBtnHTML()}
+    <div class="or-line"><span>or use a username</span></div>
     ${seg([{ v: 'register', label: 'Sign up' }, { v: 'login', label: 'Sign in' }], auth.mode, v => { auth.mode = v; auth.err = ''; rerender(); })}
     ${auth.mode === 'register' ? `<label class="field"><span>Display name</span><input class="input" value="${esc(auth.display)}" autocomplete="nickname" data-in="${A(el => { auth.display = el.value; })}"></label>` : ''}
     <label class="field"><span>Username</span><input class="input" value="${esc(auth.username)}" autocapitalize="none" autocomplete="username" data-in="${A(el => { auth.username = el.value; })}"></label>
@@ -303,6 +305,77 @@ export function authHTML() {
     ${auth.mode === 'login' ? `<button class="link small block center mt" data-a="${A(openForgot)}">Forgot password?</button>` : ''}
   </div>`;
 }
+// ---------- Sign in with Google ----------
+const G_LOGO = '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6C44.1 38 46.5 31.8 46.5 24.5z"/><path fill="#FBBC05" d="M10.6 28.5c-.5-1.4-.8-2.9-.8-4.5s.3-3.1.8-4.5l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.1 1.4-4.9 2.3-8.2 2.3-6.2 0-11.5-4.2-13.4-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>';
+export const googleBtnHTML = (label = 'Continue with Google', mode = 'login') => `<button class="btn block google-btn" data-a="${A(() => startGoogle(mode))}">${G_LOGO}<span>${label}</span></button>`;
+/** Send the browser to Google. Google posts back to /api/auth/google, which returns here with a ticket. */
+export function startGoogle(mode = 'login') {
+  const id = state.cfg?.googleClientId;
+  if (!id) { toast(navigator.onLine ? 'Google sign-in isn’t set up on this server' : 'You’re offline'); return; }
+  const rnd = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+  const g = { state: rnd(), nonce: rnd(), mode, at: Date.now() };
+  localStorage.setItem('pf:gauth', JSON.stringify(g));
+  const q = new URLSearchParams({ client_id: id, redirect_uri: location.origin + '/api/auth/google', response_type: 'id_token', scope: 'openid email profile', nonce: g.nonce, state: g.state, response_mode: 'form_post', prompt: 'select_account' });
+  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + q;
+}
+/** Called at startup: finish a Google sign-in if we just came back from Google. */
+export async function handleGoogleReturn() {
+  const h = location.hash;
+  if (!h.startsWith('#gauth')) return;
+  const q = new URLSearchParams(h.slice(1));
+  let g = null; try { g = JSON.parse(localStorage.getItem('pf:gauth') || 'null'); } catch { }
+  localStorage.removeItem('pf:gauth');
+  history.replaceState(null, '', '#friends');
+  window.dispatchEvent(new Event('hashchange'));
+  if (q.get('gauth-error')) { toast(q.get('gauth-error')); return; }
+  if (!g || g.state !== q.get('state') || Date.now() - g.at > 15 * 6e4) { toast('Google sign-in didn’t start on this device. Try again.'); return; }
+  const ticket = q.get('gauth');
+  const finish = body => apiFetch('/api/auth/google/finish', { method: 'POST', body: { ticket, nonce: g.nonce, ...body } });
+  try {
+    if (g.mode === 'link') {
+      const r = await finish({ mode: 'link' });
+      toast(`Google connected${r.email ? ` (${r.email})` : ''}. You can now sign in with it.`);
+      return;
+    }
+    const r = await finish({ mode: 'login' });
+    if (r.token) { if (await finishSignIn(r)) { state.challenges = null; rerender(); toast('Signed in with Google'); } return; }
+    if (r.needsAccount) chooseGoogleAccount(r, finish);
+  } catch (e) { toast(e.message); }
+}
+/** First Google sign-in: link it to an existing ProFactor account, or make a new one. */
+function chooseGoogleAccount(info, finish) {
+  const f = { step: 'ask', username: '', password: '', newName: info.suggested || '', display: info.name || '', err: '', busy: false };
+  const go = async (sh, body) => {
+    f.busy = true; f.err = ''; sh.update();
+    try {
+      const r = await finish(body);
+      if (!(await finishSignIn(r))) { f.busy = false; sh.update(); return; }
+      sh.close(); state.challenges = null; rerender();
+      toast(body.mode === 'new' ? 'Account created. Your data now syncs.' : 'Google connected. Signed in.');
+      if (r.recovery) showRecovery(r.recovery, { fresh: true, note: 'You’ll sign in with Google. If you ever lose access to it, this code lets you set a password. Save it somewhere safe.' });
+      return;
+    } catch (e) { f.err = e.message; }
+    f.busy = false; sh.update();
+  };
+  const err = () => f.err ? `<div class="warn-text small">${esc(f.err)}</div>` : '';
+  const btn = (label, fn) => `<button class="btn block mt" ${f.busy ? 'disabled' : ''} data-a="${A(fn)}">${f.busy ? '<span class="spinner"></span>' : label}</button>`;
+  sheet(sh => `${sheetHead(f.step === 'ask' ? 'Welcome' : f.step === 'existing' ? 'Connect your account' : 'Create your account', sh)}<div class="pad">
+    ${f.step === 'ask' ? `<p class="muted small" style="margin-top:0">${info.email ? `Signed in to Google as <b>${esc(info.email)}</b>. ` : ''}Do you already have a ProFactor account?</p>
+      <button class="btn block" data-a="${A(() => { f.step = 'existing'; sh.update(); })}">Yes, connect my account</button>
+      <button class="btn ghost block mt" data-a="${A(() => { f.step = 'new'; sh.update(); })}">No, I’m new</button>`
+    : f.step === 'existing' ? `<p class="muted small" style="margin-top:0">Sign in once with your username and password. After that, Google signs you in to this account.</p>
+      <label class="field"><span>Username</span><input class="input" value="${esc(f.username)}" autocapitalize="none" autocomplete="username" data-in="${A(el => { f.username = el.value; })}"></label>
+      <label class="field"><span>Password</span><input class="input" type="password" autocomplete="current-password" data-in="${A(el => { f.password = el.value; })}"></label>
+      ${err()}${btn('Connect and sign in', () => go(sh, { mode: 'existing', username: f.username, password: f.password }))}
+      <button class="link small block center mt" data-a="${A(() => { f.step = 'ask'; f.err = ''; sh.update(); })}">Back</button>`
+    : `<label class="field"><span>Display name</span><input class="input" value="${esc(f.display)}" autocomplete="nickname" data-in="${A(el => { f.display = el.value; })}"></label>
+      <label class="field"><span>Username</span><input class="input" value="${esc(f.newName)}" autocapitalize="none" data-in="${A(el => { f.newName = el.value; })}"></label>
+      <p class="muted tiny" style="margin:2px 0 0">Friends find you by this. Letters, numbers, _ . -</p>
+      ${err()}${btn('Create account', () => go(sh, { mode: 'new', username: f.newName, display: f.display || f.newName }))}
+      <button class="link small block center mt" data-a="${A(() => { f.step = 'ask'; f.err = ''; sh.update(); })}">Back</button>`}
+  </div>`);
+}
+
 /** Store the session and pull this account's data. False if the user kept another account's data on this phone. */
 async function finishSignIn(r) {
   // this phone holds someone else's data: don't mix it into this account

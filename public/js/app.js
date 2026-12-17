@@ -7,7 +7,7 @@ import { renderToday } from './views/today.js';
 import { renderDiary } from './views/diary.js';
 import { renderTrain } from './views/train.js';
 import { renderProgress, progUI } from './views/progress.js';
-import { renderFriends, setFriendsConfig, loadChallenges } from './views/friends.js';
+import { renderFriends, setFriendsConfig, loadChallenges, handleGoogleReturn } from './views/friends.js';
 import { renderOnboarding } from './views/onboarding.js';
 import { openAdd, setConfig } from './views/add.js';
 import { diaryUI } from './views/diary.js';
@@ -123,6 +123,7 @@ async function start() {
     localStorage.setItem('pf:cfg', JSON.stringify(cfg));
     setConfig(cfg); setFriendsConfig(cfg); setPushKey(cfg.pushKey);
   } catch { /* offline: use the saved config */ }
+  await handleGoogleReturn().catch(() => { });
   if (getAuth()) { syncTz(); sync(); }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     const hadController = !!navigator.serviceWorker.controller;

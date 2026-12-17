@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
 const TABLES = ['users', 'sessions', 'userdata', 'summaries', 'challenges', 'members', 'messages', 'follows', 'likes', 'push_subs', 'meta'];
 const { db, remote: TURSO, flush: flushDB } = await openDB(path.join(DATA_DIR, 'profactor.db'), SCHEMA, { tables: TABLES });
 // columns added after launch (ALTER runs once; on later starts it fails harmlessly because the column exists)
-for (const sql of ['ALTER TABLE challenges ADD COLUMN repeat TEXT', 'ALTER TABLE challenges ADD COLUMN next_id INTEGER', 'ALTER TABLE users ADD COLUMN recovery TEXT', 'ALTER TABLE users ADD COLUMN reset TEXT', 'ALTER TABLE users ADD COLUMN reset_exp INTEGER']) { try { db.exec(sql); } catch { } }
+for (const sql of ['ALTER TABLE challenges ADD COLUMN repeat TEXT', 'ALTER TABLE challenges ADD COLUMN next_id INTEGER', 'ALTER TABLE users ADD COLUMN recovery TEXT', 'ALTER TABLE users ADD COLUMN reset TEXT', 'ALTER TABLE users ADD COLUMN reset_exp INTEGER', 'ALTER TABLE users ADD COLUMN google TEXT', 'CREATE UNIQUE INDEX IF NOT EXISTS users_google ON users(google)']) { try { db.exec(sql); } catch { } }
 
 // ---------- helpers ----------
 const json = (res, status, body) => {
@@ -59,6 +59,7 @@ const readBody = (req, limit = 12e6) => new Promise((resolve, reject) => {
 });
 const hashPass = (pw, salt = crypto.randomBytes(16).toString('hex')) => `${salt}:${crypto.scryptSync(pw, salt, 64).toString('hex')}`;
 const checkPass = (pw, stored) => {
+  if (!stored || !stored.includes(':')) return false; // Google-only account: no password set
   const [salt, h] = stored.split(':');
   const a = Buffer.from(h, 'hex'), b = crypto.scryptSync(pw, salt, 64);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
@@ -74,6 +75,53 @@ const isAdmin = u => {
   const list = String(process.env.ADMIN_USERS || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean);
   if (list.length) return list.includes(String(u.username).toLowerCase());
   return db.prepare('SELECT MIN(id) AS id FROM users').get()?.id === u.id;
+};
+
+// ---------- Sign in with Google (OpenID Connect, no client secret needed) ----------
+// The app sends people to Google; Google posts a signed ID token back to /api/auth/google.
+// We check Google's signature, then hand the app a short-lived ticket it trades for a session.
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '255199760703-cj861rfi8d1a1ou0crg54bb0b7eh29is.apps.googleusercontent.com';
+let googleKeys = { at: 0, keys: {} };
+async function googleKey(kid) {
+  if (process.env.GOOGLE_JWKS_FILE) { // tests only: a local key set instead of Google's
+    const j = JSON.parse(fs.readFileSync(process.env.GOOGLE_JWKS_FILE, 'utf8'));
+    return j.keys.find(k => k.kid === kid);
+  }
+  if (!googleKeys.keys[kid] || Date.now() - googleKeys.at > 6 * 36e5) {
+    const j = await getJSON('https://www.googleapis.com/oauth2/v3/certs');
+    googleKeys = { at: Date.now(), keys: Object.fromEntries((j.keys || []).map(k => [k.kid, k])) };
+  }
+  return googleKeys.keys[kid];
+}
+async function verifyGoogle(idToken) {
+  const parts = String(idToken || '').split('.');
+  if (parts.length !== 3) throw new Error('Bad sign-in response from Google');
+  const dec = x => JSON.parse(Buffer.from(x, 'base64url').toString('utf8'));
+  const head = dec(parts[0]), body = dec(parts[1]);
+  if (head.alg !== 'RS256') throw new Error('Unexpected Google token');
+  const jwk = await googleKey(head.kid);
+  if (!jwk) throw new Error('Unknown Google signing key');
+  const ok = crypto.verify('RSA-SHA256', Buffer.from(parts[0] + '.' + parts[1]), crypto.createPublicKey({ key: jwk, format: 'jwk' }), Buffer.from(parts[2], 'base64url'));
+  if (!ok) throw new Error('Google sign-in could not be verified');
+  if (!['accounts.google.com', 'https://accounts.google.com'].includes(body.iss)) throw new Error('Token not from Google');
+  if (body.aud !== GOOGLE_CLIENT_ID) throw new Error('Token was made for a different app');
+  if (!(body.exp * 1000 > Date.now() - 60e3)) throw new Error('Google sign-in expired, try again');
+  if (!body.sub) throw new Error('Google account missing');
+  return body;
+}
+const gTickets = new Map(); // ticket -> { sub, email, name, nonce, exp }
+const readForm = req => new Promise((resolve, reject) => {
+  let size = 0; const chunks = [];
+  req.on('data', c => { size += c.length; if (size > 64e3) { reject(Object.assign(new Error('Body too large'), { status: 413 })); req.destroy(); } else chunks.push(c); });
+  req.on('end', () => resolve(Object.fromEntries(new URLSearchParams(Buffer.concat(chunks).toString('utf8')))));
+  req.on('error', reject);
+});
+const redirect = (res, to) => { res.writeHead(303, { Location: to, 'Cache-Control': 'no-store' }); res.end(); };
+const suggestName = g => {
+  const base = String(g.email || g.name || 'user').split('@')[0].toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 18) || 'user';
+  let n = base.length >= 3 ? base : base + 'fit';
+  for (let i = 0; db.prepare('SELECT 1 FROM users WHERE username = ?').get(n); i++) n = (base + (i + 2)).slice(0, 24);
+  return n;
 };
 const COLORS = ['#ff6b4a', '#4a9dff', '#36c98e', '#b46bff', '#ffb020', '#ff4a8d', '#2ec4d6', '#8bc34a'];
 
@@ -816,7 +864,7 @@ async function api(req, res, url) {
   const m = req.method;
 
   if (p === '/api/ping') return json(res, 200, { ok: true, up: Math.round(process.uptime()) });
-  if (p === '/api/config') return json(res, 200, { ai: AI_ENABLED, challengeTypes: CHALLENGE_TYPES, pushKey: VAPID.publicKey, version: (process.env.RENDER_GIT_COMMIT || 'local').slice(0, 7) });
+  if (p === '/api/config') return json(res, 200, { ai: AI_ENABLED, googleClientId: GOOGLE_CLIENT_ID, challengeTypes: CHALLENGE_TYPES, pushKey: VAPID.publicKey, version: (process.env.RENDER_GIT_COMMIT || 'local').slice(0, 7) });
 
   if (p === '/api/register' && m === 'POST') {
     if (!rateLimit('reg:' + ipOf(req), 10, 36e5)) return json(res, 429, { error: 'Too many attempts, try later' });
@@ -860,6 +908,59 @@ async function api(req, res, url) {
     return json(res, 200, { token, recovery, user: publicUser(u) });
   }
 
+  if (p === '/api/auth/google' && m === 'POST') {
+    // Google posts the ID token here (response_mode=form_post), then we send the browser back to the app
+    if (!rateLimit('gauth:' + ipOf(req), 30, 9e5)) return redirect(res, '/#gauth-error=' + encodeURIComponent('Too many attempts, try later'));
+    const f = await readForm(req);
+    if (f.error) return redirect(res, '/#gauth-error=' + encodeURIComponent(f.error === 'access_denied' ? 'Google sign-in was cancelled' : 'Google sign-in failed'));
+    try {
+      const g = await verifyGoogle(f.id_token);
+      const ticket = newToken();
+      gTickets.set(ticket, { sub: String(g.sub), email: g.email || '', name: g.name || g.given_name || '', nonce: g.nonce || '', exp: Date.now() + 10 * 6e4 });
+      for (const [k, v] of gTickets) if (v.exp < Date.now()) gTickets.delete(k);
+      return redirect(res, `/#gauth=${ticket}&state=${encodeURIComponent(String(f.state || '').slice(0, 100))}`);
+    } catch (e) { return redirect(res, '/#gauth-error=' + encodeURIComponent(e.message)); }
+  }
+  if (p === '/api/auth/google/finish' && m === 'POST') {
+    if (!rateLimit('gfin:' + ipOf(req), 30, 9e5)) return json(res, 429, { error: 'Too many attempts, try later' });
+    const b = await readBody(req);
+    const t = gTickets.get(String(b.ticket || ''));
+    if (!t || t.exp < Date.now()) return json(res, 410, { error: 'Google sign-in timed out. Try again.' });
+    if (!b.nonce || b.nonce !== t.nonce) return json(res, 400, { error: 'Google sign-in didn’t start on this device. Try again.' });
+    const owner = db.prepare('SELECT * FROM users WHERE google = ?').get(t.sub);
+    const session = u => { const token = newToken(); db.prepare('INSERT INTO sessions VALUES (?,?,?)').run(token, u.id, Date.now()); return token; };
+    const done = (u, extra = {}) => { gTickets.delete(String(b.ticket)); return json(res, 200, { token: session(u), user: publicUser(u), ...extra }); };
+    if (b.mode === 'link') {
+      const me = auth(req);
+      if (!me) return json(res, 401, { error: 'Sign in first, then connect Google' });
+      if (owner && owner.id !== me.id) return json(res, 409, { error: `That Google account is already connected to @${owner.username}` });
+      db.prepare('UPDATE users SET google = ? WHERE id = ?').run(t.sub, me.id);
+      gTickets.delete(String(b.ticket));
+      return json(res, 200, { linked: true, email: t.email });
+    }
+    if (owner) return done(owner);
+    if (b.mode === 'existing') {
+      if (!rateLimit('login:' + ipOf(req), 20, 9e5)) return json(res, 429, { error: 'Too many attempts, try later' });
+      const u = db.prepare('SELECT * FROM users WHERE username = ?').get(String(b.username || '').trim().toLowerCase().replace(/^@/, ''));
+      if (!u || !checkPass(String(b.password || ''), u.pass)) return json(res, 401, { error: 'Wrong username or password' });
+      if (u.google && u.google !== t.sub) return json(res, 409, { error: 'That account is connected to a different Google account' });
+      db.prepare('UPDATE users SET google = ? WHERE id = ?').run(t.sub, u.id);
+      return done(u, { linked: true });
+    }
+    if (b.mode === 'new') {
+      if (!rateLimit('reg:' + ipOf(req), 10, 36e5)) return json(res, 429, { error: 'Too many attempts, try later' });
+      const username = String(b.username || '').trim().toLowerCase();
+      if (!/^[a-z0-9_.-]{3,24}$/.test(username)) return json(res, 400, { error: 'Username: 3-24 letters, numbers, _ . -' });
+      if (db.prepare('SELECT 1 FROM users WHERE username = ?').get(username)) return json(res, 409, { error: 'Username taken' });
+      const color = COLORS[Math.floor(Math.random() * COLORS.length)];
+      const r = db.prepare('INSERT INTO users (username, display, pass, color, created, google) VALUES (?,?,?,?,?,?)').run(username, String(b.display || t.name || username).slice(0, 40), '', color, Date.now(), t.sub);
+      const u = db.prepare('SELECT * FROM users WHERE id = ?').get(Number(r.lastInsertRowid));
+      return done(u, { recovery: setRecovery(u.id) });
+    }
+    // first time with this Google account: the app asks whether they already have a ProFactor account
+    return json(res, 200, { needsAccount: true, name: t.name, email: t.email, suggested: suggestName(t) });
+  }
+
   // Food database (public, cached)
   if (p === '/api/food/search' && m === 'GET') {
     const q = (url.searchParams.get('q') || '').trim().slice(0, 80);
@@ -879,8 +980,14 @@ async function api(req, res, url) {
   const pr = await pushRoutes(p, m, req, res, me);
   if (pr !== null) return pr;
   if (p === '/api/me' && m === 'GET') {
-    const row = db.prepare('SELECT recovery FROM users WHERE id = ?').get(me.id);
-    return json(res, 200, { user: publicUser(me), hasRecovery: !!row?.recovery, admin: isAdmin(me) });
+    const row = db.prepare('SELECT recovery, google, pass FROM users WHERE id = ?').get(me.id);
+    return json(res, 200, { user: publicUser(me), hasRecovery: !!row?.recovery, admin: isAdmin(me), google: !!row?.google, hasPassword: String(row?.pass || '').includes(':') });
+  }
+  if (p === '/api/auth/google/unlink' && m === 'POST') {
+    const row = db.prepare('SELECT pass FROM users WHERE id = ?').get(me.id);
+    if (!String(row?.pass || '').includes(':')) return json(res, 400, { error: 'Tap “Set a password” first, or you’d have no way to sign in' });
+    db.prepare('UPDATE users SET google = NULL WHERE id = ?').run(me.id);
+    return json(res, 200, { ok: true });
   }
   if (p === '/api/recovery' && m === 'POST') {
     if (!rateLimit('recov:' + me.id, 10, 36e5)) return json(res, 429, { error: 'Try again later' });

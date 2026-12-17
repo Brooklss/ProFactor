@@ -3,7 +3,7 @@ import { S, setSingle, getAuth, apiFetch, exportJSON, replaceAll, merge, resetAl
 import { A, sheet, sheetHead, toast, icon, seg, confirmBox, promptBox } from '../ui.js';
 import { esc, num, r0, r1, today, kgTo, toKg, wUnit, fmtHeight, cmTo, toCm, mlTo, toMl, waterUnit, DOW_LONG, DOW, ago } from '../util.js';
 import { ACTIVITY, DIETS, PROTEIN_LEVELS, recommendTargets, targetsOn, currentWeight, ageOf, buildCheckin, tdeeOn } from '../calc.js';
-import { authHTML, signOut, showRecovery } from './friends.js';
+import { authHTML, signOut, showRecovery, startGoogle } from './friends.js';
 import { openImport } from './import.js';
 import { pushStatus, enablePush, disablePush, testPush, syncTz } from '../push.js';
 
@@ -44,7 +44,8 @@ export function openSettings() {
       <div class="section-label">Account & sync</div>
       ${a ? `<div class="row-btn">${icon('users', 18)}<span class="grow">@${esc(a.user.username)}</span><span class="muted small">${syncStatus.at ? 'synced ' + ago(syncStatus.at) : ''}</span></div>
         ${row('sync', 'Sync now', syncStatus.state === 'error' ? esc(syncStatus.error || 'error') : '', async () => { await sync(); toast(syncStatus.state === 'ok' ? 'Synced' : syncStatus.state === 'offline' ? 'You’re offline. It will sync when you reconnect.' : 'Sync failed: ' + syncStatus.error); sh.update(); })}
-        ${row('lock', 'Change password', '', () => changePassword())}
+        ${row('users', acct.me?.google ? 'Google sign-in' : 'Connect Google', acct.me?.google ? 'Connected' : '', () => acct.me?.google ? disconnectGoogle(sh) : startGoogle('link'))}
+        ${row('lock', acct.me && !acct.me.hasPassword ? 'Set a password' : 'Change password', '', () => changePassword(sh))}
         ${row('key', 'Recovery code', acct.me && !acct.me.hasRecovery ? '<span class="warn-text">Not set up</span>' : '', () => newRecovery(sh))}
         ${acct.me?.admin ? row('users', 'Reset a friend’s password', '', () => friendReset()) : ''}
         ${row('x', 'Sign out', '', () => signOut().then(() => { acct.me = null; sh.update(); }))}` : `<div class="mt">${authHTML()}</div>`}
@@ -263,11 +264,16 @@ export async function setFeedOn(on, sh) {
   if (getAuth()) await sync();
 }
 
-async function changePassword() {
+async function disconnectGoogle(sh) {
+  if (!(await confirmBox('Disconnect Google? You’ll sign in with your username and password instead.', { ok: 'Disconnect' }))) return;
+  try { await apiFetch('/api/auth/google/unlink', { method: 'POST' }); acct.me.google = false; sh.update(); toast('Google disconnected'); }
+  catch (e) { toast(e.message); }
+}
+async function changePassword(sh) {
   const pw = await promptBox('New password', { type: 'password', placeholder: 'At least 6 characters', ok: 'Change' });
   if (pw == null) return;
   if (pw.length < 6) { toast('Password must be at least 6 characters'); return; }
-  try { await apiFetch('/api/me', { method: 'PATCH', body: { newPassword: pw } }); toast('Password changed. Other devices were signed out.'); }
+  try { await apiFetch('/api/me', { method: 'PATCH', body: { newPassword: pw } }); if (acct.me) acct.me.hasPassword = true; sh?.update(); toast('Password saved. Other devices were signed out.'); }
   catch (e) { toast(e.message); }
 }
 async function newRecovery(sh) {

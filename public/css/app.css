@@ -848,3 +848,6 @@ input[type=date].input { min-height: 46px; }
 .run-go-dock .run-go { pointer-events: auto; margin: 14px auto 6px; width: 104px; height: 104px; }
 .share-prev.busy .share-img { opacity: .45; transition: opacity .2s; }
 .recovery-code { margin: 14px auto 4px; padding: 14px 10px; border: 1.5px dashed var(--line); border-radius: 14px; background: var(--card2); font: 700 24px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 2px; user-select: all; -webkit-user-select: all; }
+.google-btn { display: flex; align-items: center; justify-content: center; gap: 10px; background: #fff; color: #1f1f1f; border: 1px solid #dadce0; margin-top: 12px; }
+.or-line { display: flex; align-items: center; gap: 10px; margin: 14px 0 10px; color: var(--muted); font-size: 12px; }
+.or-line::before, .or-line::after { content: ''; flex: 1; height: 1px; background: var(--line); }

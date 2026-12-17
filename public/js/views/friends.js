@@ -300,23 +300,61 @@ export function authHTML() {
     <label class="field"><span>Password</span><input class="input" type="password" value="${esc(auth.password)}" autocomplete="${auth.mode === 'register' ? 'new-password' : 'current-password'}" data-in="${A(el => { auth.password = el.value; })}" data-enter="${A(doAuth)}"></label>
     ${auth.err ? `<div class="warn-text small">${esc(auth.err)}</div>` : ''}
     <button class="btn block mt" ${auth.busy ? 'disabled' : ''} data-a="${A(doAuth)}">${auth.busy ? '<span class="spinner"></span>' : auth.mode === 'register' ? 'Create account' : 'Sign in'}</button>
+    ${auth.mode === 'login' ? `<button class="link small block center mt" data-a="${A(openForgot)}">Forgot password?</button>` : ''}
   </div>`;
+}
+/** Store the session and pull this account's data. False if the user kept another account's data on this phone. */
+async function finishSignIn(r) {
+  // this phone holds someone else's data: don't mix it into this account
+  const owner = localStorage.getItem('pf:owner');
+  if (owner && owner !== String(r.user.id)) {
+    if (!(await confirmBox('This device has data from a different account. Replace it with your account’s data? (The other account’s data is safe on the server.)', { ok: 'Replace' }))) return false;
+    resetAll(); for (const k of ['pf:challenges', 'pf:feed', 'pf:social', 'pf:dirty', 'pf:tips']) localStorage.removeItem(k);
+  }
+  localStorage.setItem('pf:owner', String(r.user.id));
+  setAuth({ token: r.token, user: r.user });
+  await sync();
+  return true;
+}
+/** Show a recovery code once, with copy and share. */
+export function showRecovery(code, { fresh = false, title = 'Your recovery code', note } = {}) {
+  sheet(sh => `<div class="pad center"><div style="font-size:40px">🔑</div><h3 style="margin:6px 0">${esc(title)}</h3>
+    <p class="muted small">${note || 'If you forget your password, this code lets you set a new one. Save it somewhere safe, like your Notes app or a screenshot. It works once; you’ll get a new one after using it.'}</p>
+    <div class="recovery-code">${esc(code)}</div>
+    <div class="row gap mt"><button class="btn ghost grow" data-a="${A(async () => { try { await navigator.clipboard.writeText(code); toast('Copied'); } catch { toast('Long-press the code to copy it'); } })}">${icon('copy', 16)} Copy</button>
+      ${navigator.share ? `<button class="btn ghost grow" data-a="${A(async () => { try { await navigator.share({ text: `ProFactor recovery code: ${code}` }); } catch { } })}">${icon('upload', 16)} Save to…</button>` : ''}</div>
+    <button class="btn block mt" data-a="${A(() => sh.close())}">${fresh ? 'I saved it' : 'Done'}</button></div>`);
+}
+/** Forgot password: username + recovery code (or a reset code from the admin) + new password. */
+export function openForgot() {
+  const f = { username: auth.username || '', code: '', password: '', err: '', busy: false };
+  sheet(sh => `${sheetHead('Reset password', sh)}<div class="pad">
+    <p class="muted small" style="margin-top:0">Enter your <b>recovery code</b> (you got it when you signed up). Lost it too? Ask the person who runs ProFactor for a reset code; it works for 24 hours.</p>
+    <label class="field"><span>Username</span><input class="input" value="${esc(f.username)}" autocapitalize="none" autocomplete="username" data-in="${A(el => { f.username = el.value; })}"></label>
+    <label class="field"><span>Recovery or reset code</span><input class="input" value="${esc(f.code)}" autocapitalize="characters" autocomplete="one-time-code" placeholder="XXXX-XXXX-XXXX" data-in="${A(el => { f.code = el.value; })}"></label>
+    <label class="field"><span>New password</span><input class="input" type="password" autocomplete="new-password" value="${esc(f.password)}" data-in="${A(el => { f.password = el.value; })}"></label>
+    ${f.err ? `<div class="warn-text small">${esc(f.err)}</div>` : ''}
+    <button class="btn block mt" ${f.busy ? 'disabled' : ''} data-a="${A(async () => {
+      f.busy = true; f.err = ''; sh.update();
+      try {
+        const r = await apiFetch('/api/reset', { method: 'POST', body: { username: f.username, code: f.code, password: f.password } });
+        if (!(await finishSignIn(r))) { f.busy = false; sh.update(); return; }
+        sh.close(); auth.password = ''; state.challenges = null; rerender();
+        toast('Password changed. You’re signed in.');
+        showRecovery(r.recovery, { fresh: true, title: 'Your new recovery code', note: 'Your old code has been used up. Save this new one in case you forget your password again.' });
+        return;
+      } catch (e) { f.err = e.message; }
+      f.busy = false; sh.update();
+    })}">${f.busy ? '<span class="spinner"></span>' : 'Set new password'}</button></div>`);
 }
 async function doAuth() {
   auth.busy = true; auth.err = ''; rerender();
   try {
     const r = await apiFetch(auth.mode === 'register' ? '/api/register' : '/api/login', { method: 'POST', body: { username: auth.username, password: auth.password, display: auth.display || auth.username } });
-    // this phone holds someone else's data: don't mix it into this account
-    const owner = localStorage.getItem('pf:owner');
-    if (owner && owner !== String(r.user.id)) {
-      if (!(await confirmBox('This device has data from a different account. Replace it with your account’s data? (The other account’s data is safe on the server.)', { ok: 'Replace' }))) { auth.busy = false; rerender(); return; }
-      resetAll(); for (const k of ['pf:challenges', 'pf:feed', 'pf:social', 'pf:dirty', 'pf:tips']) localStorage.removeItem(k);
-    }
-    localStorage.setItem('pf:owner', String(r.user.id));
-    setAuth({ token: r.token, user: r.user });
+    if (!(await finishSignIn(r))) { auth.busy = false; rerender(); return; }
     auth.password = '';
-    await sync();
     toast(auth.mode === 'register' ? 'Account created. Your data now syncs.' : 'Signed in and synced');
+    if (r.recovery) showRecovery(r.recovery, { fresh: true });
     state.challenges = null;
   } catch (e) { auth.err = e.message; }
   auth.busy = false; rerender();

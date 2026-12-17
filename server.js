@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
 const TABLES = ['users', 'sessions', 'userdata', 'summaries', 'challenges', 'members', 'messages', 'follows', 'likes', 'push_subs', 'meta'];
 const { db, remote: TURSO, flush: flushDB } = await openDB(path.join(DATA_DIR, 'profactor.db'), SCHEMA, { tables: TABLES });
 // columns added after launch (ALTER runs once; on later starts it fails harmlessly because the column exists)
-for (const sql of ['ALTER TABLE challenges ADD COLUMN repeat TEXT', 'ALTER TABLE challenges ADD COLUMN next_id INTEGER']) { try { db.exec(sql); } catch { } }
+for (const sql of ['ALTER TABLE challenges ADD COLUMN repeat TEXT', 'ALTER TABLE challenges ADD COLUMN next_id INTEGER', 'ALTER TABLE users ADD COLUMN recovery TEXT', 'ALTER TABLE users ADD COLUMN reset TEXT', 'ALTER TABLE users ADD COLUMN reset_exp INTEGER']) { try { db.exec(sql); } catch { } }
 
 // ---------- helpers ----------
 const json = (res, status, body) => {
@@ -64,6 +64,17 @@ const checkPass = (pw, stored) => {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 };
 const newToken = () => crypto.randomBytes(32).toString('base64url');
+// Password recovery without email: a personal recovery code (shown once) or a 24-hour reset code from the admin.
+const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const newCode = () => { const b = crypto.randomBytes(12); let c = ''; for (let i = 0; i < 12; i++) c += CODE_ABC[b[i] % CODE_ABC.length]; return c.match(/.{4}/g).join('-'); };
+const normCode = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const setRecovery = id => { const code = newCode(); db.prepare('UPDATE users SET recovery = ? WHERE id = ?').run(hashPass(normCode(code)), id); return code; };
+// admins can make reset codes for friends: ADMIN_USERS=name1,name2, or else the first account made
+const isAdmin = u => {
+  const list = String(process.env.ADMIN_USERS || '').toLowerCase().split(',').map(x => x.trim()).filter(Boolean);
+  if (list.length) return list.includes(String(u.username).toLowerCase());
+  return db.prepare('SELECT MIN(id) AS id FROM users').get()?.id === u.id;
+};
 const COLORS = ['#ff6b4a', '#4a9dff', '#36c98e', '#b46bff', '#ffb020', '#ff4a8d', '#2ec4d6', '#8bc34a'];
 
 const buckets = new Map();
@@ -811,7 +822,8 @@ async function api(req, res, url) {
     const r = db.prepare('INSERT INTO users (username, display, pass, color, created) VALUES (?,?,?,?,?)').run(username, String(b.display || username).slice(0, 40), hashPass(String(b.password)), color, Date.now());
     const token = newToken();
     db.prepare('INSERT INTO sessions VALUES (?,?,?)').run(token, r.lastInsertRowid, Date.now());
-    return json(res, 200, { token, user: { id: Number(r.lastInsertRowid), username, display: b.display || username, color } });
+    const recovery = setRecovery(Number(r.lastInsertRowid));
+    return json(res, 200, { token, recovery, user: { id: Number(r.lastInsertRowid), username, display: b.display || username, color } });
   }
   if (p === '/api/login' && m === 'POST') {
     if (!rateLimit('login:' + ipOf(req), 20, 9e5)) return json(res, 429, { error: 'Too many attempts, try later' });
@@ -821,6 +833,24 @@ async function api(req, res, url) {
     const token = newToken();
     db.prepare('INSERT INTO sessions VALUES (?,?,?)').run(token, u.id, Date.now());
     return json(res, 200, { token, user: publicUser(u) });
+  }
+
+  if (p === '/api/reset' && m === 'POST') {
+    const b = await readBody(req);
+    const username = String(b.username || '').trim().toLowerCase();
+    if (!rateLimit('reset:' + ipOf(req), 10, 9e5) || !rateLimit('resetu:' + username, 10, 36e5)) return json(res, 429, { error: 'Too many attempts, try again later' });
+    if (String(b.password || '').length < 6) return json(res, 400, { error: 'New password must be at least 6 characters' });
+    const u = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
+    const code = normCode(b.code);
+    const byRecovery = u?.recovery && code && checkPass(code, u.recovery);
+    const byReset = !byRecovery && u?.reset && u.reset_exp > Date.now() && code && checkPass(code, u.reset);
+    if (!byRecovery && !byReset) return json(res, 401, { error: 'That username and code don’t match' });
+    db.prepare('UPDATE users SET pass = ?, reset = NULL, reset_exp = NULL WHERE id = ?').run(hashPass(String(b.password)), u.id);
+    db.prepare('DELETE FROM sessions WHERE user_id = ?').run(u.id); // sign out every other device
+    const recovery = setRecovery(u.id); // codes work once: here is the next one
+    const token = newToken();
+    db.prepare('INSERT INTO sessions VALUES (?,?,?)').run(token, u.id, Date.now());
+    return json(res, 200, { token, recovery, user: publicUser(u) });
   }
 
   // Food database (public, cached)
@@ -841,7 +871,23 @@ async function api(req, res, url) {
 
   const pr = await pushRoutes(p, m, req, res, me);
   if (pr !== null) return pr;
-  if (p === '/api/me' && m === 'GET') return json(res, 200, { user: publicUser(me) });
+  if (p === '/api/me' && m === 'GET') {
+    const row = db.prepare('SELECT recovery FROM users WHERE id = ?').get(me.id);
+    return json(res, 200, { user: publicUser(me), hasRecovery: !!row?.recovery, admin: isAdmin(me) });
+  }
+  if (p === '/api/recovery' && m === 'POST') {
+    if (!rateLimit('recov:' + me.id, 10, 36e5)) return json(res, 429, { error: 'Try again later' });
+    return json(res, 200, { recovery: setRecovery(me.id) });
+  }
+  if (p === '/api/admin/reset' && m === 'POST') {
+    if (!isAdmin(me)) return json(res, 403, { error: 'Only the app admin can do this' });
+    const b = await readBody(req);
+    const u = db.prepare('SELECT id, username, display FROM users WHERE username = ?').get(String(b.username || '').trim().toLowerCase().replace(/^@/, ''));
+    if (!u) return json(res, 404, { error: 'No account with that username' });
+    const code = newCode();
+    db.prepare('UPDATE users SET reset = ?, reset_exp = ? WHERE id = ?').run(hashPass(normCode(code)), Date.now() + 864e5, u.id);
+    return json(res, 200, { code, username: u.username, display: u.display || u.username });
+  }
   if (p === '/api/me' && m === 'PATCH') {
     const b = await readBody(req);
     if (b.display) db.prepare('UPDATE users SET display = ? WHERE id = ?').run(String(b.display).slice(0, 40), me.id);
@@ -849,6 +895,7 @@ async function api(req, res, url) {
     if (b.newPassword) {
       if (String(b.newPassword).length < 6) return json(res, 400, { error: 'Password must be at least 6 characters' });
       db.prepare('UPDATE users SET pass = ? WHERE id = ?').run(hashPass(String(b.newPassword)), me.id);
+      db.prepare('DELETE FROM sessions WHERE user_id = ? AND token != ?').run(me.id, (req.headers.authorization || '').slice(7));
     }
     return json(res, 200, { user: publicUser(db.prepare('SELECT * FROM users WHERE id = ?').get(me.id)) });
   }

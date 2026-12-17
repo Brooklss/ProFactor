@@ -847,3 +847,4 @@ input[type=date].input { min-height: 46px; }
 .run-go-dock { position: sticky; bottom: calc(10px + var(--safe-b)); display: flex; justify-content: center; pointer-events: none; z-index: 3; }
 .run-go-dock .run-go { pointer-events: auto; margin: 14px auto 6px; width: 104px; height: 104px; }
 .share-prev.busy .share-img { opacity: .45; transition: opacity .2s; }
+.recovery-code { margin: 14px auto 4px; padding: 14px 10px; border: 1.5px dashed var(--line); border-radius: 14px; background: var(--card2); font: 700 24px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 2px; user-select: all; -webkit-user-select: all; }

@@ -1,14 +1,16 @@
 // Settings: profile, goal & program, targets, preferences, account, data.
-import { S, setSingle, getAuth, exportJSON, replaceAll, merge, resetAll, list, add, sync, syncStatus } from '../store.js';
+import { S, setSingle, getAuth, apiFetch, exportJSON, replaceAll, merge, resetAll, list, add, sync, syncStatus } from '../store.js';
 import { A, sheet, sheetHead, toast, icon, seg, confirmBox, promptBox } from '../ui.js';
 import { esc, num, r0, r1, today, kgTo, toKg, wUnit, fmtHeight, cmTo, toCm, mlTo, toMl, waterUnit, DOW_LONG, DOW, ago } from '../util.js';
 import { ACTIVITY, DIETS, PROTEIN_LEVELS, recommendTargets, targetsOn, currentWeight, ageOf, buildCheckin, tdeeOn } from '../calc.js';
-import { authHTML, signOut } from './friends.js';
+import { authHTML, signOut, showRecovery } from './friends.js';
 import { openImport } from './import.js';
 import { pushStatus, enablePush, disablePush, testPush, syncTz } from '../push.js';
 
+const acct = { me: null, at: 0 };
 export function openSettings() {
-  sheet(sh => {
+  if (getAuth() && Date.now() - acct.at > 6e4) { acct.at = Date.now(); apiFetch('/api/me').then(r => { acct.me = r; st?.update(); }).catch(() => { }); }
+  const st = sheet(sh => {
     const p = S().profile || {}, plan = S().plan || {}, set = S().settings;
     const u = p.units || 'imperial';
     const tg = targetsOn(today());
@@ -42,7 +44,10 @@ export function openSettings() {
       <div class="section-label">Account & sync</div>
       ${a ? `<div class="row-btn">${icon('users', 18)}<span class="grow">@${esc(a.user.username)}</span><span class="muted small">${syncStatus.at ? 'synced ' + ago(syncStatus.at) : ''}</span></div>
         ${row('sync', 'Sync now', syncStatus.state === 'error' ? esc(syncStatus.error || 'error') : '', async () => { await sync(); toast(syncStatus.state === 'ok' ? 'Synced' : syncStatus.state === 'offline' ? 'You’re offline. It will sync when you reconnect.' : 'Sync failed: ' + syncStatus.error); sh.update(); })}
-        ${row('x', 'Sign out', '', () => signOut().then(() => sh.update()))}` : `<div class="mt">${authHTML()}</div>`}
+        ${row('lock', 'Change password', '', () => changePassword())}
+        ${row('key', 'Recovery code', acct.me && !acct.me.hasRecovery ? '<span class="warn-text">Not set up</span>' : '', () => newRecovery(sh))}
+        ${acct.me?.admin ? row('users', 'Reset a friend’s password', '', () => friendReset()) : ''}
+        ${row('x', 'Sign out', '', () => signOut().then(() => { acct.me = null; sh.update(); }))}` : `<div class="mt">${authHTML()}</div>`}
 
       ${a ? `<div class="section-label">Privacy</div>
         <div class="row-btn">${icon('users', 18)}<span class="grow">Post to my feed<br><span class="muted small">${set.shareWorkouts !== false ? 'Friends see your workouts, cardio, wins and routines' : 'Off: nothing is posted and your profile is private'}</span></span><input type="checkbox" class="toggle" ${set.shareWorkouts !== false ? 'checked' : ''} data-ch="${A(el => setFeedOn(el.checked, sh))}"></div>` : ''}
@@ -256,4 +261,25 @@ export async function setFeedOn(on, sh) {
   sh?.update?.();
   toast(on ? 'Your feed is on' : 'Feed off. Nothing you do is posted.');
   if (getAuth()) await sync();
+}
+
+async function changePassword() {
+  const pw = await promptBox('New password', { type: 'password', placeholder: 'At least 6 characters', ok: 'Change' });
+  if (pw == null) return;
+  if (pw.length < 6) { toast('Password must be at least 6 characters'); return; }
+  try { await apiFetch('/api/me', { method: 'PATCH', body: { newPassword: pw } }); toast('Password changed. Other devices were signed out.'); }
+  catch (e) { toast(e.message); }
+}
+async function newRecovery(sh) {
+  if (acct.me?.hasRecovery && !(await confirmBox('Make a new recovery code? Your old code will stop working.', { ok: 'New code' }))) return;
+  try { const r = await apiFetch('/api/recovery', { method: 'POST' }); if (acct.me) acct.me.hasRecovery = true; sh?.update(); showRecovery(r.recovery, { fresh: true }); }
+  catch (e) { toast(e.message); }
+}
+async function friendReset() {
+  const name = await promptBox('Friend’s username', { placeholder: 'e.g. sam', ok: 'Make reset code' });
+  if (!name?.trim()) return;
+  try {
+    const r = await apiFetch('/api/admin/reset', { method: 'POST', body: { username: name } });
+    showRecovery(r.code, { title: `Reset code for @${r.username}`, note: `Send this to ${esc(r.display)}. On the sign-in screen they tap <b>Forgot password?</b>, enter their username, this code and a new password. It works once, for 24 hours.` });
+  } catch (e) { toast(e.message); }
 }

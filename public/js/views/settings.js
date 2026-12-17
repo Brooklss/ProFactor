@@ -44,9 +44,11 @@ export function openSettings() {
         ${row('sync', 'Sync now', syncStatus.state === 'error' ? esc(syncStatus.error || 'error') : '', async () => { await sync(); toast(syncStatus.state === 'ok' ? 'Synced' : syncStatus.state === 'offline' ? 'You’re offline. It will sync when you reconnect.' : 'Sync failed: ' + syncStatus.error); sh.update(); })}
         ${row('x', 'Sign out', '', () => signOut().then(() => sh.update()))}` : `<div class="mt">${authHTML()}</div>`}
 
+      ${a ? `<div class="section-label">Privacy</div>
+        <div class="row-btn">${icon('users', 18)}<span class="grow">Post to my feed<br><span class="muted small">${set.shareWorkouts !== false ? 'Friends see your workouts, cardio, wins and routines' : 'Off: nothing is posted and your profile is private'}</span></span><input type="checkbox" class="toggle" ${set.shareWorkouts !== false ? 'checked' : ''} data-ch="${A(el => setFeedOn(el.checked, sh))}"></div>` : ''}
+
       <div class="section-label">Data</div>
       ${backupCardHTML(sh)}
-      ${a ? `<div class="row-btn">${icon('users', 18)}<span class="grow">Share workouts &amp; routines with followers</span><input type="checkbox" class="toggle" ${set.shareWorkouts !== false ? 'checked' : ''} data-ch="${A(el => setSingle('settings', { ...S().settings, shareWorkouts: el.checked }))}"></div>` : ''}
       ${row('chart', 'Export everything (Excel, all sheets)', '', exportExcel)}
       ${row('chart', 'Export diary (CSV)', '', exportCSV)}
       <button class="row-btn" data-a="${A(() => openImport())}">${icon('upload', 18)}<span class="grow">Import CSV (Hevy, Strong, MyFitnessPal…)</span>${icon('chevR', 16)}</button>
@@ -246,4 +248,12 @@ function openNotifications(parent) {
   }, { full: true });
   refresh();
   syncTz();
+}
+
+/** Feed on/off. Syncs straight away so friends stop (or start) seeing posts now. */
+export async function setFeedOn(on, sh) {
+  setSingle('settings', { ...S().settings, shareWorkouts: on });
+  sh?.update?.();
+  toast(on ? 'Your feed is on' : 'Feed off. Nothing you do is posted.');
+  if (getAuth()) await sync();
 }

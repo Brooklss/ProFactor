@@ -62,9 +62,17 @@ function smallItem(it, u, isMe) {
   return `<div class="frow"><span class="fico" style="--c:${c}">${icon(ic, 15)}</span><div class="grow" data-a="${A(() => openProfile(it.u))}"><div class="small">${txt}</div><div class="tiny muted">${whenOf(it)}</div></div>
     ${it.kind === 'follow' && !it.back ? `<button class="chip mini on" data-a="${A(async () => { await follow(it.u, true); it.back = true; loadFeed(); })}">Follow back</button>` : likeBtn(it)}</div>`;
 }
+function feedOffHTML() {
+  if (S().settings?.shareWorkouts !== false) return '';
+  return `<div class="card pad"><div class="row gap" style="align-items:center;flex-wrap:nowrap">${icon('users', 18)}<div class="grow"><b>Your feed is off</b><div class="muted small">Friends can’t see your workouts or wins. Only you see your posts here.</div></div>
+    <button class="btn sm" data-a="${A(async () => { const { setFeedOn } = await import('./settings.js'); await setFeedOn(true); rerender(); loadFeed(); })}">Turn on</button></div></div>`;
+}
 function feedHTML() {
   const f = state.feed;
   if (!f) return '<div class="loading"><span class="spinner"></span></div>';
+  return feedOffHTML() + feedListHTML(f);
+}
+function feedListHTML(f) {
   const items = f.items || [];
   if (!items.length) return `<div class="card pad center feed-empty"><div style="font-size:40px">👋</div><b>Your feed is quiet</b>
     <p class="muted small">Follow friends to see their workouts, PRs and routines here. Share your username <b>@${esc(getAuth()?.user.username || '')}</b> so they can find you.</p>

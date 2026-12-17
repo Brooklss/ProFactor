@@ -938,7 +938,7 @@ async function api(req, res, url) {
       const rows = db.prepare('SELECT date, json FROM summaries WHERE user_id = ? AND date >= ? ORDER BY date DESC').all(id, since);
       for (const r of rows) {
         const x = JSON.parse(r.json), at = Math.min(Date.parse(r.date + 'T21:00:00Z'), Date.now() - 36e5);
-        if (!share && x.lifts) items.push({ u: id, date: r.date, at, kind: 'liftsum', n: x.lifts, vol: x.liftVol || 0, titles: x.lt || [] });
+        if (!share) continue; // feed turned off: post nothing about this person
         const onCal = x.logged && x.tCal && Math.abs(x.cal - x.tCal) <= x.tCal * 0.1, onP = x.logged && x.tP && x.p >= x.tP * 0.95;
         if (onCal || onP) { const key = `day:${id}:${r.date}`; items.push({ u: id, date: r.date, at: at - 2, kind: 'nutrition', key, cal: onCal, p: onP, ...likeInfo(key, me.id) }); }
       }

@@ -666,15 +666,41 @@ function exMenu(L, ei, parent) {
 
 const SUP_COLORS = ['var(--blue)', 'var(--purple)', 'var(--teal)', 'var(--warn)', 'var(--p)'];
 const nextSup = L => { const used = new Set(L.ex.map(x => x.sup).filter(Boolean)); return 'ABCDEFGHIJ'.split('').find(c => !used.has(c)) || 'Z'; };
+/** Unchecked sets: count the ones with numbers in them, or leave them out of the log. The routine keeps them either way. */
+function finishAsk(nFilled, nEmpty, hasRoutine) {
+  return new Promise(resolve => {
+    let res = null;
+    const pick = (v, sh) => { res = v; sh.close(); };
+    sheet(sh => `<div class="pad"><h3 style="margin:4px 0 8px">Finish workout?</h3>
+      ${nFilled ? `<p style="margin:0 0 6px;font-weight:600">${nFilled} set${nFilled === 1 ? ' has' : 's have'} numbers but ${nFilled === 1 ? 'isn’t' : 'aren’t'} checked off.</p>` : ''}
+      ${nEmpty ? `<p class="muted small" style="margin:0 0 6px">${nEmpty} empty set${nEmpty === 1 ? '' : 's'} won’t be logged.</p>` : ''}
+      ${hasRoutine ? `<p class="muted small" style="margin:0 0 12px">Your routine keeps every exercise and set. Only Remove or Replace changes it.</p>` : ''}
+      ${nFilled ? `<button class="btn block" data-a="${A(() => pick('count', sh))}">Count them as done</button>
+        <button class="btn ghost block mt" data-a="${A(() => pick('skip', sh))}">Leave them out</button>`
+        : `<button class="btn block" data-a="${A(() => pick('skip', sh))}">Finish</button>`}
+      <button class="btn ghost block mt" data-a="${A(() => pick(null, sh))}">Keep going</button></div>`,
+      { onClose: () => setTimeout(() => resolve(res), 0) });
+  });
+}
 async function finishLive(s) {
   const L = live();
-  const done = L.ex.map(e => ({ n: e.n, note: e.note || undefined, sup: e.sup || undefined, sets: e.sets.filter(x => x.done).map(({ done, tw, tr, amrap, ...x }) => clean(x)) })).filter(e => e.sets.length);
-  const undone = L.ex.reduce((a, e) => a + e.sets.filter(x => !x.done).length, 0);
-  if (!done.length) {
+  const filled = x => !x.done && (x.r > 0 || x.sec > 0);
+  const nFilled = L.ex.reduce((a, e) => a + e.sets.filter(filled).length, 0);
+  const nEmpty = L.ex.reduce((a, e) => a + e.sets.filter(x => !x.done && !filled(x)).length, 0);
+  const anyDone = L.ex.some(e => e.sets.some(x => x.done));
+  if (!anyDone && !nFilled) {
     if (await confirmBox('No sets are checked off yet. Discard this workout?', { ok: 'Discard', danger: true })) { rest.end = 0; restSync(); setSingle('liveLift', null); s.close(); }
     return;
   }
-  if (undone && !(await confirmBox(`Finish workout? ${undone} unchecked set${undone === 1 ? '' : 's'} will be dropped.`, { ok: 'Finish' }))) return;
+  let count = false;
+  if (nFilled || nEmpty) {
+    const ans = await finishAsk(nFilled, nEmpty, !!L.routineId);
+    if (!ans) return;
+    count = ans === 'count';
+  }
+  const take = x => x.done || (count && filled(x));
+  const done = L.ex.map(e => ({ n: e.n, note: e.note || undefined, sup: e.sup || undefined, sets: e.sets.filter(take).map(x => (x.done ? x : { ...x, w: x.w ?? x.tw ?? null })).map(({ done, tw, tr, amrap, ...x }) => clean(x)) })).filter(e => e.sets.length);
+  if (!done.length) { toast('Check off at least one set'); return; }
   const id = L.id || uid();
   const rec = { id, date: dstr(new Date(L.start)), start: L.start, end: Date.now(), title: (L.title || 'Workout').trim(), ex: done, source: 'app', routineId: L.routineId || undefined };
   if (L.prog) rec.program = L.prog.key;
@@ -691,9 +717,10 @@ async function finishLive(s) {
 }
 /** What changed between a routine and the workout done from it (exercises, order, set counts). */
 function routineChanges(routine, L) {
-  const ex = L.ex.filter(e => e.sets.some(x => x.done)).map(e => {
+  // every exercise still in the workout counts, done or not: skipping never shrinks the routine
+  const ex = L.ex.filter(e => e.sets.length).map(e => {
     const was = routine.ex.find(r => r.n === e.n);
-    return { n: e.n, sets: e.sets.filter(x => x.done).length, lo: e.lo ?? was?.lo ?? 8, hi: e.hi ?? was?.hi ?? 12, rest: e.rest ?? was?.rest ?? 90, sup: e.sup || undefined };
+    return { n: e.n, sets: e.sets.length, lo: e.lo ?? was?.lo ?? 8, hi: e.hi ?? was?.hi ?? 12, rest: e.rest ?? was?.rest ?? 90, sup: e.sup || undefined };
   });
   const changes = [];
   const before = routine.ex.map(r => r.n), after = ex.map(e => e.n);

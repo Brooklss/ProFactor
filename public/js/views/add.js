@@ -387,10 +387,13 @@ function aiHTML(s, st) {
     catch (e) { toast(e.message); }
     ai.busy = false; s.update();
   };
+  const pickPhoto = A(async el => { const f = el.files[0]; el.value = ''; if (!f) return; try { ai.image = await shrinkImage(f, 1280); } catch { toast('Couldn’t open that photo. Try a JPG or PNG.'); } s.update(); });
   return `${modes}<div class="card pad">
-    <label class="photo-pick big">${ai.image ? `<img src="${ai.image}"><span class="retake">${icon('camera', 14)} Retake</span>` : `${icon('camera', 30)}<b>Take or choose a photo</b><span class="muted small">The AI finds each food and estimates portions</span>`}
-      <input type="file" accept="image/*" capture="environment" hidden data-ch="${A(async el => { const f = el.files[0]; if (f) { ai.image = await shrinkImage(f, 1280); s.update(); } })}"></label>
-    ${ai.image ? `<button class="link small" data-a="${A(() => { ai.image = null; s.update(); })}">Remove photo</button>` : ''}
+    <label class="photo-pick big">${ai.image ? `<img src="${ai.image}"><span class="retake">${icon('camera', 14)} Retake</span>` : `${icon('camera', 30)}<b>Take a photo</b><span class="muted small">The AI finds each food and estimates portions</span>`}
+      <input type="file" accept="image/*" capture="environment" hidden data-ch="${pickPhoto}"></label>
+    <div class="row gap mt">
+      <label class="btn ghost grow">${icon('photo', 16)} ${ai.image ? 'Choose another' : 'Choose from library'}<input type="file" accept="image/*" hidden data-ch="${pickPhoto}"></label>
+      ${ai.image ? `<button class="btn ghost" data-a="${A(() => { ai.image = null; s.update(); })}">${icon('x', 16)} Remove</button>` : ''}</div>
     <div class="voice-row mt"><textarea class="input grow ai-desc" rows="2" placeholder="Optional details, e.g. “half injera, extra shiro, 2 tbsp oil” (or just say what you ate)" data-in="${A(el => { ai.text = el.value; })}">${esc(ai.text)}</textarea>
       <button class="icon-btn filled mic-btn ${ai.listening ? 'on' : ''}" aria-label="Say what you ate" data-a="${A(() => {
         if (ai.listening) { ai.stop?.(); return; }

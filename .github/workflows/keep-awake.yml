@@ -1,0 +1,14 @@
+# Backup for the server's own keep-awake ping: if Render ever puts the app to sleep,
+# this wakes it again. GitHub runs it roughly every 10 minutes (it can be a little late).
+name: Keep ProFactor awake
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping the app
+        run: curl -fsS --max-time 90 --retry 2 https://profactor.onrender.com/api/ping

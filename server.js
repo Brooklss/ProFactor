@@ -769,6 +769,12 @@ async function reminderTick() {
   }
 }
 setInterval(() => reminderTick().catch(e => console.warn('reminders', e.message)), 60000).unref();
+// Render's free plan sleeps after 15 idle minutes. Visiting our own public address every
+// 10 minutes counts as traffic, so the app stays awake (one service fits the 750 free hours).
+if (process.env.RENDER_EXTERNAL_URL && process.env.KEEP_AWAKE !== 'off') {
+  const pingUrl = process.env.RENDER_EXTERNAL_URL.replace(/\/$/, '') + '/api/ping';
+  setInterval(() => fetch(pingUrl, { signal: AbortSignal.timeout(15000) }).catch(() => { }), 10 * 60000).unref();
+}
 
 async function pushRoutes(p, m, req, res, me) {
   if (p === '/api/push/subscribe' && m === 'POST') {
@@ -809,6 +815,7 @@ async function api(req, res, url) {
   const p = url.pathname;
   const m = req.method;
 
+  if (p === '/api/ping') return json(res, 200, { ok: true, up: Math.round(process.uptime()) });
   if (p === '/api/config') return json(res, 200, { ai: AI_ENABLED, challengeTypes: CHALLENGE_TYPES, pushKey: VAPID.publicKey, version: (process.env.RENDER_GIT_COMMIT || 'local').slice(0, 7) });
 
   if (p === '/api/register' && m === 'POST') {

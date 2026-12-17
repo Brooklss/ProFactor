@@ -952,8 +952,11 @@ async function api(req, res, url) {
       const username = String(b.username || '').trim().toLowerCase();
       if (!/^[a-z0-9_.-]{3,24}$/.test(username)) return json(res, 400, { error: 'Username: 3-24 letters, numbers, _ . -' });
       if (db.prepare('SELECT 1 FROM users WHERE username = ?').get(username)) return json(res, 409, { error: 'Username taken' });
+      // a password is optional here: it lets them sign in without Google too
+      const pw = String(b.password || '');
+      if (pw && pw.length < 6) return json(res, 400, { error: 'Password must be at least 6 characters' });
       const color = COLORS[Math.floor(Math.random() * COLORS.length)];
-      const r = db.prepare('INSERT INTO users (username, display, pass, color, created, google) VALUES (?,?,?,?,?,?)').run(username, String(b.display || t.name || username).slice(0, 40), '', color, Date.now(), t.sub);
+      const r = db.prepare('INSERT INTO users (username, display, pass, color, created, google) VALUES (?,?,?,?,?,?)').run(username, String(b.display || t.name || username).slice(0, 40), pw ? hashPass(pw) : '', color, Date.now(), t.sub);
       const u = db.prepare('SELECT * FROM users WHERE id = ?').get(Number(r.lastInsertRowid));
       return done(u, { recovery: setRecovery(u.id) });
     }

@@ -344,7 +344,8 @@ export async function handleGoogleReturn() {
 }
 /** First Google sign-in: link it to an existing ProFactor account, or make a new one. */
 function chooseGoogleAccount(info, finish) {
-  const f = { step: 'ask', username: '', password: '', newName: info.suggested || '', display: info.name || '', err: '', busy: false };
+  // one screen: name, username and (optional) password together; existing users switch with the link at the bottom
+  const f = { step: 'new', username: '', password: '', newPass: '', newName: info.suggested || '', display: info.name || '', err: '', busy: false };
   const go = async (sh, body) => {
     f.busy = true; f.err = ''; sh.update();
     try {
@@ -352,27 +353,29 @@ function chooseGoogleAccount(info, finish) {
       if (!(await finishSignIn(r))) { f.busy = false; sh.update(); return; }
       sh.close(); state.challenges = null; rerender();
       toast(body.mode === 'new' ? 'Account created. Your data now syncs.' : 'Google connected. Signed in.');
-      if (r.recovery) showRecovery(r.recovery, { fresh: true, note: 'You’ll sign in with Google. If you ever lose access to it, this code lets you set a password. Save it somewhere safe.' });
       return;
     } catch (e) { f.err = e.message; }
     f.busy = false; sh.update();
   };
+  const create = sh => {
+    if (f.newPass && f.newPass.length < 6) { f.err = 'Password must be at least 6 characters (or leave it empty)'; sh.update(); return; }
+    go(sh, { mode: 'new', username: f.newName, display: f.display || f.newName, password: f.newPass || undefined });
+  };
   const err = () => f.err ? `<div class="warn-text small">${esc(f.err)}</div>` : '';
   const btn = (label, fn) => `<button class="btn block mt" ${f.busy ? 'disabled' : ''} data-a="${A(fn)}">${f.busy ? '<span class="spinner"></span>' : label}</button>`;
-  sheet(sh => `${sheetHead(f.step === 'ask' ? 'Welcome' : f.step === 'existing' ? 'Connect your account' : 'Create your account', sh)}<div class="pad">
-    ${f.step === 'ask' ? `<p class="muted small" style="margin-top:0">${info.email ? `Signed in to Google as <b>${esc(info.email)}</b>. ` : ''}Do you already have a ProFactor account?</p>
-      <button class="btn block" data-a="${A(() => { f.step = 'existing'; sh.update(); })}">Yes, connect my account</button>
-      <button class="btn ghost block mt" data-a="${A(() => { f.step = 'new'; sh.update(); })}">No, I’m new</button>`
-    : f.step === 'existing' ? `<p class="muted small" style="margin-top:0">Sign in once with your username and password. After that, Google signs you in to this account.</p>
+  const who = info.email ? `<p class="muted small" style="margin-top:0">Signed in to Google as <b>${esc(info.email)}</b>.</p>` : '';
+  sheet(sh => `${sheetHead(f.step === 'existing' ? 'Connect your account' : 'Create your account', sh)}<div class="pad">
+    ${f.step === 'existing' ? `${who}<p class="muted small" style="margin-top:0">Sign in once with your username and password. After that, Google signs you in to this account.</p>
       <label class="field"><span>Username</span><input class="input" value="${esc(f.username)}" autocapitalize="none" autocomplete="username" data-in="${A(el => { f.username = el.value; })}"></label>
-      <label class="field"><span>Password</span><input class="input" type="password" autocomplete="current-password" data-in="${A(el => { f.password = el.value; })}"></label>
+      <label class="field"><span>Password</span><input class="input" type="password" autocomplete="current-password" data-in="${A(el => { f.password = el.value; })}" data-enter="${A(() => go(sh, { mode: 'existing', username: f.username, password: f.password }))}"></label>
       ${err()}${btn('Connect and sign in', () => go(sh, { mode: 'existing', username: f.username, password: f.password }))}
-      <button class="link small block center mt" data-a="${A(() => { f.step = 'ask'; f.err = ''; sh.update(); })}">Back</button>`
-    : `<label class="field"><span>Display name</span><input class="input" value="${esc(f.display)}" autocomplete="nickname" data-in="${A(el => { f.display = el.value; })}"></label>
-      <label class="field"><span>Username</span><input class="input" value="${esc(f.newName)}" autocapitalize="none" data-in="${A(el => { f.newName = el.value; })}"></label>
+      <button class="link small block center mt" data-a="${A(() => { f.step = 'new'; f.err = ''; sh.update(); })}">I’m new, create an account</button>`
+    : `${who}<label class="field"><span>Display name</span><input class="input" value="${esc(f.display)}" autocomplete="nickname" data-in="${A(el => { f.display = el.value; })}"></label>
+      <label class="field"><span>Username</span><input class="input" value="${esc(f.newName)}" autocapitalize="none" autocomplete="username" data-in="${A(el => { f.newName = el.value; })}"></label>
       <p class="muted tiny" style="margin:2px 0 0">Friends find you by this. Letters, numbers, _ . -</p>
-      ${err()}${btn('Create account', () => go(sh, { mode: 'new', username: f.newName, display: f.display || f.newName }))}
-      <button class="link small block center mt" data-a="${A(() => { f.step = 'ask'; f.err = ''; sh.update(); })}">Back</button>`}
+      <label class="field"><span>Password <span class="muted">(optional)</span></span><input class="input" type="password" value="${esc(f.newPass)}" autocomplete="new-password" placeholder="Lets you sign in without Google too" data-in="${A(el => { f.newPass = el.value; })}" data-enter="${A(() => create(sh))}"></label>
+      ${err()}${btn('Create account', () => create(sh))}
+      <button class="link small block center mt" data-a="${A(() => { f.step = 'existing'; f.err = ''; sh.update(); })}">Already have a ProFactor account? Connect it</button>`}
   </div>`);
 }
 

@@ -387,12 +387,14 @@ function aiHTML(s, st) {
     catch (e) { toast(e.message); }
     ai.busy = false; s.update();
   };
-  const pickPhoto = A(async el => { const f = el.files[0]; el.value = ''; if (!f) return; try { ai.image = await shrinkImage(f, 1280); } catch { toast('Couldn’t open that photo. Try a JPG or PNG.'); } s.update(); });
+  const pickPhoto = A(async el => { const f = el.files[0]; el.value = ''; if (!f) return; try { ai.image = await shrinkImage(f, 1280, 0.82, { allowRaw: true }); } catch (e) { toast(e.message || 'Couldn’t read that image'); } s.update(); });
+  // a HEIC sent as-is can't be previewed on browsers that couldn't decode it
+  const shown = ai.image && ai.image.startsWith('data:image/jpeg');
   return `${modes}<div class="card pad">
-    <label class="photo-pick big">${ai.image ? `<img src="${ai.image}"><span class="retake">${icon('camera', 14)} Retake</span>` : `${icon('camera', 30)}<b>Take a photo</b><span class="muted small">The AI finds each food and estimates portions</span>`}
+    <label class="photo-pick big">${ai.image ? `${shown ? `<img src="${ai.image}">` : `${icon('photo', 30)}<b>Photo added</b><span class="muted small">This format can’t be previewed here, but the AI can read it</span>`}<span class="retake">${icon('camera', 14)} Retake</span>` : `${icon('camera', 30)}<b>Take a photo</b><span class="muted small">The AI finds each food and estimates portions</span>`}
       <input type="file" accept="image/*" capture="environment" hidden data-ch="${pickPhoto}"></label>
     <div class="row gap mt">
-      <label class="btn ghost grow">${icon('photo', 16)} ${ai.image ? 'Choose another' : 'Choose from library'}<input type="file" accept="image/*" hidden data-ch="${pickPhoto}"></label>
+      <label class="btn ghost grow">${icon('photo', 16)} ${ai.image ? 'Choose another' : 'Choose from library'}<input type="file" accept="${IMAGE_ACCEPT}" hidden data-ch="${pickPhoto}"></label>
       ${ai.image ? `<button class="btn ghost" data-a="${A(() => { ai.image = null; s.update(); })}">${icon('x', 16)} Remove</button>` : ''}</div>
     <div class="voice-row mt"><textarea class="input grow ai-desc" rows="2" placeholder="Optional details, e.g. “half injera, extra shiro, 2 tbsp oil” (or just say what you ate)" data-in="${A(el => { ai.text = el.value; })}">${esc(ai.text)}</textarea>
       <button class="icon-btn filled mic-btn ${ai.listening ? 'on' : ''}" aria-label="Say what you ate" data-a="${A(() => {
@@ -409,20 +411,55 @@ function aiHTML(s, st) {
     <button class="btn block mt" ${ai.busy ? 'disabled' : ''} data-a="${A(() => estimate())}">${ai.busy ? '<span class="spinner"></span> Looking at your meal…' : `${icon('spark', 16)} Estimate`}</button>
     <p class="muted small mt">Estimates are approximate; adjust portions before logging.</p></div>`;
 }
-export function shrinkImage(file, max = 1024, quality = 0.82) {
+// file extension -> type, for files the picker hands over without one (HEIC on Windows, RAW files…)
+const EXT_MIME = { jpg: 'image/jpeg', jpeg: 'image/jpeg', jfif: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', heif: 'image/heif', hif: 'image/heif', avif: 'image/avif', gif: 'image/gif', bmp: 'image/bmp', svg: 'image/svg+xml', tif: 'image/tiff', tiff: 'image/tiff', ico: 'image/x-icon', jxl: 'image/jxl' };
+const AI_READS = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
+const mimeOf = file => (file.type && file.type.startsWith('image/') ? file.type : EXT_MIME[(file.name || '').split('.').pop().toLowerCase()] || file.type || '').replace('image/jpg', 'image/jpeg');
+/** Decode with the browser: <img> first (it respects photo rotation), then createImageBitmap. */
+function decodeImage(blob) {
   return new Promise((res, rej) => {
-    const img = new Image();
-    img.onload = () => {
-      const k = Math.min(1, max / Math.max(img.width, img.height));
-      const c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k;
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      URL.revokeObjectURL(img.src);
-      res(c.toDataURL('image/jpeg', quality));
-    };
-    img.onerror = rej;
-    img.src = URL.createObjectURL(file);
+    const url = URL.createObjectURL(blob), img = new Image();
+    const fail = async () => { URL.revokeObjectURL(url); try { res(await createImageBitmap(blob)); } catch (e) { rej(e); } };
+    img.onload = () => { URL.revokeObjectURL(url); res(img); };
+    img.onerror = fail;
+    img.src = url;
   });
 }
+function drawScaled(img, max, quality) {
+  const w = img.naturalWidth || img.width || max, h = img.naturalHeight || img.height || max;
+  const k = Math.min(1, max / Math.max(w, h));
+  const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); // transparent PNG/GIF -> white, not black
+  g.drawImage(img, 0, 0, c.width, c.height); img.close?.();
+  return c.toDataURL('image/jpeg', quality);
+}
+/** Camera RAW (DNG, CR2, NEF, ARW…) and many TIFFs carry a full JPEG preview inside: find the biggest one. */
+async function embeddedJpeg(file) {
+  const buf = new Uint8Array(await file.arrayBuffer()), starts = [];
+  for (let i = 0; i < buf.length - 3 && starts.length < 16; i++)
+    if (buf[i] === 0xFF && buf[i + 1] === 0xD8 && buf[i + 2] === 0xFF && [0xDB, 0xE0, 0xE1, 0xC0, 0xC4, 0xEE, 0xFE].includes(buf[i + 3])) starts.push(i);
+  let best = null, area = 0;
+  for (const s of starts) {
+    try { const img = await decodeImage(new Blob([file.slice(s)], { type: 'image/jpeg' })); const a = (img.naturalWidth || img.width) * (img.naturalHeight || img.height); if (a > area) { best?.close?.(); best = img; area = a; } else img.close?.(); } catch { }
+  }
+  if (!best || area < 160 * 160) throw new Error('no preview');
+  return best;
+}
+const readDataURL = (file, mime) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).replace(/^data:[^;,]*/, 'data:' + mime)); r.onerror = rej; r.readAsDataURL(file); });
+/** Any image file -> a JPEG data URL no wider/taller than `max`. Falls back to the original file for formats the AI reads itself. */
+export async function shrinkImage(file, max = 1024, quality = 0.82, { allowRaw = false } = {}) {
+  const mime = mimeOf(file);
+  const typed = mime && mime !== file.type ? new Blob([file], { type: mime }) : file;
+  try { return drawScaled(await decodeImage(typed), max, quality); } catch { }
+  try { return drawScaled(await embeddedJpeg(file), max, quality); } catch { }
+  // e.g. HEIC on a browser that can't show it: the AI can still read it
+  if (allowRaw && AI_READS.includes(mime)) {
+    if (file.size > 9e6) throw new Error('That photo is too big. Try a screenshot of it.');
+    return readDataURL(file, mime);
+  }
+  throw new Error('Couldn’t read that image. Try a screenshot of it, or a JPG or PNG.');
+}
+export const IMAGE_ACCEPT = 'image/*,.heic,.heif,.hif,.avif,.webp,.jxl,.tif,.tiff,.bmp,.gif,.svg,.dng,.cr2,.cr3,.nef,.arw,.orf,.rw2,.raf,.pef,.srw';
 
 // ---------------- saved meals + recipes ----------------
 function savedHTML(s, st) {

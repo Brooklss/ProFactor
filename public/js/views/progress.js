@@ -11,7 +11,7 @@ import { go } from '../app.js';
 import { trendSeries, weightMap, expenditureSeries, dayTotals, targetsOn, isLogged, goalProjection, trendRate, currentWeight, latestCheckin, dataQuality, NUTRIENTS, nutrientGoal, dayEntries, checkinDue, firstDataDate } from '../calc.js';
 import { openWeight, openMeasurements, MEASURES, openCheckin } from './logs.js';
 import { openNutrients } from './diary.js';
-import { shrinkImage } from './add.js';
+import { shrinkImage, IMAGE_ACCEPT } from './add.js';
 
 export const progUI = { sec: 'overview', pk: 'month', poff: 0, day: null };
 const rerender = () => window.dispatchEvent(new Event('pf:render'));
@@ -266,7 +266,7 @@ function bodyHTML() {
     ${series.length ? lineChart(series, { height: 170 }) : '<div class="empty">Track waist, hips, chest and more. Waist is the best single fat-loss indicator.</div>'}
     ${lastM ? Object.keys(MEASURES).filter(k => lastM[k]).map(k => `<div class="list-row"><span>${MEASURES[k]}</span><span class="grow"></span><b>${num(cmTo(lastM[k], u), 1)} ${lenUnit(u)}</b>${firstM[k] && firstM !== lastM ? `<span class="delta">${lastM[k] - firstM[k] >= 0 ? '+' : ''}${num(cmTo(lastM[k] - firstM[k], u), 1)}</span>` : ''}</div>`).join('') : ''}</div>
   <div class="card"><h3>Body fat %</h3>${bf.length ? lineChart([{ points: bf.map(b => ({ x: b.date, y: b.pct })), color: 'var(--f)', dots: true }], { height: 130 }) : '<div class="empty">Add body fat when logging weight (smart scale, calipers or DEXA).</div>'}</div>
-  <div class="card"><div class="row between"><h3>Progress photos</h3><label class="btn sm">${icon('camera', 14)} Add<input type="file" accept="image/*" hidden data-ch="${A(async el => { const f = el.files[0]; if (!f) return; const data = await shrinkImage(f, 1200, 0.8); await photoDB('put', { id: Date.now().toString(36), date: today(), data }); toast('Photo saved on this device'); loadPhotos(); })}"></label></div>
+  <div class="card"><div class="row between"><h3>Progress photos</h3><label class="btn sm">${icon('camera', 14)} Add<input type="file" accept="${IMAGE_ACCEPT}" hidden data-ch="${A(async el => { const f = el.files[0]; el.value = ''; if (!f) return; let data; try { data = await shrinkImage(f, 1200, 0.8); } catch (e) { toast(e.message); return; } await photoDB('put', { id: Date.now().toString(36), date: today(), data }); toast('Photo saved on this device'); loadPhotos(); })}"></label></div>
     <div id="photos" class="photo-grid"><div class="muted small">Loading…</div></div>
     <p class="muted tiny">Photos stay private on this device and are never uploaded.</p></div>`;
 }

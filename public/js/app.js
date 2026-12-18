@@ -1,6 +1,7 @@
 // App shell: routing, tab bar, render loop, startup.
 import { S, subscribe, isOnboarded, getAuth, sync, setSummariesProvider, apiFetch, hasUnsynced, syncStatus } from './store.js';
-import { A, mount, icon, topSheet, toast } from './ui.js';
+import { A, mount, icon, topSheet, toast, DESK_MQ } from './ui.js';
+import { openSettings } from './views/settings.js';
 import { $ } from './util.js';
 import { dailySummaries } from './calc.js';
 import { renderToday } from './views/today.js';
@@ -50,7 +51,11 @@ function render() {
   mount(view, t.render);
   if (lastScrollKey === tab) window.scrollTo(0, y);
   lastScrollKey = tab;
-  mount(nav, () => TABS.map(x => `<button class="${x.id === tab ? 'on' : ''}" data-a="${A(() => go(x.id))}">${icon(x.icon, 24)}<span>${x.label}</span></button>`).join(''));
+  // the brand, Log food and Settings items only show in the desktop sidebar (hidden by CSS on phones)
+  mount(nav, () => `<div class="nav-brand"><img src="/icons/icon.svg" alt=""><b>ProFactor</b></div>
+    <button class="nav-log" data-a="${A(() => openAdd({ date: tab === 'diary' ? diaryUI.date : undefined }))}">${icon('plus', 18)}<span>Log food</span></button>
+    ${TABS.map(x => `<button class="${x.id === tab ? 'on' : ''}" data-a="${A(() => go(x.id))}">${icon(x.icon, 24)}<span>${x.label}</span></button>`).join('')}
+    <button class="nav-foot" data-a="${A(openSettings)}">${icon('gear', 22)}<span>Settings</span></button>`);
   mount($('#livebar'), liveBarHTML);
   netBar();
   $('#fab').style.bottom = $('#livebar').innerHTML ? 'calc(136px + var(--safe-b))' : '';
@@ -72,6 +77,8 @@ function scheduleRender() {
 }
 subscribe(scheduleRender);
 window.addEventListener('pf:render', scheduleRender);
+// crossing the desktop breakpoint switches between the phone and desktop layouts
+DESK_MQ.addEventListener('change', () => render());
 
 window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h !== tab && TABS.find(t => t.id === h)) go(h); });
 $('#fab').addEventListener('click', () => openAdd({ date: tab === 'diary' ? diaryUI.date : undefined }));

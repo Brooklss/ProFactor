@@ -1,6 +1,14 @@
 // UI plumbing: event-action registry, bottom sheets, toasts, confirm dialogs.
 import { esc, haptic } from './util.js';
 
+// ---- desktop layout: wide screens get a sidebar and multi-column pages; phones keep their own markup ----
+export const DESK_MQ = matchMedia('(min-width: 1024px)');
+export const isDesk = () => DESK_MQ.matches;
+/** Side-by-side columns (desktop only). Pass the HTML for each column; `cls` picks the width ratio. */
+export const dcols = (cols, cls = '') => `<div class="dcols ${cls}">${cols.map(c => `<div class="dcol">${c}</div>`).join('')}</div>`;
+/** Masonry flow of cards in two columns (desktop only). */
+export const dflow = html => `<div class="dflow">${html}</div>`;
+
 // ---- actions: A(fn) returns an id to put in data-a / data-in / data-ch attributes ----
 let seq = 0;
 const acts = new Map();
@@ -19,8 +27,20 @@ export function mount(el, renderFn) {
   let html;
   try { html = renderFn(); } finally { el._acts = collector; collector = prev; }
   el.innerHTML = html;
+  if (isDesk()) requestAnimationFrame(() => unstretchCharts(el));
   return el;
 }
+/** Charts are drawn 340 units wide and stretched to their card. On wide desktop cards that would pull text and dots
+ *  sideways, so counter-scale them (desktop only; phones are close to 1:1 already). */
+export function unstretchCharts(root = document) {
+  for (const svg of root.querySelectorAll('svg.chart')) {
+    const vb = svg.viewBox.baseVal, w = svg.clientWidth, h = svg.clientHeight;
+    if (!vb?.width || !w || !h) continue;
+    svg.style.setProperty('--tx', ((h / vb.height) / (w / vb.width)).toFixed(4));
+  }
+}
+DESK_MQ.addEventListener('change', () => { if (!isDesk()) document.querySelectorAll('svg.chart').forEach(s => s.style.removeProperty('--tx')); });
+{ let t; addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => isDesk() && unstretchCharts(), 120); }); }
 function dispatch(attr, e) {
   const t = e.target.closest(`[${attr}]`);
   if (!t) return;

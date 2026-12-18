@@ -1,6 +1,6 @@
 // Weightlifting: live workout logger, routines, history, exercise detail and stats.
 import { S, list, get, put, add, del, setSingle } from '../store.js';
-import { A, sheet, sheetHead, toast, icon, seg, confirmBox, promptBox, mount } from '../ui.js';
+import { A, sheet, sheetHead, toast, icon, seg, confirmBox, promptBox, mount, isDesk, dflow } from '../ui.js';
 import { esc, num, today, addDays, prettyDate, shortDate, toKg, wUnit, uid, debounce, dstr, haptic } from '../util.js';
 import { weekRows, dayShort } from './period.js';
 import { lineChart, barChart, donut, heatmap, sparkline } from '../charts.js';
@@ -47,7 +47,7 @@ export function renderLifting() {
   // the 880-exercise library (~1 MB) loads when you need it; otherwise later, while the phone is idle
   if (!extLoaded()) { if (liftUI.sec === 'exercises' || liftUI.sec === 'stats') loadExtLibrary(); else if (!liftUI.extIdle) { liftUI.extIdle = 1; setTimeout(() => (self.requestIdleCallback || (f => f()))(() => loadExtLibrary()), 8000); } }
   const body = liftUI.sec === 'history' ? historyHTML() : liftUI.sec === 'exercises' ? exercisesHTML() : liftUI.sec === 'stats' ? statsHTML() : workoutHTML();
-  return `${seg(secs, liftUI.sec, v => { liftUI.sec = v; rerender(); window.scrollTo(0, 0); })}${body}`;
+  return `${seg(secs, liftUI.sec, v => { liftUI.sec = v; rerender(); window.scrollTo(0, 0); })}${isDesk() && liftUI.sec !== 'exercises' ? dflow(body) : body}`;
 }
 
 function workoutHTML() {

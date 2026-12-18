@@ -1,6 +1,6 @@
 // Friends: account sign-in, challenges, leaderboards, chat + cheers.
 import { S, getAuth, setAuth, apiFetch, sync, syncStatus, replaceAll, merge, add, list, resetAll } from '../store.js';
-import { A, sheet, sheetHead, toast, icon, seg, confirmBox } from '../ui.js';
+import { A, sheet, sheetHead, toast, icon, seg, confirmBox, isDesk, dcols } from '../ui.js';
 import { esc, num, today, addDays, prettyDate, shortDate, ago, dayDiff, uid, debounce } from '../util.js';
 import { exAva } from './lift.js';
 import { streakWeeks, e1rm, U } from '../lift.js';
@@ -160,22 +160,27 @@ export function openProfile(id) {
 
 export function renderFriends() {
   const a = getAuth();
-  if (!a) return `<header class="top"><h1>Friends</h1></header>${authHTML()}`;
+  if (!a) return `<header class="top"><h1>Friends</h1></header>${isDesk() ? `<div class="d-narrow">${authHTML()}</div>` : authHTML()}`;
   if (state.challenges == null && !state.loading) loadChallenges();
   const list = state.challenges || [];
   const active = list.filter(c => c.end >= today()), past = list.filter(c => c.end < today());
   const so = state.social;
-  return `<header class="top"><h1>Friends</h1><div class="row gap" style="gap:4px"><button class="icon-btn" aria-label="Find friends" data-a="${A(openSearch)}">${icon('search', 20)}</button><button class="icon-btn" aria-label="Refresh" data-a="${A(loadChallenges)}">${icon('sync', 20)}</button></div></header>
-    <div class="card me-card">${ava(a.user, '')}
+  const top = `<header class="top"><h1>Friends</h1><div class="row gap" style="gap:4px"><button class="icon-btn" aria-label="Find friends" data-a="${A(openSearch)}">${icon('search', 20)}</button><button class="icon-btn" aria-label="Refresh" data-a="${A(loadChallenges)}">${icon('sync', 20)}</button></div></header>`;
+  const meCard = `<div class="card me-card">${ava(a.user, '')}
       <div class="grow"><b>${esc(a.user.display || a.user.username)}</b><div class="muted small">@${esc(a.user.username)} · 🔥 ${loggingStreak()}-day · 💪 ${streakWeeks()}-week gym streak</div>
         <div class="me-counts"><button data-a="${A(() => openSocialList('followers'))}"><b>${so?.followers ?? '–'}</b> followers</button><button data-a="${A(() => openSocialList('following'))}"><b>${so?.followingCount ?? '–'}</b> following</button><button data-a="${A(() => openProfile(a.user.id))}">My profile</button></div></div>
-      <span class="muted tiny" style="align-self:flex-start">${syncStatus.state === 'ok' ? 'Synced ' + ago(syncStatus.at) : syncStatus.state === 'error' ? 'Sync error' : syncStatus.state === 'syncing' ? 'Syncing…' : syncStatus.state === 'offline' ? 'Offline · syncs later' : ''}</span></div>
-    ${seg([{ v: 'feed', label: 'Feed' }, { v: 'challenges', label: `Challenges${active.length ? ` (${active.length})` : ''}` }], state.tab, v => { state.tab = v; rerender(); window.scrollTo(0, 0); })}
+      <span class="muted tiny" style="align-self:flex-start">${syncStatus.state === 'ok' ? 'Synced ' + ago(syncStatus.at) : syncStatus.state === 'error' ? 'Sync error' : syncStatus.state === 'syncing' ? 'Syncing…' : syncStatus.state === 'offline' ? 'Offline · syncs later' : ''}</span></div>`;
+  const main = `${seg([{ v: 'feed', label: 'Feed' }, { v: 'challenges', label: `Challenges${active.length ? ` (${active.length})` : ''}` }], state.tab, v => { state.tab = v; rerender(); window.scrollTo(0, 0); })}
     ${state.err ? `<div class="empty">${esc(state.err)}</div>` : ''}
     ${state.tab === 'feed' ? feedHTML() : `<div class="row gap"><button class="btn grow" data-a="${A(openCreate)}">${icon('trophy', 16)} New challenge</button><button class="btn ghost grow" data-a="${A(openJoin)}">Join with code</button></div>
     ${state.loading && !list.length ? '<div class="loading"><span class="spinner"></span></div>' : ''}
     ${active.length ? `<div class="section-label">Active</div>${active.map(challengeCard).join('')}` : (!state.loading ? `<div class="card pad center"><div style="font-size:42px">🏆</div><b>Compete with friends</b><p class="muted small">Create a challenge, share the code, and race on logging streaks, protein, weight loss, steps, lifting volume, HIIT sessions or VO2 max gains. Only daily totals are shared, never your food diary.</p></div>` : '')}
     ${past.length ? `<div class="section-label">Finished</div>${past.map(challengeCard).join('')}` : ''}`}`;
+  // desktop: feed / challenges in the middle, your card and active challenges alongside
+  if (isDesk()) return `${top}${dcols([main, `${meCard}${state.tab === 'feed' && active.length ? `<div class="section-label">Active challenges</div>${active.map(challengeCard).join('')}` : ''}`], 'side')}`;
+  return `${top}
+    ${meCard}
+    ${main}`;
 }
 
 function challengeCard(c) {

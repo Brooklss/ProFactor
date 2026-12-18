@@ -1,6 +1,6 @@
 // Food diary: day navigation, meals, entries, day actions, nutrient report.
 import { S, list, get, put, del, add, batch, setSingle } from '../store.js';
-import { A, sheet, sheetHead, toast, icon, confirmBox, promptBox } from '../ui.js';
+import { A, sheet, sheetHead, toast, icon, confirmBox, promptBox, isDesk, dcols } from '../ui.js';
 import { esc, num, r0, r1, today, addDays, prettyDate, parseD, DOW, sum, dateRange } from '../util.js';
 import { dayEntries, dayTotals, targetsOn, dayStatus, NUTRIENTS, nutrientGoal, isLogged } from '../calc.js';
 import { miniBar } from '../charts.js';
@@ -21,26 +21,32 @@ export function renderDiary() {
   const ws = addDays(d, -((parseD(d).getDay() - (S().settings.weekStart ?? 1) + 7) % 7));
   const strip = dateRange(ws, addDays(ws, 6));
 
-  return `<header class="top"><button class="icon-btn" data-a="${A(() => setDate(addDays(d, -1)))}">${icon('chevL')}</button>
+  const top = `<header class="top"><button class="icon-btn" data-a="${A(() => setDate(addDays(d, -1)))}">${icon('chevL')}</button>
     <label class="date-title"><h1>${prettyDate(d)}</h1><input type="date" value="${d}" data-ch="${A(el => el.value && setDate(el.value))}"></label>
     <button class="icon-btn" data-a="${A(() => setDate(addDays(d, 1)))}">${icon('chevR')}</button></header>
   <div class="week-strip">${strip.map(x => `<button class="wday ${x === d ? 'on' : ''} ${x === today() ? 'today' : ''}" data-a="${A(() => setDate(x))}">
-    <span>${DOW[parseD(x).getDay()][0]}</span><b>${parseD(x).getDate()}</b><i class="${isLogged(x) ? (Math.abs(dayTotals(x).cal - targetsOn(x).cal) <= targetsOn(x).cal * 0.1 ? 'dot-ok' : 'dot') : ''}"></i></button>`).join('')}</div>
-
-  <div class="card day-sum" data-a="${A(() => openNutrients(d))}">
+    <span>${DOW[parseD(x).getDay()][0]}</span><b>${parseD(x).getDate()}</b><i class="${isLogged(x) ? (Math.abs(dayTotals(x).cal - targetsOn(x).cal) <= targetsOn(x).cal * 0.1 ? 'dot-ok' : 'dot') : ''}"></i></button>`).join('')}</div>`;
+  const daySum = `<div class="card day-sum" data-a="${A(() => openNutrients(d))}">
     <div class="row between"><div><b class="big">${num(r0(t.cal))}</b> <span class="muted">/ ${num(tg.cal)} kcal</span></div><span class="muted small">${num(r0(tg.cal - t.cal))} left ${icon('chevR', 14)}</span></div>
     ${miniBar(t.cal, tg.cal, 'var(--accent)')}
     <div class="grid3 mt">${[['p', 'Protein'], ['c', 'Carbs'], ['f', 'Fat']].map(([k, l]) => `<div><div class="small"><b>${r0(t[k])}</b><span class="muted">/${tg[k]}g</span></div>${miniBar(t[k], tg[k], `var(--${k})`)}<div class="muted tiny">${l}</div></div>`).join('')}</div>
-  </div>
-
-  ${[...meals, ...extraMeals].map(m => mealHTML(d, m, entries.filter(e => e.meal === m))).join('')}
-
-  <div class="card day-actions">
+  </div>`;
+  const mealCards = `${[...meals, ...extraMeals].map(m => mealHTML(d, m, entries.filter(e => e.meal === m))).join('')}`;
+  const actions = `<div class="card day-actions">
     <button class="row-btn" data-a="${A(() => openNote(d))}">${icon('edit', 18)}<span class="grow">${note ? esc(note.text.slice(0, 80)) : 'Add a note'}</span></button>
     <button class="row-btn" data-a="${A(() => copyDay(addDays(d, -1), d))}">${icon('copy', 18)}<span class="grow">Copy yesterday's food here</span></button>
     <button class="row-btn" data-a="${A(() => toggleStatus(d, status))}">${icon('check', 18)}<span class="grow">${status === 'incomplete' ? 'Marked incomplete (excluded from coaching)' : status === 'complete' ? 'Marked complete' : 'Day status: automatic'}</span><span class="muted small">Change</span></button>
     ${entries.length ? `<button class="row-btn danger-text" data-a="${A(async () => { if (await confirmBox(`Delete all ${entries.length} entries for ${prettyDate(d)}?`, { ok: 'Delete', danger: true })) { const old = entries; batch(() => old.forEach(e => del('entries', e.id))); toast('Day cleared', () => batch(() => old.forEach(e => put('entries', e.id, e)))); } })}">${icon('trash', 18)}<span class="grow">Clear day</span></button>` : ''}
   </div>`;
+  // desktop: meals on the left; totals and the full nutrient report stay in view on the right
+  if (isDesk()) return `${top}${dcols([`${mealCards}${actions}`, `${daySum}<div class="card"><div class="card-head"><h3>Nutrients</h3><button class="link" data-a="${A(() => openNutrients(d, 7))}">7-day average</button></div>${nutReportHTML(d)}</div>`], 'side')}`;
+  return `${top}
+
+  ${daySum}
+
+  ${mealCards}
+
+  ${actions}`;
 }
 
 function setDate(x) { diaryUI.date = x; window.dispatchEvent(new Event('pf:render')); }
@@ -97,18 +103,22 @@ function toggleStatus(d, status) {
 
 // Full nutrient report for a day (or average over a range).
 export function openNutrients(d, days = 1) {
+  sheet(sh => `${sheetHead(days === 1 ? `Nutrients · ${prettyDate(d)}` : `Nutrients · ${days}-day average`, sh)}<div class="pad">
+    ${nutReportHTML(d, days)}
+    <p class="muted small mt">Micronutrient totals only include foods with that data (USDA foods are the most complete). Goals are general adult reference values.</p></div>`, { full: true });
+}
+/** Macro and micronutrient bars for a day (or the average over `days` logged days). */
+function nutReportHTML(d, days = 1) {
   const dates = dateRange(addDays(d, -(days - 1)), d).filter(x => days === 1 || isLogged(x));
   const n = dates.length || 1;
   const tot = {};
   for (const x of dates) { const t = dayTotals(x); for (const k in t) tot[k] = (tot[k] || 0) + t[k] / n; }
   const tg = targetsOn(d);
-  sheet(sh => `${sheetHead(days === 1 ? `Nutrients · ${prettyDate(d)}` : `Nutrients · ${days}-day average`, sh)}<div class="pad">
-    <div class="nut-report">
+  return `<div class="nut-report">
       ${[['cal', 'Calories', 'kcal', tg.cal, 'var(--accent)'], ['p', 'Protein', 'g', tg.p, 'var(--p)'], ['c', 'Carbs', 'g', tg.c, 'var(--c)'], ['f', 'Fat', 'g', tg.f, 'var(--f)']].map(([k, l, u, g, col]) => nutRow(l, tot[k], g, u, col, 'target')).join('')}
       <div class="section-label">Details</div>
       ${Object.entries(NUTRIENTS).map(([k, def]) => { const g = nutrientGoal(k, d); return nutRow(def.label, tot[k], g, def.unit, def.kind === 'max' ? 'var(--warn)' : 'var(--ok)', def.kind); }).join('')}
-    </div>
-    <p class="muted small mt">Micronutrient totals only include foods with that data (USDA foods are the most complete). Goals are general adult reference values.</p></div>`, { full: true });
+    </div>`;
 }
 function nutRow(label, v, goal, unit, color, kind) {
   const pct = goal ? r0((v || 0) / goal * 100) : null;

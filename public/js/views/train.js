@@ -1,6 +1,6 @@
 // Train tab: VO2 max tracking, HIIT programs, interval timer, workout log, HR zones.
 import { S, list, get, put, add, del, setSingle } from '../store.js';
-import { A, mount, sheet, sheetHead, toast, icon, seg, confirmBox } from '../ui.js';
+import { A, mount, sheet, sheetHead, toast, icon, seg, confirmBox, isDesk, dflow } from '../ui.js';
 import { esc, num, r0, r1, today, addDays, prettyDate, shortDate, mmss, dayDiff, dateRange, sum, kgTo, wUnit, parseD, DOW } from '../util.js';
 import { lineChart, barChart, splitBar, heatmap } from '../charts.js';
 import { currentWeight, ageOf } from '../calc.js';
@@ -33,7 +33,7 @@ export function renderTrain() {
   return `<header class="top"><div><div class="eyebrow">Cardio</div><h1>Train</h1></div><div class="row gap"><button class="icon-btn filled" data-a="${A(() => openLogSession())}" aria-label="Log session">${icon('plus')}</button></div></header>
     ${modes}
     ${seg(sections, ui.sec, v => { ui.sec = v; window.dispatchEvent(new Event('pf:render')); window.scrollTo(0, 0); }, 'tabs')}
-    ${body}`;
+    ${isDesk() ? dflow(body) : body}`;
 }
 
 function overviewHTML(tests, latest, cat) {

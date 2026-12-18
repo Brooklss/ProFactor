@@ -1,6 +1,6 @@
 // Progress / analytics: weight, energy, nutrition, body, check-ins.
 import { S, list, get, del, put, add } from '../store.js';
-import { A, sheet, sheetHead, toast, icon, seg, confirmBox } from '../ui.js';
+import { A, sheet, sheetHead, toast, icon, seg, confirmBox, isDesk, dcols, dflow } from '../ui.js';
 import { esc, num, r0, r1, today, addDays, dateRange, shortDate, prettyDate, kgTo, wUnit, cmTo, lenUnit, avg, sum, dayDiff, dstr } from '../util.js';
 import { lineChart, barChart, donut, heatmap } from '../charts.js';
 import { periodRange, prevRange, clampRange, periodHeader, delta, compareNote, calendar, legendItem, monthRows, monthsIn, weekStartOf } from './period.js';
@@ -40,7 +40,7 @@ export function renderProgress() {
   return `<header class="top"><div><div class="eyebrow">Analytics</div><h1>Progress</h1></div></header>
     ${seg(secs, progUI.sec, v => { progUI.sec = v; rerender(); window.scrollTo(0, 0); }, 'under scroll')}
     ${progUI.sec !== 'checkins' && progUI.sec !== 'body' ? periodHeader(progUI, firstDate(), rerender) : ''}
-    ${body}`;
+    ${isDesk() && progUI.sec !== 'overview' ? dflow(body) : body}`;
 }
 
 // ---------- shared stats for a date range ----------
@@ -103,6 +103,7 @@ function overviewHTML() {
       <div class="muted tiny" style="margin-top:8px">Bar length = days logged. Color = days on calorie target: <span class="up-text">●</span> 60%+ <span style="color:var(--c)">●</span> 30–60% <span style="color:var(--warn)">●</span> under 30%</div></div>`;
   }
 
+  const calPart = html; html = '';
   html += `<div class="card">${head('fire', 'Nutrition', () => open('nutrition'), 'var(--c)')}
     <div class="stat-grid four" style="margin:0">
       ${st('Avg kcal', cur.cal != null ? num(cur.cal) : '–', delta(cur.cal, prev?.cal, { good: 0 }))}
@@ -132,12 +133,15 @@ function overviewHTML() {
       ${st('Cardio min', cur.cardioMin ?? 0, delta(cur.cardioMin, prev?.cardioMin))}</div></div>
     ${compareNote(kind, P)}`;
 
+  const statsPart = html; html = '';
   // calories chart
   const days = dateRange(a, b);
   const bars = days.length > 62 ? weeklyBars(days) : days.map(d => { const c = r0(dayTotals(d).cal), g = targetsOn(d).cal; return { x: d, y: isLogged(d) ? c : 0, color: calColor(c, g) }; });
   html += `<div class="card mt"><div class="card-head"><h3>Calories</h3><span class="muted small">${days.length > 62 ? 'weekly average' : 'daily'} · dashed = target</span></div>
-    ${barChart(bars, { height: 140, target: targetsOn(b).cal, labels: 'auto', tipFmt: v => `${num(v)} kcal` })}</div>`;
-  return html;
+    ${barChart(bars, { height: isDesk() ? 220 : 140, target: targetsOn(b).cal, labels: 'auto', tipFmt: v => `${num(v)} kcal` })}</div>`;
+  // desktop: calendar beside the summary cards, chart full width below
+  if (isDesk()) return dcols([calPart, statsPart], 'even') + html;
+  return calPart + statsPart + html;
 }
 function weeklyBars(days) {
   // every week in the range gets a slot (empty weeks stay as gaps) so the time axis is even

@@ -851,3 +851,67 @@ input[type=date].input { min-height: 46px; }
 .google-btn { display: flex; align-items: center; justify-content: center; gap: 10px; background: #fff; color: #1f1f1f; border: 1px solid #dadce0; margin-top: 12px; }
 .or-line { display: flex; align-items: center; gap: 10px; margin: 14px 0 10px; color: var(--muted); font-size: 12px; }
 .or-line::before, .or-line::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+
+/* ================= Desktop (≥1024px) =================
+   Everything below only applies on wide screens; the phone layout above is untouched.
+   Sidebar navigation, wide multi-column pages, and sheets that open as centred dialogs. */
+.tabbar .nav-brand, .tabbar .nav-log, .tabbar .nav-foot { display: none; }
+@media (min-width: 1024px) {
+  :root { --side: 248px; }
+  body { padding-left: var(--side); }
+  .view { max-width: 1320px; padding: 26px 40px 72px; }
+  .top { padding-top: 6px; }
+  h1 { font-size: 34px; }
+
+  /* sidebar */
+  .tabbar { top: 0; bottom: 0; right: auto; width: var(--side); flex-direction: column; justify-content: flex-start; align-items: stretch; gap: 2px;
+    padding: 22px 14px 18px; border-top: 0; border-right: 0.5px solid var(--line); background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .tabbar button { flex-direction: row; gap: 13px; font-size: 15px; font-weight: 600; color: var(--muted); padding: 10px 12px; border-radius: 12px; min-width: 0; width: 100%; transition: background .15s, color .15s; }
+  .tabbar button svg { width: 21px; height: 21px; flex: none; }
+  .tabbar button:hover { background: var(--card); color: var(--text); }
+  .tabbar button.on { background: var(--card); color: var(--text); }
+  .tabbar .nav-brand { display: flex; align-items: center; gap: 10px; padding: 2px 10px 20px; font-family: var(--font-d); font-size: 19px; letter-spacing: -0.02em; }
+  .nav-brand img { width: 30px; height: 30px; border-radius: 8px; }
+  .tabbar .nav-log { display: flex; justify-content: center; background: var(--text); color: var(--bg); font-weight: 700; margin-bottom: 14px; }
+  .tabbar .nav-log:hover { background: var(--text); color: var(--bg); opacity: .88; }
+  .tabbar .nav-foot { display: flex; margin-top: auto; }
+  .fab { display: none !important; }
+  .live-bar { left: calc(var(--side) + 24px); right: 24px; bottom: 20px; max-width: 760px; }
+  .netbar { padding-top: 8px; }
+
+  /* sheets become centred dialogs */
+  .sheet { top: 50%; bottom: auto; left: 50%; right: auto; width: min(640px, 92vw); max-height: 88vh; margin: 0; border-radius: 20px;
+    transform: translate(-50%, -47%) scale(.98); opacity: 0; transition: transform .22s cubic-bezier(.2,.8,.2,1), opacity .18s; padding-bottom: 0; }
+  .sheet-wrap.open .sheet { transform: translate(-50%, -50%); opacity: 1; }
+  .sheet.full { height: min(880px, 90vh); }
+  .sheet .grab { display: none; }
+
+  /* columns */
+  .dcols { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  .dcols.even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dcols.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .dcols.side { grid-template-columns: minmax(0, 1fr) 380px; }
+  .dcol { min-width: 0; }
+  .dcol.sticky, .dcols.side > .dcol:last-child { position: sticky; top: 20px; }
+  .dflow { columns: 2 420px; column-gap: 20px; }
+  .dflow > * { break-inside: avoid; }
+  .dflow > .section-title, .dflow > .section-label { break-after: avoid; }
+  .dflow > .section-title:first-child, .dflow > .section-label:first-child { margin-top: 4px; }
+  .dwide { margin-bottom: 20px; }
+  .d-narrow { max-width: 520px; }
+  .card { margin-bottom: 16px; }
+  .tiles { gap: 12px; }
+  .seg.under, .seg.tabs { max-width: 640px; }
+  .d-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .d-kpis .card { margin: 0; }
+  .d-kpi .tile-v { font-size: 28px; }
+  .chart-tall svg { max-height: 260px; }
+  /* --tx is set per chart by unstretchCharts(): undo horizontal stretching of text and dots */
+  .chart text, .chart circle { transform: scaleX(var(--tx, 1)); transform-box: fill-box; transform-origin: center; }
+  .chart text.ylab, .chart text[text-anchor="start"] { transform-origin: left center; }
+  .chart text[text-anchor="end"] { transform-origin: right center; }
+  .card.press:hover, .card.tile:hover, button.card:hover { background: var(--card2); }
+}
+@media (min-width: 1560px) {
+  .dflow { columns: 3 380px; }
+}

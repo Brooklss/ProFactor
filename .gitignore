@@ -1,3 +1,5 @@
 node_modules/
-data/
+/data/
+# study photos stay local (benchmark photos are re-downloadable; your own meal photos are personal)
+study/data/*/photos/
 .env

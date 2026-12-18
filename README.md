@@ -40,6 +40,13 @@ A personal nutrition coach + VO2 max trainer + friend challenges, built as an in
 
 **Also**: water, steps, body measurements, body fat, progress photos (stay on device), fasting timer, badges, dark/light theme, JSON backup/import, CSV export, works offline.
 
+## Research: how accurate is the photo AI?
+
+[`study/`](study/README.md) is a reproducible evaluation of the photo logging against weighed meals
+(the Nutrition5k benchmark plus self-weighed Ethiopian home meals): calorie and macro error with bootstrap
+confidence intervals, paired Wilcoxon tests between models and input types, consistency and reliability.
+It imports the app's production prompt from `lib/food-ai.js`, so it measures exactly what ships.
+
 ## Run locally
 
 Requires Node 22.13+ (uses built-in `node:sqlite`).

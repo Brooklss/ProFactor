@@ -18,8 +18,12 @@ const PORT = Number(process.env.PORT || 3000);
 const DATA_DIR = process.env.DATA_DIR || path.join(here, 'data');
 const PUBLIC = path.join(here, 'public');
 const FDC_KEY = process.env.FDC_API_KEY || 'DEMO_KEY';
-const GEMINI_KEY = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '';
-const GEMINI_MODELS = (process.env.GEMINI_MODEL || 'gemini-flash-lite-latest,gemini-3.5-flash-lite,gemini-flash-latest').split(',').map(s => s.trim()).filter(Boolean);
+// several keys (GEMINI_API_KEY, GEMINI_API_KEY_2, _3 … or a comma list): when one hits its limit, the next is used
+const GEMINI_KEYS = [...new Set([process.env.GEMINI_API_KEY, process.env.GOOGLE_API_KEY, ...Object.keys(process.env).filter(k => /^GEMINI_API_KEY_\d+$/.test(k)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map(k => process.env[k])]
+  .flatMap(v => String(v || '').split(',')).map(s => s.trim()).filter(Boolean))];
+const GEMINI_KEY = GEMINI_KEYS[0] || '';
+// strongest first; busy or unavailable models fall through to the next
+const GEMINI_MODELS = (process.env.GEMINI_MODEL || 'gemini-4-hydrogen,gemini-3.8-flash,gemini-3.5-flash,gemini-flash-lite-latest,gemini-3.5-flash-lite').split(',').map(s => s.trim()).filter(Boolean);
 const AI_PROVIDER = GEMINI_KEY ? 'gemini' : (process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN) ? 'anthropic' : null;
 const AI_ENABLED = !!AI_PROVIDER;
 const AI_MODEL = process.env.AI_MODEL || 'claude-opus-5-5';
@@ -318,35 +322,61 @@ function cleanAI(out) {
   })).filter(it => it.cal > 0 || it.p + it.c + it.f > 0);
   return { items, notes: String(out?.notes || '').slice(0, 300) };
 }
-/** Calls Gemini with a JSON response schema, trying each configured model in turn. */
+/** Calls Gemini with a JSON response schema. Models go strongest first; if one hasn't answered after a few seconds the
+ *  next one starts too, and the first good answer wins. A key that hits its limit hands over to the next key. */
+const gemCool = new Map(); // 'keyIndex|model', 'keyIndex|*' or '*|model' -> time it can be tried again
+const coolUntil = k => (gemCool.get(k) || 0) > Date.now();
+const GEM_STAGGER = 5000; // head start each stronger model gets
+const gemErr = (msg, status) => Object.assign(new Error(msg), { status });
 async function geminiJSON({ parts, system, schema, temperature = 0.2, what = 'estimate' }) {
-  let lastErr;
-  for (const [mi, model] of GEMINI_MODELS.entries()) {
-    // free-tier models are sometimes busy: try the fast one first, then fall back to the others
-    const last = mi === GEMINI_MODELS.length - 1;
-    let r;
-    try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_KEY },
-      body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts }],
-        generationConfig: { temperature, responseMimeType: 'application/json', responseSchema: schema } }),
-      signal: AbortSignal.timeout(last ? 40000 : 20000),
-    }); } catch (e) { lastErr = Object.assign(new Error('The AI took too long. Try again.'), { status: 504 }); if (last) throw lastErr; continue; }
-    const j = await r.json().catch(() => ({}));
-    if (r.status === 404 || ((r.status === 503 || r.status === 500) && !last)) { lastErr = new Error(`Model ${model} unavailable`); continue; }
-    if (r.status === 503) throw Object.assign(new Error('Google’s free AI is busy right now. Try again in a minute.'), { status: 503 });
-    if (r.status === 429) throw Object.assign(new Error('Free AI limit reached for now. Try again in a minute (or tomorrow if the daily limit is used up).'), { status: 429 });
-    if (r.status === 400 || r.status === 401 || r.status === 403) {
-      if (/api key|permission|unauth/i.test(j.error?.message || '')) throw Object.assign(new Error('The Gemini key on the server was rejected.'), { status: 503 });
-      throw Object.assign(new Error(`AI error: ${j.error?.message || r.status}`), { status: 502 });
+  const started = Date.now(), body = JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts }],
+    generationConfig: { temperature, responseMimeType: 'application/json', responseSchema: schema } });
+  const stop = new AbortController();
+  // one model, trying each key in turn; resolves with the parsed JSON or rejects with an error carrying .kind
+  const tryModel = async model => {
+    let limited = false;
+    for (const [ki, key] of GEMINI_KEYS.entries()) {
+      if (coolUntil(ki + '|' + model) || coolUntil(ki + '|*')) { limited = true; continue; }
+      let r;
+      try { r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body,
+        signal: AbortSignal.any([stop.signal, AbortSignal.timeout(45000)]) });
+      } catch (e) { if (!stop.signal.aborted) gemCool.set('*|' + model, Date.now() + 3 * 6e4); throw Object.assign(gemErr('The AI took too long. Try again.', 504), { kind: 'busy' }); }
+      const j = await r.json().catch(() => ({})), msg = j.error?.message || '';
+      if (r.status === 429) { limited = true; gemCool.set(ki + '|' + model, Date.now() + (/per.?day|daily/i.test(msg) ? 3 * 36e5 : 6e4)); continue; }
+      if ((r.status === 400 || r.status === 401 || r.status === 403) && /api key|permission|unauth|expired/i.test(msg)) { gemCool.set(ki + '|*', Date.now() + 36e5); console.warn(`Gemini key #${ki + 1} rejected`); continue; }
+      if (r.status === 404) { gemCool.set('*|' + model, Date.now() + 36e5); throw Object.assign(gemErr(`Model ${model} unavailable`, 502), { kind: 'gone' }); }
+      if (r.status === 503 || r.status === 500) { gemCool.set('*|' + model, Date.now() + 3 * 6e4); throw Object.assign(gemErr('Google’s free AI is busy right now. Try again in a minute.', 503), { kind: 'busy' }); }
+      if (!r.ok) throw Object.assign(gemErr(`AI error: ${msg || r.status}`, 502), { kind: 'error' });
+      const cand = j.candidates?.[0];
+      if (!cand || cand.finishReason === 'SAFETY' || cand.finishReason === 'PROHIBITED_CONTENT') throw Object.assign(gemErr(`The AI declined to ${what} this.`, 422), { kind: 'declined' });
+      const txt = (cand.content?.parts || []).map(x => x.text || '').join('');
+      try { const out = JSON.parse(txt.replace(/^```(?:json)?|```$/g, '').trim()); console.log(`AI: ${model} (key #${ki + 1}) ${Date.now() - started}ms`); return out; }
+      catch { throw Object.assign(gemErr('The AI reply could not be read. Try again.', 502), { kind: 'error' }); }
     }
-    if (!r.ok) { lastErr = Object.assign(new Error(`AI error: ${j.error?.message || r.status}`), { status: 502 }); continue; }
-    const cand = j.candidates?.[0];
-    if (!cand || cand.finishReason === 'SAFETY' || cand.finishReason === 'PROHIBITED_CONTENT') throw Object.assign(new Error(`The AI declined to ${what} this.`), { status: 422 });
-    const txt = (cand.content?.parts || []).map(x => x.text || '').join('');
-    try { return JSON.parse(txt.replace(/^```(?:json)?|```$/g, '').trim()); }
-    catch { lastErr = Object.assign(new Error('The AI reply could not be read. Try again.'), { status: 502 }); }
-  }
-  throw lastErr || new Error('AI unavailable');
+    throw Object.assign(gemErr('Free AI limit reached for now. Try again in a minute (or tomorrow if the daily limit is used up).', 429), { kind: limited ? 'limit' : 'nokey' });
+  };
+  // models that were busy a moment ago go to the back instead of making everyone wait for them
+  const models = [...GEMINI_MODELS.filter(m => !coolUntil('*|' + m)), ...GEMINI_MODELS.filter(m => coolUntil('*|' + m))];
+  return new Promise((resolve, reject) => {
+    const errs = [], pending = new Set(); let done = false, launched = 0, timer;
+    // stronger models still thinking when a weaker one answered are busy: skip them for 2 minutes
+    const finish = () => { done = true; clearTimeout(timer); for (const m of pending) gemCool.set('*|' + m, Date.now() + 2 * 6e4); stop.abort(); };
+    const launch = () => {
+      if (done || launched >= models.length) return;
+      const model = models[launched++]; pending.add(model);
+      tryModel(model).then(out => { pending.delete(model); if (!done) { finish(); resolve(out); } }, e => {
+        pending.delete(model);
+        if (done) return;
+        if (e.kind === 'declined') { finish(); reject(e); return; }
+        errs.push(e);
+        if (errs.length === models.length) { finish(); const pick = errs.find(x => x.kind === 'busy') || errs.find(x => x.kind === 'limit') || errs[0]; reject(pick); return; }
+        clearTimeout(timer); launch(); // failed fast: start the next one now
+      });
+      clearTimeout(timer); timer = setTimeout(launch, GEM_STAGGER);
+    };
+    launch();
+  });
 }
 async function geminiEstimate({ text, image }) {
   const parts = [];

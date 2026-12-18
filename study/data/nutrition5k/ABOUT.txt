@@ -1,0 +1,1 @@
+Nutrition5k test split, stratified sample of 56 dishes (seed 7); Thames et al., CVPR 2021, CC BY 4.0

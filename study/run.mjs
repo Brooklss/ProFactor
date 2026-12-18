@@ -4,6 +4,7 @@
 //
 //   node study/run.mjs --sets nutrition5k,my-meals --models gemini-4-hydrogen,gemini-flash-lite-latest
 //   node study/run.mjs --limit 10 --reps 2 --conditions photo,photo+text
+//   node study/run.mjs --timeout 60 --retries 1   (give up on overloaded models sooner; failed calls are retried next run)
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -29,6 +30,7 @@ async function main() {
   const models = list(arg('models', DEFAULT_MODELS.join(',')));
   const conditions = list(arg('conditions', CONDITIONS.join(',')));
   const reps = Number(arg('reps', 1)), limit = Number(arg('limit', Infinity)), gap = Number(arg('gap', 2500));
+  const timeoutMs = Number(arg('timeout', 90)) * 1000, retries = Number(arg('retries', 3));
   for (const c of conditions) if (!CONDITIONS.includes(c)) throw new Error(`Unknown condition ${c}. Use: ${CONDITIONS.join(', ')}`);
   if (!sets.length) throw new Error('No data sets in study/data. Run: node study/fetch-nutrition5k.mjs (or add study/data/my-meals/meals.csv)');
   const keys = loadKeys();
@@ -57,7 +59,7 @@ async function main() {
     parts.push({ text: AI_PROMPT(j.cond === 'photo' ? '' : j.meal.description) });
     let res;
     for (;;) {
-      res = await callGemini({ model: j.model, parts, keys, cooldown });
+      res = await callGemini({ model: j.model, parts, keys, cooldown, timeoutMs, retries });
       if (res.kind !== 'limit') break;
       // every key is rate-limited for this model: wait if it's a per-minute limit, otherwise stop using the model
       const until = Math.min(...keys.map((_, ki) => cooldown.get(`${ki}|${j.model}`) || 0));

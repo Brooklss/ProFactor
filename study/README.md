@@ -32,7 +32,8 @@ npm test                            # unit tests for the statistics
 ```
 
 Useful options for `run.mjs`: `--sets nutrition5k,my-meals`, `--models a,b`, `--conditions photo,photo+text`,
-`--reps 3` (repeat each call to measure consistency), `--limit 10` (a quick pilot), `--gap 2500` (ms between calls).
+`--reps 3` (repeat each call to measure consistency), `--limit 10` (a quick pilot), `--gap 2500` (ms between calls),
+`--timeout 60 --retries 1` (give up on an overloaded model sooner; failed calls are retried on the next run).
 Keys come from `GEMINI_API_KEY`, `GEMINI_API_KEY_2`, … in `.env`; when every key hits a daily limit the run stops
 and simply continues next time.
 

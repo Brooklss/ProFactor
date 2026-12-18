@@ -42,7 +42,7 @@ export function analyze({ meals, preds }, { attempts = [] } = {}) {
   const first = preds.filter(p => p.rep === 0);
   const models = [...new Set(preds.map(p => p.model))].sort((a, b) => (DEFAULT_MODELS.indexOf(a) + 1 || 99) - (DEFAULT_MODELS.indexOf(b) + 1 || 99) || a.localeCompare(b));
   const conds = CONDITIONS.filter(c => preds.some(p => p.cond === c));
-  const out = { promptVersion: PROMPT_VERSION, generated: new Date().toISOString(), meals: meals.size, conditions: [], models, versions: {} };
+  const out = { promptVersion: PROMPT_VERSION, generated: new Date().toISOString(), meals: new Set(preds.map(p => p.key)).size, conditions: [], models, versions: {} };
   for (const p of preds) (out.versions[p.model] ||= new Set()).add(p.modelVersion);
   for (const k in out.versions) out.versions[k] = [...out.versions[k]];
 

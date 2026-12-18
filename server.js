@@ -894,7 +894,7 @@ async function api(req, res, url) {
   const m = req.method;
 
   if (p === '/api/ping') return json(res, 200, { ok: true, up: Math.round(process.uptime()) });
-  if (p === '/api/config') return json(res, 200, { ai: AI_ENABLED, googleClientId: GOOGLE_CLIENT_ID, challengeTypes: CHALLENGE_TYPES, pushKey: VAPID.publicKey, version: (process.env.RENDER_GIT_COMMIT || 'local').slice(0, 7) });
+  if (p === '/api/config') return json(res, 200, { ai: AI_ENABLED, aiKeys: GEMINI_KEYS.length, googleClientId: GOOGLE_CLIENT_ID, challengeTypes: CHALLENGE_TYPES, pushKey: VAPID.publicKey, version: (process.env.RENDER_GIT_COMMIT || 'local').slice(0, 7) });
 
   if (p === '/api/register' && m === 'POST') {
     if (!rateLimit('reg:' + ipOf(req), 10, 36e5)) return json(res, 429, { error: 'Too many attempts, try later' });

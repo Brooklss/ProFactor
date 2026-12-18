@@ -1,0 +1,65 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1562774099",
+ "model": "gemini-4-hydrogen",
+ "modelVersion": "gemini-4-hydrogen",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 5046,
+ "usage": {
+  "promptTokenCount": 1765,
+  "candidatesTokenCount": 177,
+  "totalTokenCount": 2425,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 701
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "candidatesTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 177
+   }
+  ],
+  "thoughtsTokenCount": 483,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:23:48.253Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Mixed salad greens",
+    "portion": "1 cup loosely packed",
+    "grams": 30,
+    "cal": 5,
+    "p": 0.5,
+    "c": 1,
+    "f": 0.1,
+    "fiber": 0.6,
+    "sugar": 0.2,
+    "sodium": 10,
+    "satfat": 0
+   },
+   {
+    "name": "Vinaigrette dressing",
+    "portion": "1 teaspoon, lightly coated",
+    "grams": 5,
+    "cal": 23,
+    "p": 0,
+    "c": 0.3,
+    "f": 2.5,
+    "fiber": 0,
+    "sugar": 0.2,
+    "sodium": 40,
+    "satfat": 0.4
+   }
+  ],
+  "notes": "Estimated a small side portion of mixed leafy greens lightly tossed with about 1 teaspoon of oil-and-vinegar dressing based on leaf sheen."
+ }
+}

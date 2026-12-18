@@ -1,0 +1,97 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1566850031",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 8907,
+ "usage": {
+  "promptTokenCount": 1328,
+  "candidatesTokenCount": 638,
+  "totalTokenCount": 1966,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 264
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:16:05.473Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Grilled Chicken Breast, diced",
+    "portion": "1 cup diced",
+    "grams": 140,
+    "cal": 231,
+    "p": 43.4,
+    "c": 0,
+    "f": 5,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 105,
+    "satfat": 1.1
+   },
+   {
+    "name": "Caesar Dressing",
+    "portion": "3 tablespoons",
+    "grams": 45,
+    "cal": 225,
+    "p": 0.5,
+    "c": 1.5,
+    "f": 24,
+    "fiber": 0,
+    "sugar": 0.5,
+    "sodium": 285,
+    "satfat": 3.6
+   },
+   {
+    "name": "Cherry Tomatoes",
+    "portion": "1/2 cup",
+    "grams": 75,
+    "cal": 13.5,
+    "p": 0.7,
+    "c": 3,
+    "f": 0.2,
+    "fiber": 0.9,
+    "sugar": 2,
+    "sodium": 4,
+    "satfat": 0
+   },
+   {
+    "name": "Shredded Carrots",
+    "portion": "1/4 cup",
+    "grams": 30,
+    "cal": 12.3,
+    "p": 0.3,
+    "c": 2.9,
+    "f": 0.1,
+    "fiber": 0.8,
+    "sugar": 1.4,
+    "sodium": 20,
+    "satfat": 0
+   },
+   {
+    "name": "Red Onion, sliced",
+    "portion": "2 tablespoons",
+    "grams": 20,
+    "cal": 8,
+    "p": 0.2,
+    "c": 1.8,
+    "f": 0,
+    "fiber": 0.3,
+    "sugar": 0.9,
+    "sodium": 1,
+    "satfat": 0
+   }
+  ],
+  "notes": "Portions were estimated based on standard bowl capacity for a single chicken caesar salad preparation."
+ }
+}

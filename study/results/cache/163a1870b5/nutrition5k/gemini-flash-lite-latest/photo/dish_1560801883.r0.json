@@ -1,0 +1,97 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1560801883",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 5742,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 585,
+  "totalTokenCount": 1899,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:10:57.986Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Breaded Chicken",
+    "portion": "1 small piece",
+    "grams": 50,
+    "cal": 115,
+    "p": 12,
+    "c": 6,
+    "f": 5,
+    "fiber": 0.5,
+    "sugar": 0.5,
+    "sodium": 220,
+    "satfat": 1
+   },
+   {
+    "name": "Roasted Sweet Potato",
+    "portion": "4 small cubes",
+    "grams": 40,
+    "cal": 35,
+    "p": 0.5,
+    "c": 8,
+    "f": 0.2,
+    "fiber": 1.2,
+    "sugar": 3,
+    "sodium": 15,
+    "satfat": 0
+   },
+   {
+    "name": "Steamed Cauliflower",
+    "portion": "2 small florets",
+    "grams": 35,
+    "cal": 9,
+    "p": 0.7,
+    "c": 1.7,
+    "f": 0.1,
+    "fiber": 0.8,
+    "sugar": 0.8,
+    "sodium": 10,
+    "satfat": 0
+   },
+   {
+    "name": "Pepperoni Pizza",
+    "portion": "1 slice",
+    "grams": 90,
+    "cal": 240,
+    "p": 10,
+    "c": 24,
+    "f": 11,
+    "fiber": 1.5,
+    "sugar": 2,
+    "sodium": 520,
+    "satfat": 5
+   },
+   {
+    "name": "Meat Tibs / Siga Wat",
+    "portion": "small mixed portion",
+    "grams": 60,
+    "cal": 150,
+    "p": 14,
+    "c": 1,
+    "f": 10,
+    "fiber": 0.2,
+    "sugar": 0,
+    "sodium": 210,
+    "satfat": 3.5
+   }
+  ],
+  "notes": "Portions are estimated as small sampler portions based on visual size on the plate."
+ }
+}

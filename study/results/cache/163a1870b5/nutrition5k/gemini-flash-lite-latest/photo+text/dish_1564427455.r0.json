@@ -1,0 +1,71 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1564427455",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 7447,
+ "usage": {
+  "promptTokenCount": 1322,
+  "candidatesTokenCount": 396,
+  "totalTokenCount": 1718,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 258
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:00:56.447Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Grilled Chicken",
+    "portion": "1/2 cup diced",
+    "grams": 85,
+    "cal": 140,
+    "p": 26,
+    "c": 0,
+    "f": 3,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 75,
+    "satfat": 0.8
+   },
+   {
+    "name": "Cherry Tomatoes",
+    "portion": "1/3 cup",
+    "grams": 50,
+    "cal": 9,
+    "p": 0.4,
+    "c": 2,
+    "f": 0.1,
+    "fiber": 0.6,
+    "sugar": 1.3,
+    "sodium": 3,
+    "satfat": 0
+   },
+   {
+    "name": "Olives",
+    "portion": "10 medium",
+    "grams": 30,
+    "cal": 35,
+    "p": 0.3,
+    "c": 1.8,
+    "f": 3.3,
+    "fiber": 0.9,
+    "sugar": 0,
+    "sodium": 220,
+    "satfat": 0.5
+   }
+  ],
+  "notes": "Portions were estimated visually based on the metal mixing bowl size for a light snack or salad base."
+ }
+}

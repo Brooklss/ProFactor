@@ -1,0 +1,58 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1565034661",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 2894,
+ "usage": {
+  "promptTokenCount": 1353,
+  "candidatesTokenCount": 255,
+  "totalTokenCount": 1608,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 289
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:56:26.270Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Cheese Pizza Slice",
+    "portion": "1 slice",
+    "grams": 120,
+    "cal": 310,
+    "p": 13,
+    "c": 35,
+    "f": 12,
+    "fiber": 2,
+    "sugar": 3,
+    "sodium": 640,
+    "satfat": 5.5
+   },
+   {
+    "name": "Mixed Greens and Arugula Salad with Dressing",
+    "portion": "1.5 cups",
+    "grams": 100,
+    "cal": 95,
+    "p": 2,
+    "c": 4,
+    "f": 8,
+    "fiber": 2,
+    "sugar": 2,
+    "sodium": 180,
+    "satfat": 1
+   }
+  ],
+  "notes": "Estimated one standard slice of cheese pizza and a side mixed green salad dressed with olive oil and vinegar."
+ }
+}

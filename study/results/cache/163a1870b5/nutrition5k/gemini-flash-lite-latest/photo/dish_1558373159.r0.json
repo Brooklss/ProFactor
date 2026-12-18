@@ -1,0 +1,71 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1558373159",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 13716,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 306,
+  "totalTokenCount": 1620,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:13:10.868Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Apple",
+    "portion": "1 medium apple",
+    "grams": 182,
+    "cal": 95,
+    "p": 0.5,
+    "c": 25,
+    "f": 0.3,
+    "fiber": 4.4,
+    "sugar": 19,
+    "sodium": 2,
+    "satfat": 0.1
+   },
+   {
+    "name": "Almonds",
+    "portion": "1 cup",
+    "grams": 143,
+    "cal": 828,
+    "p": 30.2,
+    "c": 30.6,
+    "f": 71.4,
+    "fiber": 17.5,
+    "sugar": 6.3,
+    "sodium": 1,
+    "satfat": 5.4
+   },
+   {
+    "name": "Chorizo Sausage",
+    "portion": "4 sliced links",
+    "grams": 112,
+    "cal": 504,
+    "p": 16.8,
+    "c": 2.2,
+    "f": 46.5,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 1050,
+    "satfat": 15.7
+   }
+  ],
+  "notes": "Portions were estimated from the plate size, showing one medium apple, one cup of almonds, and four sliced pieces of cured chorizo sausage."
+ }
+}

@@ -1,0 +1,97 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1563551164",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 3394,
+ "usage": {
+  "promptTokenCount": 1328,
+  "candidatesTokenCount": 561,
+  "totalTokenCount": 1889,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 264
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:56:38.859Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Egg whites",
+    "portion": "1/2 cup cooked",
+    "grams": 120,
+    "cal": 62,
+    "p": 13,
+    "c": 1,
+    "f": 0,
+    "fiber": 0,
+    "sugar": 1,
+    "sodium": 200,
+    "satfat": 0
+   },
+   {
+    "name": "Sweet potato",
+    "portion": "1/4 cup cubed, roasted",
+    "grams": 50,
+    "cal": 43,
+    "p": 1,
+    "c": 10,
+    "f": 0,
+    "fiber": 1,
+    "sugar": 2,
+    "sodium": 3,
+    "satfat": 0
+   },
+   {
+    "name": "Bagel",
+    "portion": "1/2 whole bagel",
+    "grams": 50,
+    "cal": 135,
+    "p": 5,
+    "c": 27,
+    "f": 1,
+    "fiber": 1,
+    "sugar": 3,
+    "sodium": 220,
+    "satfat": 0
+   },
+   {
+    "name": "Cream cheese",
+    "portion": "1 tablespoon",
+    "grams": 15,
+    "cal": 51,
+    "p": 1,
+    "c": 1,
+    "f": 5,
+    "fiber": 0,
+    "sugar": 1,
+    "sodium": 48,
+    "satfat": 3
+   },
+   {
+    "name": "Olive oil",
+    "portion": "1 teaspoon used for roasting",
+    "grams": 5,
+    "cal": 40,
+    "p": 0,
+    "c": 0,
+    "f": 5,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 0,
+    "satfat": 1
+   }
+  ],
+  "notes": "Portions were estimated based on a visual assessment of the plate contents including half a bagel with cream cheese, egg whites, and roasted sweet potato cubes."
+ }
+}

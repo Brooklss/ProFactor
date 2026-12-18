@@ -1,0 +1,45 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1566416701",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 5088,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 144,
+  "totalTokenCount": 1458,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:54:16.230Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Chicken and salad remnants",
+    "portion": "Small leftover portion",
+    "grams": 50,
+    "cal": 75,
+    "p": 10,
+    "c": 2,
+    "f": 3,
+    "fiber": 0.5,
+    "sugar": 0.5,
+    "sodium": 120,
+    "satfat": 0.8
+   }
+  ],
+  "notes": "Estimated based on the visible leftover remnants of cooked chicken and greens on the plate."
+ }
+}

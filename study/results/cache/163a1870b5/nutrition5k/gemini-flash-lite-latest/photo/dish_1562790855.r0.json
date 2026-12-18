@@ -1,0 +1,71 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1562790855",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 12512,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 359,
+  "totalTokenCount": 1673,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:14:50.250Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Sliced poultry breast",
+    "portion": "1 fillet",
+    "grams": 140,
+    "cal": 220,
+    "p": 30,
+    "c": 2,
+    "f": 9,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 240,
+    "satfat": 2
+   },
+   {
+    "name": "Grain and green vegetable stew mixture",
+    "portion": "1 cup",
+    "grams": 180,
+    "cal": 210,
+    "p": 7,
+    "c": 25,
+    "f": 9,
+    "fiber": 4,
+    "sugar": 2,
+    "sodium": 320,
+    "satfat": 1.5
+   },
+   {
+    "name": "Fresh baby spinach leaves",
+    "portion": "1 cup",
+    "grams": 30,
+    "cal": 7,
+    "p": 1,
+    "c": 1,
+    "f": 0.1,
+    "fiber": 0.7,
+    "sugar": 0.1,
+    "sodium": 24,
+    "satfat": 0
+   }
+  ],
+  "notes": "Assumed poultry breast is lightly cooked with oil, paired with a grain-vegetable stew and fresh spinach."
+ }
+}

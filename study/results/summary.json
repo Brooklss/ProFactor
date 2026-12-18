@@ -1,0 +1,275 @@
+{
+ "promptVersion": "163a1870b5",
+ "generated": "2026-12-18T23:17:33.176Z",
+ "meals": 55,
+ "conditions": [
+  {
+   "cond": "photo",
+   "label": "Photo only",
+   "commonMeals": 52,
+   "rows": [
+    {
+     "model": "gemini-4-hydrogen",
+     "included": false,
+     "n": 12,
+     "mae": 48.916666666666664,
+     "mape": 49.798075115258335,
+     "medianApe": 35.965811965811966,
+     "bias": 4.992792819820302,
+     "within20": 0.4166666666666667,
+     "r": 0.3386310484305633,
+     "mapeCI": [
+      27.881029994367058,
+      74.48104671266918
+     ],
+     "maeCI": [
+      26.17458333333333,
+      76.1925
+     ],
+     "proteinMAE": 0.8666666666666666,
+     "carbsMAE": 5.375,
+     "fatMAE": 2.891666666666667,
+     "massMAPE": 32.82046991603243,
+     "consistencyCV": null,
+     "repeatedMeals": 0,
+     "latencyMedian": 18.4135,
+     "latencyP90": 49.8498
+    },
+    {
+     "model": "gemini-3.8-flash",
+     "included": false,
+     "n": 6,
+     "mae": 55.08333333333332,
+     "mape": 52.796255358169596,
+     "medianApe": 42.95074946466809,
+     "bias": 5.313304255149423,
+     "within20": 0.3333333333333333,
+     "r": 0.31723322251743963,
+     "mapeCI": [
+      19.32371769692317,
+      99.08364648918237
+     ],
+     "maeCI": [
+      14.866666666666669,
+      102.60000000000001
+     ],
+     "proteinMAE": 0.75,
+     "carbsMAE": 5.366666666666666,
+     "fatMAE": 3.533333333333333,
+     "massMAPE": 31.965812685790443,
+     "consistencyCV": null,
+     "repeatedMeals": 0,
+     "latencyMedian": 46.911,
+     "latencyP90": 71.887
+    },
+    {
+     "model": "gemini-flash-lite-latest",
+     "included": true,
+     "n": 52,
+     "mae": 102.56346153846154,
+     "mape": 38.92814443903337,
+     "medianApe": 33.03717353728824,
+     "bias": -3.47944162506347,
+     "within20": 0.3269230769230769,
+     "r": 0.8093003842693464,
+     "mapeCI": [
+      29.502301270166893,
+      50.16008168607347
+     ],
+     "maeCI": [
+      76.21326923076923,
+      132.71240384615382
+     ],
+     "proteinMAE": 7.176923076923079,
+     "carbsMAE": 8.526923076923076,
+     "fatMAE": 8.834615384615383,
+     "massMAPE": 34.28605195918907,
+     "consistencyCV": null,
+     "repeatedMeals": 0,
+     "latencyMedian": 5.6025,
+     "latencyP90": 12.629
+    }
+   ],
+   "best": "gemini-flash-lite-latest",
+   "vsBest": [],
+   "byGroup": []
+  },
+  {
+   "cond": "photo+text",
+   "label": "Photo + description",
+   "commonMeals": 50,
+   "rows": [
+    {
+     "model": "gemini-4-hydrogen",
+     "included": false,
+     "n": 10,
+     "mae": 37.76,
+     "mape": 43.21059238454686,
+     "medianApe": 23.658778901734106,
+     "bias": 19.04709976187913,
+     "within20": 0.5,
+     "r": 0.6242895343165238,
+     "mapeCI": [
+      19.284691134059745,
+      69.38089740422505
+     ],
+     "maeCI": [
+      19.36800000000001,
+      59.09049999999999
+     ],
+     "proteinMAE": 1.1400000000000001,
+     "carbsMAE": 3.930000000000001,
+     "fatMAE": 2.7300000000000004,
+     "massMAPE": 35.32195745304692,
+     "consistencyCV": null,
+     "repeatedMeals": 0,
+     "latencyMedian": 12.3565,
+     "latencyP90": 41.373799999999996
+    },
+    {
+     "model": "gemini-3.8-flash",
+     "included": false,
+     "n": 5,
+     "mae": 39,
+     "mape": 37.14927077258555,
+     "medianApe": 26.222222222222225,
+     "bias": 20.1863934443903,
+     "within20": 0.4,
+     "r": 0.6772038304830235,
+     "mapeCI": [
+      17.43271859803652,
+      64.23565339581027
+     ],
+     "maeCI": [
+      14.360000000000003,
+      63.7
+     ],
+     "proteinMAE": 1.0000000000000002,
+     "carbsMAE": 5.7,
+     "fatMAE": 1.2399999999999998,
+     "massMAPE": 29.54194577352472,
+     "consistencyCV": null,
+     "repeatedMeals": 0,
+     "latencyMedian": 50.072,
+     "latencyP90": 56.4908
+    },
+    {
+     "model": "gemini-flash-lite-latest",
+     "included": true,
+     "n": 50,
+     "mae": 102.35400000000001,
+     "mape": 38.68343063175976,
+     "medianApe": 29.695082697664283,
+     "bias": 0.8045068238331032,
+     "within20": 0.3,
+     "r": 0.8065325249129724,
+     "mapeCI": [
+      30.923351066231294,
+      48.36951364752439
+     ],
+     "maeCI": [
+      79.57355,
+      128.34209999999996
+     ],
+     "proteinMAE": 7.925999999999999,
+     "carbsMAE": 8.269999999999998,
+     "fatMAE": 6.933999999999998,
+     "massMAPE": 31.54456439694198,
+     "consistencyCV": null,
+     "repeatedMeals": 0,
+     "latencyMedian": 5.7235,
+     "latencyP90": 11.359100000000002
+    }
+   ],
+   "best": "gemini-flash-lite-latest",
+   "vsBest": [],
+   "byGroup": []
+  }
+ ],
+ "models": [
+  "gemini-4-hydrogen",
+  "gemini-3.8-flash",
+  "gemini-flash-lite-latest"
+ ],
+ "versions": {
+  "gemini-3.8-flash": [
+   "gemini-3.8-flash"
+  ],
+  "gemini-4-hydrogen": [
+   "gemini-4-hydrogen"
+  ],
+  "gemini-flash-lite-latest": [
+   "gemini-3.5-flash-lite"
+  ]
+ },
+ "contextEffect": [
+  {
+   "model": "gemini-4-hydrogen",
+   "n": 8,
+   "photoMAPE": 48.23531648797735,
+   "withTextMAPE": 36.73519174735379,
+   "meanDiff": -11.500124740623557,
+   "ci": [
+    -38.0391741756221,
+    11.096230286803792
+   ],
+   "W": 5,
+   "z": -1.0482848367219184,
+   "p": 0.29450744921463756
+  },
+  {
+   "model": "gemini-3.8-flash",
+   "n": 3,
+   "photoMAPE": 71.56935277914026,
+   "withTextMAPE": 43.459039377506066,
+   "meanDiff": -28.11031340163419,
+   "ci": [
+    -74.1138560687433,
+    11.560693641618494
+   ],
+   "W": null,
+   "z": null,
+   "p": null
+  },
+  {
+   "model": "gemini-flash-lite-latest",
+   "n": 47,
+   "photoMAPE": 37.93574693700923,
+   "withTextMAPE": 38.40351988289913,
+   "meanDiff": 0.46777294588990487,
+   "ci": [
+    -10.391892260988506,
+    10.172275586246867
+   ],
+   "W": 441,
+   "z": 0.40995956792730187,
+   "p": 0.6818356972412469
+  }
+ ],
+ "reliability": [
+  {
+   "model": "gemini-4-hydrogen",
+   "calls": 34,
+   "ok": 22,
+   "successRate": 0.6470588235294118,
+   "busy": 12,
+   "other": 0
+  },
+  {
+   "model": "gemini-3.8-flash",
+   "calls": 31,
+   "ok": 11,
+   "successRate": 0.3548387096774194,
+   "busy": 20,
+   "other": 0
+  },
+  {
+   "model": "gemini-flash-lite-latest",
+   "calls": 112,
+   "ok": 102,
+   "successRate": 0.9107142857142857,
+   "busy": 9,
+   "other": 1
+  }
+ ]
+}

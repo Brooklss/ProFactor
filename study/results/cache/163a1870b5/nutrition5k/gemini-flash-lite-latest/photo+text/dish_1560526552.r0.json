@@ -1,0 +1,97 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1560526552",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 8371,
+ "usage": {
+  "promptTokenCount": 1357,
+  "candidatesTokenCount": 473,
+  "totalTokenCount": 1830,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 293
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:00:33.791Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Scrambled eggs",
+    "portion": "1 large egg",
+    "grams": 50,
+    "cal": 91,
+    "p": 6.3,
+    "c": 0.8,
+    "f": 6.7,
+    "fiber": 0,
+    "sugar": 0.5,
+    "sodium": 124,
+    "satfat": 2
+   },
+   {
+    "name": "Potatoes, roasted",
+    "portion": "0.5 cup",
+    "grams": 75,
+    "cal": 70,
+    "p": 1.4,
+    "c": 12,
+    "f": 2,
+    "fiber": 1.5,
+    "sugar": 0.5,
+    "sodium": 110,
+    "satfat": 0.3
+   },
+   {
+    "name": "Pineapple",
+    "portion": "0.3 cup",
+    "grams": 50,
+    "cal": 25,
+    "p": 0.3,
+    "c": 6.5,
+    "f": 0.1,
+    "fiber": 0.7,
+    "sugar": 5,
+    "sodium": 1,
+    "satfat": 0
+   },
+   {
+    "name": "Spinach salad with berries and dressing",
+    "portion": "1 cup",
+    "grams": 60,
+    "cal": 55,
+    "p": 1.2,
+    "c": 5,
+    "f": 3.5,
+    "fiber": 1.5,
+    "sugar": 3,
+    "sodium": 45,
+    "satfat": 0.4
+   },
+   {
+    "name": "Sausage",
+    "portion": "0.5 link",
+    "grams": 25,
+    "cal": 75,
+    "p": 3.5,
+    "c": 0.5,
+    "f": 6.5,
+    "fiber": 0,
+    "sugar": 0.2,
+    "sodium": 180,
+    "satfat": 2.2
+   }
+  ],
+  "notes": "Portions are estimated based on standard plate coverage for a balanced breakfast."
+ }
+}

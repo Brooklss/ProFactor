@@ -1,0 +1,104 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1560526490",
+ "model": "gemini-4-hydrogen",
+ "modelVersion": "gemini-4-hydrogen",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 29950,
+ "usage": {
+  "promptTokenCount": 1799,
+  "candidatesTokenCount": 455,
+  "totalTokenCount": 3496,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 735
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "candidatesTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 455
+   }
+  ],
+  "thoughtsTokenCount": 1242,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:45:59.935Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Mixed greens and vegetables (spinach, mustard greens, carrot, cucumber, tomato, ",
+    "portion": "about 2 small handfuls",
+    "grams": 70,
+    "cal": 16,
+    "p": 1.5,
+    "c": 2.8,
+    "f": 0.2,
+    "fiber": 1.5,
+    "sugar": 1,
+    "sodium": 20,
+    "satfat": 0
+   },
+   {
+    "name": "Fresh pineapple chunks",
+    "portion": "5 small chunks",
+    "grams": 50,
+    "cal": 25,
+    "p": 0.3,
+    "c": 6.6,
+    "f": 0.1,
+    "fiber": 0.7,
+    "sugar": 5,
+    "sodium": 1,
+    "satfat": 0
+   },
+   {
+    "name": "Fresh berries (strawberries, blueberries, blackberry)",
+    "portion": "about 1/4 cup",
+    "grams": 35,
+    "cal": 14,
+    "p": 0.3,
+    "c": 3.3,
+    "f": 0.1,
+    "fiber": 0.8,
+    "sugar": 2.1,
+    "sodium": 0,
+    "satfat": 0
+   },
+   {
+    "name": "Almonds",
+    "portion": "small sprinkle (about 1 tsp chopped)",
+    "grams": 5,
+    "cal": 29,
+    "p": 1.1,
+    "c": 1.1,
+    "f": 2.5,
+    "fiber": 0.6,
+    "sugar": 0.2,
+    "sodium": 0,
+    "satfat": 0.2
+   },
+   {
+    "name": "Olive oil and mustard vinaigrette (olive oil, vinegar, mustard, garlic, salt)",
+    "portion": "about 1 tbsp",
+    "grams": 15,
+    "cal": 72,
+    "p": 0.1,
+    "c": 0.5,
+    "f": 8,
+    "fiber": 0,
+    "sugar": 0.2,
+    "sodium": 100,
+    "satfat": 1.1
+   }
+  ],
+  "notes": "Assumes a modest portion of dressed greens with roughly 2 teaspoons of olive oil in the vinaigrette and trace amounts of almonds, carrot, cucumber, tomato, and parsley."
+ }
+}

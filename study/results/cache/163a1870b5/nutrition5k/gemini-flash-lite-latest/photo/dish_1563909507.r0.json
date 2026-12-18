@@ -1,0 +1,45 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1563909507",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 2911,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 121,
+  "totalTokenCount": 1435,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:56:08.516Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Green Beans and Spinach Saute",
+    "portion": "1 cup",
+    "grams": 120,
+    "cal": 65,
+    "p": 2.5,
+    "c": 9,
+    "f": 2.8,
+    "fiber": 3.5,
+    "sugar": 3,
+    "sodium": 120,
+    "satfat": 0.4
+   }
+  ],
+  "notes": "Portion size estimated as a single light side dish of cooked green beans and spinach."
+ }
+}

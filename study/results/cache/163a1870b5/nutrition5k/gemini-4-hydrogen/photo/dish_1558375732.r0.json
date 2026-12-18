@@ -1,0 +1,52 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1558375732",
+ "model": "gemini-4-hydrogen",
+ "modelVersion": "gemini-4-hydrogen",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 7109,
+ "usage": {
+  "promptTokenCount": 1765,
+  "candidatesTokenCount": 100,
+  "totalTokenCount": 2642,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 701
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "candidatesTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 100
+   }
+  ],
+  "thoughtsTokenCount": 777,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T21:18:53.704Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Red and green grapes",
+    "portion": "12 medium grapes",
+    "grams": 60,
+    "cal": 41,
+    "p": 0.4,
+    "c": 10.9,
+    "f": 0.1,
+    "fiber": 0.5,
+    "sugar": 9.3,
+    "sodium": 1,
+    "satfat": 0
+   }
+  ],
+  "notes": "Counted 12 medium raw grapes at about 5 g each using USDA values."
+ }
+}

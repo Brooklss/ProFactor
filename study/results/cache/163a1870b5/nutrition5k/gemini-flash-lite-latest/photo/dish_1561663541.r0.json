@@ -1,0 +1,45 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1561663541",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 6157,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 160,
+  "totalTokenCount": 1474,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:55:46.387Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Soy sauce flavored or seasoned cooked white rice",
+    "portion": "1/2 cup",
+    "grams": 90,
+    "cal": 130,
+    "p": 2.5,
+    "c": 28,
+    "f": 0.5,
+    "fiber": 0.5,
+    "sugar": 0.2,
+    "sodium": 200,
+    "satfat": 0.1
+   }
+  ],
+  "notes": "Assumed a small portion of approximately 90 grams of seasoned rice based on visual estimation from the plate."
+ }
+}

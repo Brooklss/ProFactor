@@ -1,0 +1,84 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1562790855",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 8473,
+ "usage": {
+  "promptTokenCount": 1365,
+  "candidatesTokenCount": 457,
+  "totalTokenCount": 1822,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 301
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:15:01.235Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Grilled Fish",
+    "portion": "1 fillet",
+    "grams": 120,
+    "cal": 150,
+    "p": 25,
+    "c": 0,
+    "f": 5,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 120,
+    "satfat": 1
+   },
+   {
+    "name": "Pork",
+    "portion": "1 small portion",
+    "grams": 80,
+    "cal": 190,
+    "p": 20,
+    "c": 0,
+    "f": 11,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 75,
+    "satfat": 4
+   },
+   {
+    "name": "Country Rice with Vegetables",
+    "portion": "1 cup",
+    "grams": 160,
+    "cal": 220,
+    "p": 4,
+    "c": 35,
+    "f": 7,
+    "fiber": 3,
+    "sugar": 2,
+    "sodium": 200,
+    "satfat": 1
+   },
+   {
+    "name": "Spinach and Herbs",
+    "portion": "1 handful",
+    "grams": 40,
+    "cal": 15,
+    "p": 1,
+    "c": 2,
+    "f": 0.5,
+    "fiber": 1.5,
+    "sugar": 0.5,
+    "sodium": 30,
+    "satfat": 0
+   }
+  ],
+  "notes": "Portions were estimated based on a standard meal plate containing fish, pork, rice, and fresh greens."
+ }
+}

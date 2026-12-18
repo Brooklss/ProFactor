@@ -1,0 +1,78 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1561739212",
+ "model": "gemini-4-hydrogen",
+ "modelVersion": "gemini-4-hydrogen",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 20867,
+ "usage": {
+  "promptTokenCount": 1773,
+  "candidatesTokenCount": 244,
+  "totalTokenCount": 3221,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 709
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "candidatesTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 244
+   }
+  ],
+  "thoughtsTokenCount": 1204,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:51:34.229Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Cooked egg whites",
+    "portion": "about 2.5 large egg whites",
+    "grams": 85,
+    "cal": 44,
+    "p": 9.3,
+    "c": 0.6,
+    "f": 0.2,
+    "fiber": 0,
+    "sugar": 0.6,
+    "sodium": 141,
+    "satfat": 0
+   },
+   {
+    "name": "Roasted sweet potato",
+    "portion": "about 1/2 cup cubed",
+    "grams": 70,
+    "cal": 63,
+    "p": 1.4,
+    "c": 14.5,
+    "f": 0.1,
+    "fiber": 2.3,
+    "sugar": 4.5,
+    "sodium": 25,
+    "satfat": 0
+   },
+   {
+    "name": "Mixed berries",
+    "portion": "2 blackberries, 5 raspberries, 1 blueberry",
+    "grams": 40,
+    "cal": 20,
+    "p": 0.5,
+    "c": 4.5,
+    "f": 0.2,
+    "fiber": 2.4,
+    "sugar": 1.9,
+    "sodium": 0,
+    "satfat": 0
+   }
+  ],
+  "notes": "Portions are estimated relative to the small square plate assuming plain cooked egg whites and sweet potato roasted without added oil or salt."
+ }
+}

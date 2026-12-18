@@ -1,0 +1,104 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1563220987",
+ "model": "gemini-4-hydrogen",
+ "modelVersion": "gemini-4-hydrogen",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 8434,
+ "usage": {
+  "promptTokenCount": 1788,
+  "candidatesTokenCount": 443,
+  "totalTokenCount": 3190,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 724
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "candidatesTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 443
+   }
+  ],
+  "thoughtsTokenCount": 959,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:49:22.383Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Roasted pork slices",
+    "portion": "about 75 g (3-4 small slices, ~2.6 oz) cooked with herbs and salt",
+    "grams": 75,
+    "cal": 152,
+    "p": 20.3,
+    "c": 0.2,
+    "f": 7.2,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 210,
+    "satfat": 2.5
+   },
+   {
+    "name": "White rice, cooked",
+    "portion": "1 tbsp (small amount visible under pork and greens, ~15 g cooked with oil/salt a",
+    "grams": 15,
+    "cal": 20,
+    "p": 0.4,
+    "c": 4.2,
+    "f": 0,
+    "fiber": 0.1,
+    "sugar": 0,
+    "sodium": 15,
+    "satfat": 0
+   },
+   {
+    "name": "Zucchini and onions, cooked",
+    "portion": "about 1 tbsp (small bits mixed in, ~10 g cooked; minimal visible on plate with a",
+    "grams": 10,
+    "cal": 3,
+    "p": 0.1,
+    "c": 0.6,
+    "f": 0,
+    "fiber": 0.2,
+    "sugar": 0.3,
+    "sodium": 10,
+    "satfat": 0
+   },
+   {
+    "name": "Arugula",
+    "portion": "2 leaves (~3 g raw garnish",
+    "grams": 3,
+    "cal": 1,
+    "p": 0.1,
+    "c": 0.1,
+    "f": 0,
+    "fiber": 0.1,
+    "sugar": 0.1,
+    "sodium": 1,
+    "satfat": 0
+   },
+   {
+    "name": "Olive oil",
+    "portion": "about 3/4 tsp (~3 g absorbed from cooking",
+    "grams": 3,
+    "cal": 27,
+    "p": 0,
+    "c": 0,
+    "f": 3,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 0,
+    "satfat": 0.4
+   }
+  ],
+  "notes": "Portions are estimated from the small serving visible on the square plate, consisting mostly of sliced pork with two leaves of greens and trace amounts of rice, zucchini, onion, and cooking oil."
+ }
+}

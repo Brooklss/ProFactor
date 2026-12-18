@@ -1,0 +1,84 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1563909507",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 3896,
+ "usage": {
+  "promptTokenCount": 1339,
+  "candidatesTokenCount": 337,
+  "totalTokenCount": 1676,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 275
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:56:14.923Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Green Beans",
+    "portion": "0.5 cup cooked",
+    "grams": 60,
+    "cal": 22,
+    "p": 1,
+    "c": 5,
+    "f": 0.2,
+    "fiber": 2,
+    "sugar": 1,
+    "sodium": 3,
+    "satfat": 0
+   },
+   {
+    "name": "Spinach",
+    "portion": "1 cup raw",
+    "grams": 30,
+    "cal": 7,
+    "p": 0.9,
+    "c": 1.1,
+    "f": 0.1,
+    "fiber": 0.7,
+    "sugar": 0.1,
+    "sodium": 24,
+    "satfat": 0
+   },
+   {
+    "name": "Olive Oil",
+    "portion": "1 teaspoon",
+    "grams": 4.5,
+    "cal": 40,
+    "p": 0,
+    "c": 0,
+    "f": 4.5,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 0,
+    "satfat": 0.6
+   },
+   {
+    "name": "Garlic",
+    "portion": "1 clove",
+    "grams": 3,
+    "cal": 4,
+    "p": 0.2,
+    "c": 1,
+    "f": 0,
+    "fiber": 0.1,
+    "sugar": 0.1,
+    "sodium": 0.5,
+    "satfat": 0
+   }
+  ],
+  "notes": "Portions were estimated visually based on the plate surface area for a light vegetable side salad."
+ }
+}

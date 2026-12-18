@@ -1,0 +1,58 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1563220987",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 3160,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 258,
+  "totalTokenCount": 1572,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:49:11.428Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Pan-seared meat / chicken pieces",
+    "portion": "1 small handful",
+    "grams": 60,
+    "cal": 130,
+    "p": 15,
+    "c": 1,
+    "f": 7,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 180,
+    "satfat": 1.5
+   },
+   {
+    "name": "Mixed greens (baby spinach / arugula garnish)",
+    "portion": "1 small leaf",
+    "grams": 5,
+    "cal": 2,
+    "p": 0.2,
+    "c": 0.3,
+    "f": 0,
+    "fiber": 0.2,
+    "sugar": 0,
+    "sodium": 2,
+    "satfat": 0
+   }
+  ],
+  "notes": "Portions are estimated as a small tasting portion of cooked meat and garnish based on the plate size."
+ }
+}

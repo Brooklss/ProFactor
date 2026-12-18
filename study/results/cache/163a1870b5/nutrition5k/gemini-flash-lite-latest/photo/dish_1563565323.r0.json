@@ -1,0 +1,58 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1563565323",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 11195,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 255,
+  "totalTokenCount": 1569,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:54:01.888Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Meatloaf slice",
+    "portion": "1 small slice",
+    "grams": 60,
+    "cal": 150,
+    "p": 10,
+    "c": 4,
+    "f": 10,
+    "fiber": 0.5,
+    "sugar": 1,
+    "sodium": 320,
+    "satfat": 3.5
+   },
+   {
+    "name": "Corn on the cob",
+    "portion": "2 small slices",
+    "grams": 50,
+    "cal": 45,
+    "p": 1.5,
+    "c": 10,
+    "f": 0.6,
+    "fiber": 1.2,
+    "sugar": 3.5,
+    "sodium": 5,
+    "satfat": 0.1
+   }
+  ],
+  "notes": "Portions were estimated based on a small leftover serving size in a takeout container."
+ }
+}

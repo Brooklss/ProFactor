@@ -1,0 +1,59 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1563220987",
+ "model": "gemini-3.8-flash",
+ "modelVersion": "gemini-3.8-flash",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 48836,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 275,
+  "totalTokenCount": 2327,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "thoughtsTokenCount": 738,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:49:05.752Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Sliced roasted chicken breast",
+    "portion": "approx. 4-5 small slices",
+    "grams": 70,
+    "cal": 116,
+    "p": 21.7,
+    "c": 0,
+    "f": 2.5,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 160,
+    "satfat": 0.7
+   },
+   {
+    "name": "Baby salad greens (garnish)",
+    "portion": "2 small leaves",
+    "grams": 5,
+    "cal": 1,
+    "p": 0.1,
+    "c": 0.2,
+    "f": 0,
+    "fiber": 0.1,
+    "sugar": 0.1,
+    "sodium": 2,
+    "satfat": 0
+   }
+  ],
+  "notes": "Portion estimated as a small serving of seasoned, sliced lean chicken breast with minimal garnish."
+ }
+}

@@ -1,0 +1,58 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1562008979",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 8045,
+ "usage": {
+  "promptTokenCount": 1345,
+  "candidatesTokenCount": 234,
+  "totalTokenCount": 1579,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 281
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:12:54.631Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Pork and wheat berry mix with cabbage and carrot",
+    "portion": "1 cup",
+    "grams": 160,
+    "cal": 320,
+    "p": 24,
+    "c": 18,
+    "f": 16,
+    "fiber": 4,
+    "sugar": 3,
+    "sodium": 420,
+    "satfat": 4
+   },
+   {
+    "name": "Caesar salad with dressing",
+    "portion": "1.5 cups",
+    "grams": 130,
+    "cal": 220,
+    "p": 3,
+    "c": 6,
+    "f": 20,
+    "fiber": 2,
+    "sugar": 2,
+    "sodium": 350,
+    "satfat": 3
+   }
+  ],
+  "notes": "Portions were estimated visually based on standard plate coverage for a mixed pork-grain dish and a creamy Caesar salad."
+ }
+}

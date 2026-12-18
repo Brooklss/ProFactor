@@ -1,0 +1,71 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1568401233",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 13824,
+ "usage": {
+  "promptTokenCount": 1327,
+  "candidatesTokenCount": 355,
+  "totalTokenCount": 1682,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 263
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:12:35.170Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Tuna Salad with Olive Oil and Salt",
+    "portion": "1 cup",
+    "grams": 160,
+    "cal": 280,
+    "p": 30,
+    "c": 4,
+    "f": 15,
+    "fiber": 1,
+    "sugar": 2,
+    "sodium": 450,
+    "satfat": 2
+   },
+   {
+    "name": "Cooked Squash",
+    "portion": "1/2 cup",
+    "grams": 100,
+    "cal": 45,
+    "p": 1,
+    "c": 11,
+    "f": 0.2,
+    "fiber": 2,
+    "sugar": 4,
+    "sodium": 5,
+    "satfat": 0
+   },
+   {
+    "name": "Shredded Carrots",
+    "portion": "1/2 cup",
+    "grams": 60,
+    "cal": 25,
+    "p": 0.5,
+    "c": 6,
+    "f": 0.1,
+    "fiber": 2,
+    "sugar": 3,
+    "sodium": 40,
+    "satfat": 0
+   }
+  ],
+  "notes": "Portions are estimated based on standard serving sizes relative to the plate."
+ }
+}

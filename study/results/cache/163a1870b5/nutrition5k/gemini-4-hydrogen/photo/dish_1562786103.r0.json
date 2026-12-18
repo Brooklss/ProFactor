@@ -1,0 +1,52 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1562786103",
+ "model": "gemini-4-hydrogen",
+ "modelVersion": "gemini-4-hydrogen",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 57575,
+ "usage": {
+  "promptTokenCount": 1765,
+  "candidatesTokenCount": 115,
+  "totalTokenCount": 2497,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 701
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "candidatesTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 115
+   }
+  ],
+  "thoughtsTokenCount": 617,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T21:39:20.204Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Chocolate soft-serve ice cream",
+    "portion": "about 2/3 cup",
+    "grams": 120,
+    "cal": 228,
+    "p": 4.5,
+    "c": 30,
+    "f": 10,
+    "fiber": 1.2,
+    "sugar": 26,
+    "sodium": 85,
+    "satfat": 6.2
+   }
+  ],
+  "notes": "Assumed the swirled, slightly melted brown dessert in the bowl is standard dairy chocolate soft-serve ice cream (~120 g)."
+ }
+}

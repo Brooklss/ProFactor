@@ -1,0 +1,110 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1560367980",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 15021,
+ "usage": {
+  "promptTokenCount": 1339,
+  "candidatesTokenCount": 482,
+  "totalTokenCount": 1821,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 275
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:14:35.211Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Pizza",
+    "portion": "2 small slices",
+    "grams": 140,
+    "cal": 380,
+    "p": 15,
+    "c": 44,
+    "f": 16,
+    "fiber": 3,
+    "sugar": 4,
+    "sodium": 720,
+    "satfat": 6
+   },
+   {
+    "name": "Fish",
+    "portion": "small piece integrated in pizza or topping",
+    "grams": 30,
+    "cal": 60,
+    "p": 7,
+    "c": 0,
+    "f": 3,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 90,
+    "satfat": 1
+   },
+   {
+    "name": "Asparagus",
+    "portion": "4 spears",
+    "grams": 50,
+    "cal": 10,
+    "p": 1,
+    "c": 2,
+    "f": 0,
+    "fiber": 1,
+    "sugar": 1,
+    "sodium": 1,
+    "satfat": 0
+   },
+   {
+    "name": "Spinach (raw)",
+    "portion": "2 cups",
+    "grams": 60,
+    "cal": 14,
+    "p": 2,
+    "c": 2,
+    "f": 0,
+    "fiber": 1,
+    "sugar": 0,
+    "sodium": 48,
+    "satfat": 0
+   },
+   {
+    "name": "Country rice",
+    "portion": "small side",
+    "grams": 50,
+    "cal": 65,
+    "p": 1,
+    "c": 14,
+    "f": 0,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 5,
+    "satfat": 0
+   },
+   {
+    "name": "Onions, green onions, garlic, salt, olive oil",
+    "portion": "cooking base and dressing",
+    "grams": 20,
+    "cal": 45,
+    "p": 0,
+    "c": 2,
+    "f": 5,
+    "fiber": 0,
+    "sugar": 1,
+    "sodium": 150,
+    "satfat": 1
+   }
+  ],
+  "notes": "Portions are estimated based on visual assessment of the plate contents assuming standard recipe preparations."
+ }
+}

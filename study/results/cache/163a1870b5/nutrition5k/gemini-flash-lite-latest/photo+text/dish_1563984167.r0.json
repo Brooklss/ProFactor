@@ -1,0 +1,58 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1563984167",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 10610,
+ "usage": {
+  "promptTokenCount": 1321,
+  "candidatesTokenCount": 226,
+  "totalTokenCount": 1547,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 257
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:03:00.608Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Egg whites",
+    "portion": "1.5 cups chopped",
+    "grams": 225,
+    "cal": 117,
+    "p": 24.5,
+    "c": 1.7,
+    "f": 0.4,
+    "fiber": 0,
+    "sugar": 1.7,
+    "sodium": 0,
+    "satfat": 0
+   },
+   {
+    "name": "Cantaloupe",
+    "portion": "0.5 cup diced",
+    "grams": 80,
+    "cal": 28,
+    "p": 0.7,
+    "c": 6.6,
+    "f": 0.2,
+    "fiber": 0.7,
+    "sugar": 6.3,
+    "sodium": 0,
+    "satfat": 0
+   }
+  ],
+  "notes": "Portions were estimated based on standard bowl and plate proportions from the top-down view."
+ }
+}

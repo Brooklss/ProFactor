@@ -1,0 +1,72 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1560526447",
+ "model": "gemini-3.8-flash",
+ "modelVersion": "gemini-3.8-flash",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 58236,
+ "usage": {
+  "promptTokenCount": 1345,
+  "candidatesTokenCount": 388,
+  "totalTokenCount": 2663,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 281
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "thoughtsTokenCount": 930,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:21:24.200Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Mixed greens salad with blueberries and vegetables",
+    "portion": "1 small side portion",
+    "grams": 60,
+    "cal": 20,
+    "p": 1.2,
+    "c": 3.8,
+    "f": 0.2,
+    "fiber": 1.5,
+    "sugar": 2,
+    "sodium": 30,
+    "satfat": 0
+   },
+   {
+    "name": "Olive oil and mustard vinaigrette",
+    "portion": "approx. 1 tbsp",
+    "grams": 12,
+    "cal": 75,
+    "p": 0.1,
+    "c": 0.5,
+    "f": 8,
+    "fiber": 0.1,
+    "sugar": 0.3,
+    "sodium": 75,
+    "satfat": 1.1
+   },
+   {
+    "name": "Sliced almonds",
+    "portion": "approx. 1 tsp",
+    "grams": 5,
+    "cal": 30,
+    "p": 1.1,
+    "c": 1.1,
+    "f": 2.5,
+    "fiber": 0.6,
+    "sugar": 0.2,
+    "sodium": 1,
+    "satfat": 0.2
+   }
+  ],
+  "notes": "Portions estimated for a small appetizer-sized side salad lightly dressed in homemade vinaigrette with minimal almond topping."
+ }
+}

@@ -1,0 +1,45 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1558375732",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 5463,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 149,
+  "totalTokenCount": 1463,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T21:23:26.740Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Red Grapes",
+    "portion": "11 whole grapes",
+    "grams": 55,
+    "cal": 38,
+    "p": 0.4,
+    "c": 10,
+    "f": 0.1,
+    "fiber": 0.5,
+    "sugar": 8.5,
+    "sodium": 1,
+    "satfat": 0
+   }
+  ],
+  "notes": "Estimated the portion as a small handful of fresh red grapes based on the plate size."
+ }
+}

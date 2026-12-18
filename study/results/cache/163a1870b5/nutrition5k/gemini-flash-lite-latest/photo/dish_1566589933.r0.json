@@ -1,0 +1,45 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1566589933",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 1966,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 147,
+  "totalTokenCount": 1461,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:04:13.815Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Tofu strips and vegetable salad",
+    "portion": "Small leftover portion",
+    "grams": 50,
+    "cal": 65,
+    "p": 5,
+    "c": 4,
+    "f": 3,
+    "fiber": 1.5,
+    "sugar": 1,
+    "sodium": 120,
+    "satfat": 0.5
+   }
+  ],
+  "notes": "Assumed small leftover portion of seasoned tofu and mixed vegetable slaw based on visual inspection of the plate."
+ }
+}

@@ -1,0 +1,52 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1558376364",
+ "model": "gemini-4-hydrogen",
+ "modelVersion": "gemini-4-hydrogen",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 6750,
+ "usage": {
+  "promptTokenCount": 1765,
+  "candidatesTokenCount": 134,
+  "totalTokenCount": 2554,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 701
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "candidatesTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 134
+   }
+  ],
+  "thoughtsTokenCount": 655,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T20:57:10.067Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Red and green grapes",
+    "portion": "14 grapes (~1/2 cup)",
+    "grams": 70,
+    "cal": 48,
+    "p": 0.5,
+    "c": 12.7,
+    "f": 0.1,
+    "fiber": 0.6,
+    "sugar": 10.8,
+    "sodium": 1,
+    "satfat": 0
+   }
+  ],
+  "notes": "Estimated 14 mixed red and green seedless grapes at about 5 g each using USDA raw grape values."
+ }
+}

@@ -1,0 +1,46 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1558375732",
+ "model": "gemini-3.8-flash",
+ "modelVersion": "gemini-3.8-flash",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 50072,
+ "usage": {
+  "promptTokenCount": 1316,
+  "candidatesTokenCount": 153,
+  "totalTokenCount": 2203,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 252
+   }
+  ],
+  "thoughtsTokenCount": 734,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T21:25:01.850Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Fresh grapes",
+    "portion": "12 grapes",
+    "grams": 75,
+    "cal": 52,
+    "p": 0.5,
+    "c": 13.6,
+    "f": 0.1,
+    "fiber": 0.7,
+    "sugar": 11.6,
+    "sodium": 1.5,
+    "satfat": 0
+   }
+  ],
+  "notes": "Estimated 12 mixed red and green grapes weighing approximately 6.25 grams each."
+ }
+}

@@ -1,0 +1,46 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1562786103",
+ "model": "gemini-3.8-flash",
+ "modelVersion": "gemini-3.8-flash",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 22801,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 106,
+  "totalTokenCount": 2093,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   }
+  ],
+  "thoughtsTokenCount": 673,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T21:39:45.521Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Chocolate soft-serve ice cream",
+    "portion": "1 small swirl (~1/2 cup)",
+    "grams": 110,
+    "cal": 244,
+    "p": 4.5,
+    "c": 28.5,
+    "f": 12.6,
+    "fiber": 1.1,
+    "sugar": 24.2,
+    "sodium": 83,
+    "satfat": 7.8
+   }
+  ],
+  "notes": "Identified as a small serving of chocolate soft-serve ice cream beginning to melt in a dessert bowl."
+ }
+}

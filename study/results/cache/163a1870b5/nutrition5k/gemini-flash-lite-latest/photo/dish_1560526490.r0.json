@@ -1,0 +1,58 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1560526490",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 14086,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 284,
+  "totalTokenCount": 1598,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:44:17.433Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Mixed Salad Greens with Fruit",
+    "portion": "1 cup",
+    "grams": 80,
+    "cal": 25,
+    "p": 1,
+    "c": 5.5,
+    "f": 0.3,
+    "fiber": 2,
+    "sugar": 3.5,
+    "sodium": 15,
+    "satfat": 0
+   },
+   {
+    "name": "Pineapple and Strawberry Pieces",
+    "portion": "1/2 cup",
+    "grams": 60,
+    "cal": 35,
+    "p": 0.5,
+    "c": 9,
+    "f": 0.2,
+    "fiber": 1.2,
+    "sugar": 7,
+    "sodium": 1,
+    "satfat": 0
+   }
+  ],
+  "notes": "Estimated based on a light side salad containing mixed greens, spinach, and a small amount of fresh fruit on a square plate."
+ }
+}

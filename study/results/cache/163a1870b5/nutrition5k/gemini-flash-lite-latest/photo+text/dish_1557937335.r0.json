@@ -1,0 +1,45 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1557937335",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 2817,
+ "usage": {
+  "promptTokenCount": 1316,
+  "candidatesTokenCount": 136,
+  "totalTokenCount": 1452,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 252
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:35:29.092Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Baked yam cubes",
+    "portion": "5 small pieces",
+    "grams": 50,
+    "cal": 58,
+    "p": 1,
+    "c": 13,
+    "f": 0.1,
+    "fiber": 2,
+    "sugar": 4,
+    "sodium": 5,
+    "satfat": 0
+   }
+  ],
+  "notes": "Estimated the portion based on five small roasted yam cubes visible on the plate."
+ }
+}

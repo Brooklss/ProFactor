@@ -1,0 +1,84 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1566414412",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 5086,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 346,
+  "totalTokenCount": 1660,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:11:15.307Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Mixed Green Salad",
+    "portion": "1 cup",
+    "grams": 50,
+    "cal": 15,
+    "p": 1,
+    "c": 3,
+    "f": 0.2,
+    "fiber": 1.5,
+    "sugar": 1,
+    "sodium": 10,
+    "satfat": 0
+   },
+   {
+    "name": "Roasted Potatoes",
+    "portion": "1/2 cup",
+    "grams": 80,
+    "cal": 110,
+    "p": 2,
+    "c": 15,
+    "f": 5,
+    "fiber": 2,
+    "sugar": 0.5,
+    "sodium": 120,
+    "satfat": 0.5
+   },
+   {
+    "name": "Couscous with Vegetables",
+    "portion": "1/2 cup",
+    "grams": 90,
+    "cal": 100,
+    "p": 3,
+    "c": 18,
+    "f": 1.5,
+    "fiber": 1.5,
+    "sugar": 1,
+    "sodium": 150,
+    "satfat": 0.2
+   },
+   {
+    "name": "Creamy Chicken Casserole",
+    "portion": "1 cup",
+    "grams": 150,
+    "cal": 240,
+    "p": 18,
+    "c": 8,
+    "f": 14,
+    "fiber": 1,
+    "sugar": 2,
+    "sodium": 350,
+    "satfat": 4
+   }
+  ],
+  "notes": "Portions were visually estimated based on a standard square dinner plate."
+ }
+}

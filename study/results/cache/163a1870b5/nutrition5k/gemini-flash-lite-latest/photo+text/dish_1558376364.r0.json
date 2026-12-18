@@ -1,0 +1,45 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1558376364",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 5123,
+ "usage": {
+  "promptTokenCount": 1316,
+  "candidatesTokenCount": 155,
+  "totalTokenCount": 1471,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 252
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T21:11:56.583Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Red and green grapes",
+    "portion": "12 individual grapes",
+    "grams": 60,
+    "cal": 41,
+    "p": 0.4,
+    "c": 10.8,
+    "f": 0.1,
+    "fiber": 0.5,
+    "sugar": 9.3,
+    "sodium": 1,
+    "satfat": 0
+   }
+  ],
+  "notes": "Estimated the nutrition based on a small handful of mixed red and green table grapes."
+ }
+}

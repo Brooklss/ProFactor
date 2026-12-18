@@ -1,0 +1,45 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1562786103",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 4617,
+ "usage": {
+  "promptTokenCount": 1317,
+  "candidatesTokenCount": 151,
+  "totalTokenCount": 1468,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 253
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T21:46:34.886Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Frozen yogurt",
+    "portion": "1 small bowl",
+    "grams": 150,
+    "cal": 159,
+    "p": 5.3,
+    "c": 30,
+    "f": 2.3,
+    "fiber": 0,
+    "sugar": 26,
+    "sodium": 75,
+    "satfat": 1.4
+   }
+  ],
+  "notes": "Assumed standard chocolate or vanilla frozen yogurt based on the visual appearance in the bowl."
+ }
+}

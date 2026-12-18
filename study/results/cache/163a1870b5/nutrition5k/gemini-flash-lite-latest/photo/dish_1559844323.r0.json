@@ -1,0 +1,58 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1559844323",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 13326,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 266,
+  "totalTokenCount": 1580,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:09:27.706Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Almonds",
+    "portion": "1 handful",
+    "grams": 35,
+    "cal": 203,
+    "p": 7.5,
+    "c": 7.5,
+    "f": 17.5,
+    "fiber": 4.4,
+    "sugar": 1.5,
+    "sodium": 0,
+    "satfat": 1.3
+   },
+   {
+    "name": "Red Grapes",
+    "portion": "1 small cluster",
+    "grams": 70,
+    "cal": 48,
+    "p": 0.5,
+    "c": 12.5,
+    "f": 0.1,
+    "fiber": 0.6,
+    "sugar": 11,
+    "sodium": 1,
+    "satfat": 0
+   }
+  ],
+  "notes": "Portions were estimated visually based on standard serving sizes for a handful of almonds and a small portion of grapes."
+ }
+}

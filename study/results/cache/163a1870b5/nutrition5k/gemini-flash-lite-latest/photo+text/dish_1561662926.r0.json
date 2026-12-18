@@ -1,0 +1,97 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1561662926",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 8265,
+ "usage": {
+  "promptTokenCount": 1359,
+  "candidatesTokenCount": 468,
+  "totalTokenCount": 1827,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 295
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:02:18.241Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Chicken with millet crust",
+    "portion": "1 chicken breast half",
+    "grams": 120,
+    "cal": 210,
+    "p": 26,
+    "c": 8,
+    "f": 8.5,
+    "fiber": 1,
+    "sugar": 0.5,
+    "sodium": 310,
+    "satfat": 1.5
+   },
+   {
+    "name": "Sautéed chard and carrots",
+    "portion": "0.5 cup",
+    "grams": 80,
+    "cal": 55,
+    "p": 2,
+    "c": 6,
+    "f": 3,
+    "fiber": 2,
+    "sugar": 2,
+    "sodium": 120,
+    "satfat": 0.4
+   },
+   {
+    "name": "Mixed greens salad with vinegar",
+    "portion": "1 cup",
+    "grams": 40,
+    "cal": 25,
+    "p": 1,
+    "c": 2,
+    "f": 1.5,
+    "fiber": 1,
+    "sugar": 1,
+    "sodium": 40,
+    "satfat": 0.2
+   },
+   {
+    "name": "Corn on the cob slice",
+    "portion": "1 small round slice",
+    "grams": 25,
+    "cal": 22,
+    "p": 0.8,
+    "c": 4.8,
+    "f": 0.3,
+    "fiber": 0.6,
+    "sugar": 1.5,
+    "sodium": 2,
+    "satfat": 0
+   },
+   {
+    "name": "Olive oil (used for cooking/dressing)",
+    "portion": "1 teaspoon",
+    "grams": 5,
+    "cal": 45,
+    "p": 0,
+    "c": 0,
+    "f": 5,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 0,
+    "satfat": 0.7
+   }
+  ],
+  "notes": "Portions were estimated visually relative to a standard dinner plate size."
+ }
+}

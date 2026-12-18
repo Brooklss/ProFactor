@@ -1,0 +1,45 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1558375732",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 1978,
+ "usage": {
+  "promptTokenCount": 1316,
+  "candidatesTokenCount": 150,
+  "totalTokenCount": 1466,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 252
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T21:26:32.110Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Red Grapes",
+    "portion": "12 grapes",
+    "grams": 60,
+    "cal": 41,
+    "p": 0.4,
+    "c": 11,
+    "f": 0.1,
+    "fiber": 0.5,
+    "sugar": 10,
+    "sodium": 1,
+    "satfat": 0
+   }
+  ],
+  "notes": "Estimated 12 red grapes on a small paper plate based on standard USDA nutritional values."
+ }
+}

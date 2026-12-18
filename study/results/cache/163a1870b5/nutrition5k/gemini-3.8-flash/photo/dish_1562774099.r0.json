@@ -1,0 +1,46 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1562774099",
+ "model": "gemini-3.8-flash",
+ "modelVersion": "gemini-3.8-flash",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 44986,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 158,
+  "totalTokenCount": 1793,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   }
+  ],
+  "thoughtsTokenCount": 321,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:24:35.761Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Mixed green salad with light dressing",
+    "portion": "1 small side cup loosely packed",
+    "grams": 45,
+    "cal": 25,
+    "p": 0.6,
+    "c": 1.5,
+    "f": 2,
+    "fiber": 0.7,
+    "sugar": 0.8,
+    "sodium": 35,
+    "satfat": 0.3
+   }
+  ],
+  "notes": "Estimated as mixed red and green leaf lettuce lightly tossed in a basic oil-and-vinegar dressing."
+ }
+}

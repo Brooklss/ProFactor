@@ -1,0 +1,91 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1561739212",
+ "model": "gemini-4-hydrogen",
+ "modelVersion": "gemini-4-hydrogen",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 21757,
+ "usage": {
+  "promptTokenCount": 1765,
+  "candidatesTokenCount": 305,
+  "totalTokenCount": 3273,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 701
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "candidatesTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 305
+   }
+  ],
+  "thoughtsTokenCount": 1203,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:50:38.612Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Cooked egg whites",
+    "portion": "about 2 large egg whites, chopped",
+    "grams": 70,
+    "cal": 36,
+    "p": 7.6,
+    "c": 0.5,
+    "f": 0.1,
+    "fiber": 0,
+    "sugar": 0.5,
+    "sodium": 116,
+    "satfat": 0
+   },
+   {
+    "name": "Roasted sweet potato",
+    "portion": "about 1/3 cup cubed",
+    "grams": 65,
+    "cal": 59,
+    "p": 1.3,
+    "c": 13.5,
+    "f": 0.1,
+    "fiber": 2.1,
+    "sugar": 4.2,
+    "sodium": 23,
+    "satfat": 0
+   },
+   {
+    "name": "Raspberries",
+    "portion": "about 5 berries",
+    "grams": 25,
+    "cal": 13,
+    "p": 0.3,
+    "c": 3,
+    "f": 0.2,
+    "fiber": 1.6,
+    "sugar": 1.1,
+    "sodium": 0,
+    "satfat": 0
+   },
+   {
+    "name": "Blackberries",
+    "portion": "2 large plus 1 small berry",
+    "grams": 18,
+    "cal": 8,
+    "p": 0.3,
+    "c": 1.7,
+    "f": 0.1,
+    "fiber": 1,
+    "sugar": 0.9,
+    "sodium": 0,
+    "satfat": 0
+   }
+  ],
+  "notes": "Assumed the white pieces are plain cooked egg whites and the sweet potato cubes were roasted without added oil, sized against a standard ~22 cm square plate."
+ }
+}

@@ -1,0 +1,71 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1563551164",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 4165,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 376,
+  "totalTokenCount": 1690,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:56:32.956Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "English Muffin with Cream Cheese",
+    "portion": "1 half English muffin with 1 tbsp cream cheese",
+    "grams": 55,
+    "cal": 170,
+    "p": 5,
+    "c": 20,
+    "f": 8,
+    "fiber": 1,
+    "sugar": 2,
+    "sodium": 280,
+    "satfat": 4.5
+   },
+   {
+    "name": "Egg Whites",
+    "portion": "approx. 1/2 cup cooked egg whites",
+    "grams": 100,
+    "cal": 52,
+    "p": 11,
+    "c": 1,
+    "f": 0.2,
+    "fiber": 0,
+    "sugar": 1,
+    "sodium": 166,
+    "satfat": 0
+   },
+   {
+    "name": "Roasted Sweet Potato or Eggplant Cubes",
+    "portion": "1/4 cup cubed roasted vegetables",
+    "grams": 40,
+    "cal": 45,
+    "p": 1,
+    "c": 8,
+    "f": 1.5,
+    "fiber": 1.5,
+    "sugar": 3,
+    "sodium": 50,
+    "satfat": 0.2
+   }
+  ],
+  "notes": "Portions were estimated based on standard breakfast serving sizes on the plate."
+ }
+}

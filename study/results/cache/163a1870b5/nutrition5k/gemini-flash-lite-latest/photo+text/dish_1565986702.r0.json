@@ -1,0 +1,71 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1565986702",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 5896,
+ "usage": {
+  "promptTokenCount": 1343,
+  "candidatesTokenCount": 406,
+  "totalTokenCount": 1749,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 279
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:53:48.165Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Pan-seared fish fillets",
+    "portion": "1 fillet",
+    "grams": 120,
+    "cal": 206,
+    "p": 25,
+    "c": 0,
+    "f": 11,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 120,
+    "satfat": 2
+   },
+   {
+    "name": "Wheat berries",
+    "portion": "2 tablespoons",
+    "grams": 30,
+    "cal": 100,
+    "p": 4,
+    "c": 21,
+    "f": 0.5,
+    "fiber": 3,
+    "sugar": 0.4,
+    "sodium": 2,
+    "satfat": 0.1
+   },
+   {
+    "name": "Chard and herbs sautéed in olive oil",
+    "portion": "Small handful",
+    "grams": 40,
+    "cal": 65,
+    "p": 1.5,
+    "c": 2.5,
+    "f": 5.5,
+    "fiber": 1.2,
+    "sugar": 0.5,
+    "sodium": 65,
+    "satfat": 0.8
+   }
+  ],
+  "notes": "Portions are estimated based on visual plate proportions for a light single-serving fish and grain dish."
+ }
+}

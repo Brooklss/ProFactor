@@ -1,0 +1,71 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1560526490",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 3858,
+ "usage": {
+  "promptTokenCount": 1348,
+  "candidatesTokenCount": 273,
+  "totalTokenCount": 1621,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 284
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:47:33.064Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Mixed Greens and Spinach Salad with Vegetables",
+    "portion": "1.5 cups",
+    "grams": 75,
+    "cal": 20,
+    "p": 2,
+    "c": 3,
+    "f": 0.5,
+    "fiber": 1.5,
+    "sugar": 1.5,
+    "sodium": 30,
+    "satfat": 0.1
+   },
+   {
+    "name": "Pineapple and Berries",
+    "portion": "0.5 cup",
+    "grams": 80,
+    "cal": 45,
+    "p": 0.6,
+    "c": 11,
+    "f": 0.3,
+    "fiber": 1.4,
+    "sugar": 8,
+    "sodium": 1,
+    "satfat": 0
+   },
+   {
+    "name": "Vinaigrette Dressing",
+    "portion": "1 tablespoon",
+    "grams": 15,
+    "cal": 60,
+    "p": 0,
+    "c": 0.5,
+    "f": 7,
+    "fiber": 0,
+    "sugar": 0.3,
+    "sodium": 50,
+    "satfat": 1
+   }
+  ],
+  "notes": "Portions are estimated visually based on standard restaurant salad proportions on a large plate."
+ }
+}

@@ -1,0 +1,46 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1563565289",
+ "model": "gemini-3.8-flash",
+ "modelVersion": "gemini-3.8-flash",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 12054,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 154,
+  "totalTokenCount": 2266,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   }
+  ],
+  "thoughtsTokenCount": 798,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:37:06.821Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Sweet corn on the cob",
+    "portion": "2 small slices",
+    "grams": 60,
+    "cal": 58,
+    "p": 2,
+    "c": 12.6,
+    "f": 0.9,
+    "fiber": 1.4,
+    "sugar": 2.7,
+    "sodium": 9,
+    "satfat": 0.1
+   }
+  ],
+  "notes": "Assumed two plain, unbuttered boiled sweet corn slices with edible weight around 60 grams."
+ }
+}

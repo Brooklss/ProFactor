@@ -1,0 +1,58 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1559849466",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 7031,
+ "usage": {
+  "promptTokenCount": 1319,
+  "candidatesTokenCount": 271,
+  "totalTokenCount": 1590,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 255
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:05:50.591Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Almonds",
+    "portion": "1 handful",
+    "grams": 30,
+    "cal": 173,
+    "p": 6,
+    "c": 6,
+    "f": 15,
+    "fiber": 3.5,
+    "sugar": 1.2,
+    "sodium": 1,
+    "satfat": 1.1
+   },
+   {
+    "name": "Pear",
+    "portion": "1 medium",
+    "grams": 150,
+    "cal": 86,
+    "p": 0.5,
+    "c": 23,
+    "f": 0.2,
+    "fiber": 4.6,
+    "sugar": 14.5,
+    "sodium": 3,
+    "satfat": 0
+   }
+  ],
+  "notes": "Portions were estimated visually based on standard serving sizes for whole fruits and raw nuts."
+ }
+}

@@ -1,0 +1,38 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1560526490",
+ "model": "gemini-4-hydrogen",
+ "modelVersion": "gemini-4-hydrogen",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 9704,
+ "usage": {
+  "promptTokenCount": 1765,
+  "candidatesTokenCount": 82,
+  "totalTokenCount": 2768,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 701
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "candidatesTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 82
+   }
+  ],
+  "thoughtsTokenCount": 921,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:42:41.470Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [],
+  "notes": "..."
+ }
+}

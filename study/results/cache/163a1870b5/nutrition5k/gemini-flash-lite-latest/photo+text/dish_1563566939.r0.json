@@ -1,0 +1,84 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1563566939",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 10495,
+ "usage": {
+  "promptTokenCount": 1337,
+  "candidatesTokenCount": 488,
+  "totalTokenCount": 1825,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 273
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:03:42.161Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Pan-fried tofu",
+    "portion": "1/2 cup cubed",
+    "grams": 80,
+    "cal": 115,
+    "p": 12,
+    "c": 3,
+    "f": 7,
+    "fiber": 1,
+    "sugar": 1,
+    "sodium": 150,
+    "satfat": 1
+   },
+   {
+    "name": "Wild rice with roasted vegetables (carrots, green beans, squash)",
+    "portion": "1/2 cup",
+    "grams": 100,
+    "cal": 130,
+    "p": 3.5,
+    "c": 22,
+    "f": 3.5,
+    "fiber": 3,
+    "sugar": 3,
+    "sodium": 180,
+    "satfat": 0.5
+   },
+   {
+    "name": "Arugula and chard salad with blueberries and pecans",
+    "portion": "1 cup greens with toppings",
+    "grams": 60,
+    "cal": 75,
+    "p": 2,
+    "c": 6,
+    "f": 5,
+    "fiber": 2.5,
+    "sugar": 3,
+    "sodium": 45,
+    "satfat": 0.5
+   },
+   {
+    "name": "Olive oil, vinegar, and mustard dressing",
+    "portion": "1 tablespoon",
+    "grams": 15,
+    "cal": 90,
+    "p": 0,
+    "c": 1,
+    "f": 10,
+    "fiber": 0,
+    "sugar": 0.5,
+    "sodium": 110,
+    "satfat": 1.5
+   }
+  ],
+  "notes": "Portions were estimated visually based on standard plate coverage for a light lunch bowl."
+ }
+}

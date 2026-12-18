@@ -1,0 +1,45 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1563565289",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 3627,
+ "usage": {
+  "promptTokenCount": 1319,
+  "candidatesTokenCount": 146,
+  "totalTokenCount": 1465,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 255
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:42:29.242Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Sweet Corn on the Cob",
+    "portion": "2 small slices",
+    "grams": 50,
+    "cal": 43,
+    "p": 1.6,
+    "c": 9.4,
+    "f": 0.6,
+    "fiber": 1.2,
+    "sugar": 3.2,
+    "sodium": 8,
+    "satfat": 0.1
+   }
+  ],
+  "notes": "Estimated based on two small slices of boiled sweet corn on the cob."
+ }
+}

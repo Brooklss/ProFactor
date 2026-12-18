@@ -1,0 +1,84 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1566851677",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 3457,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 488,
+  "totalTokenCount": 1802,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:01:45.498Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Cheese Pizza Slice",
+    "portion": "1 slice",
+    "grams": 100,
+    "cal": 266,
+    "p": 11,
+    "c": 33,
+    "f": 10,
+    "fiber": 2,
+    "sugar": 3,
+    "sodium": 550,
+    "satfat": 4.5
+   },
+   {
+    "name": "Caesar Salad with Croutons and Dressing",
+    "portion": "1.5 cups",
+    "grams": 120,
+    "cal": 180,
+    "p": 4,
+    "c": 8,
+    "f": 15,
+    "fiber": 1.5,
+    "sugar": 1,
+    "sodium": 320,
+    "satfat": 2.5
+   },
+   {
+    "name": "Grilled Chicken Breast Pieces",
+    "portion": "2 oz",
+    "grams": 57,
+    "cal": 93,
+    "p": 17,
+    "c": 0,
+    "f": 2,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 120,
+    "satfat": 0.5
+   },
+   {
+    "name": "Steamed Broccoli",
+    "portion": "0.5 cup",
+    "grams": 75,
+    "cal": 25,
+    "p": 2.5,
+    "c": 5,
+    "f": 0.3,
+    "fiber": 2,
+    "sugar": 1,
+    "sodium": 25,
+    "satfat": 0.1
+   }
+  ],
+  "notes": "Assumed standard restaurant portions for one slice of cheese pizza, side Caesar salad with dressing, grilled chicken pieces, and steamed broccoli based on visual estimation from the plate."
+ }
+}

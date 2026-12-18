@@ -1,0 +1,97 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1562099157",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 5773,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 564,
+  "totalTokenCount": 1878,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:02:26.542Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Mixed green salad",
+    "portion": "1 cup",
+    "grams": 50,
+    "cal": 15,
+    "p": 1,
+    "c": 3,
+    "f": 0.2,
+    "fiber": 1.5,
+    "sugar": 1,
+    "sodium": 10,
+    "satfat": 0
+   },
+   {
+    "name": "Green beans",
+    "portion": "1/2 cup",
+    "grams": 60,
+    "cal": 20,
+    "p": 1,
+    "c": 4,
+    "f": 0.1,
+    "fiber": 2,
+    "sugar": 1.5,
+    "sodium": 3,
+    "satfat": 0
+   },
+   {
+    "name": "Cooked carrots",
+    "portion": "1/4 cup",
+    "grams": 40,
+    "cal": 15,
+    "p": 0.3,
+    "c": 3.5,
+    "f": 0.1,
+    "fiber": 1.1,
+    "sugar": 2,
+    "sodium": 20,
+    "satfat": 0
+   },
+   {
+    "name": "Baked chicken drumstick",
+    "portion": "1 small drumstick",
+    "grams": 65,
+    "cal": 130,
+    "p": 15,
+    "c": 0,
+    "f": 7,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 75,
+    "satfat": 2
+   },
+   {
+    "name": "Cheese pastry or slice",
+    "portion": "1 small piece",
+    "grams": 40,
+    "cal": 110,
+    "p": 5,
+    "c": 10,
+    "f": 6,
+    "fiber": 0.5,
+    "sugar": 1,
+    "sodium": 180,
+    "satfat": 3
+   }
+  ],
+  "notes": "Portions were estimated visually based on standard plate coverage for a light mixed meal."
+ }
+}

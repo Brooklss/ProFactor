@@ -1,0 +1,71 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1560975572",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 4641,
+ "usage": {
+  "promptTokenCount": 1322,
+  "candidatesTokenCount": 343,
+  "totalTokenCount": 1665,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 258
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T21:18:44.074Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Caesar Salad",
+    "portion": "1 cup",
+    "grams": 80,
+    "cal": 150,
+    "p": 2,
+    "c": 3,
+    "f": 15,
+    "fiber": 1,
+    "sugar": 1,
+    "sodium": 200,
+    "satfat": 2.5
+   },
+   {
+    "name": "Broccoli",
+    "portion": "1/2 cup",
+    "grams": 60,
+    "cal": 20,
+    "p": 2,
+    "c": 4,
+    "f": 0,
+    "fiber": 2,
+    "sugar": 1,
+    "sodium": 20,
+    "satfat": 0
+   },
+   {
+    "name": "Wheat Berry Salad with Vegetables",
+    "portion": "1/2 cup",
+    "grams": 90,
+    "cal": 120,
+    "p": 3,
+    "c": 22,
+    "f": 2,
+    "fiber": 4,
+    "sugar": 2,
+    "sodium": 110,
+    "satfat": 0
+   }
+  ],
+  "notes": "Portions were estimated visually relative to the square plate size."
+ }
+}

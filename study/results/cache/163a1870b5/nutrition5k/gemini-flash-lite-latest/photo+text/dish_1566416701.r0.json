@@ -1,0 +1,45 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1566416701",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 6519,
+ "usage": {
+  "promptTokenCount": 1353,
+  "candidatesTokenCount": 160,
+  "totalTokenCount": 1513,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 289
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:54:25.268Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Chicken and Mushroom Cream Dish Leftovers",
+    "portion": "Small plate scrapings",
+    "grams": 45,
+    "cal": 95,
+    "p": 7.5,
+    "c": 2,
+    "f": 6.5,
+    "fiber": 0.5,
+    "sugar": 0.5,
+    "sodium": 120,
+    "satfat": 2.5
+   }
+  ],
+  "notes": "Estimated nutrition based on visible leftovers of a chicken, cream, and greens dish."
+ }
+}

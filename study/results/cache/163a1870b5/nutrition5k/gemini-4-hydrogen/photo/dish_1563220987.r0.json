@@ -1,0 +1,65 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1563220987",
+ "model": "gemini-4-hydrogen",
+ "modelVersion": "gemini-4-hydrogen",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 38805,
+ "usage": {
+  "promptTokenCount": 1765,
+  "candidatesTokenCount": 179,
+  "totalTokenCount": 3078,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 701
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "candidatesTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 179
+   }
+  ],
+  "thoughtsTokenCount": 1134,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:48:14.394Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Roasted chicken thigh",
+    "portion": "1 small portion (about 3 oz, boneless skinless pieces) on a 25 cm plate",
+    "grams": 85,
+    "cal": 166,
+    "p": 21.1,
+    "c": 0,
+    "f": 8.5,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 240,
+    "satfat": 2.4
+   },
+   {
+    "name": "Baby spinach and arugula",
+    "portion": "2 small leaves",
+    "grams": 4,
+    "cal": 1,
+    "p": 0.1,
+    "c": 0.1,
+    "f": 0,
+    "fiber": 0.1,
+    "sugar": 0,
+    "sodium": 3,
+    "satfat": 0
+   }
+  ],
+  "notes": "Assumed boneless, skinless roasted chicken thigh lightly seasoned with salt alongside two small leafy greens on a standard 25 cm square plate."
+ }
+}

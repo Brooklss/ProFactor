@@ -1,0 +1,97 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1560801883",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 7208,
+ "usage": {
+  "promptTokenCount": 1362,
+  "candidatesTokenCount": 550,
+  "totalTokenCount": 1912,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 298
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:11:07.701Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Pepperoni Pizza",
+    "portion": "1 slice",
+    "grams": 100,
+    "cal": 266,
+    "p": 12,
+    "c": 30,
+    "f": 11,
+    "fiber": 2,
+    "sugar": 3,
+    "sodium": 600,
+    "satfat": 5
+   },
+   {
+    "name": "Chicken Breast (breaded)",
+    "portion": "3 small pieces",
+    "grams": 70,
+    "cal": 130,
+    "p": 15,
+    "c": 6,
+    "f": 5,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 220,
+    "satfat": 1
+   },
+   {
+    "name": "Pork",
+    "portion": "small portion",
+    "grams": 50,
+    "cal": 120,
+    "p": 13,
+    "c": 1,
+    "f": 7,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 150,
+    "satfat": 2
+   },
+   {
+    "name": "Roasted Squash",
+    "portion": "3 pieces",
+    "grams": 50,
+    "cal": 40,
+    "p": 1,
+    "c": 9,
+    "f": 0,
+    "fiber": 1,
+    "sugar": 3,
+    "sodium": 5,
+    "satfat": 0
+   },
+   {
+    "name": "Cauliflower",
+    "portion": "2 small florets",
+    "grams": 40,
+    "cal": 10,
+    "p": 1,
+    "c": 2,
+    "f": 0,
+    "fiber": 1,
+    "sugar": 1,
+    "sodium": 15,
+    "satfat": 0
+   }
+  ],
+  "notes": "Estimated the meal based on visible portions of pizza, proteins, and vegetables on the plate."
+ }
+}

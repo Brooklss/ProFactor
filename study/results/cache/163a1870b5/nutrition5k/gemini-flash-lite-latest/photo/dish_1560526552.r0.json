@@ -1,0 +1,84 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1560526552",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 8975,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 451,
+  "totalTokenCount": 1765,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:00:09.366Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Scrambled eggs",
+    "portion": "1 large egg portion",
+    "grams": 60,
+    "cal": 90,
+    "p": 6,
+    "c": 1,
+    "f": 7,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 140,
+    "satfat": 2
+   },
+   {
+    "name": "Roasted potatoes",
+    "portion": "1/2 cup",
+    "grams": 80,
+    "cal": 110,
+    "p": 2,
+    "c": 15,
+    "f": 5,
+    "fiber": 2,
+    "sugar": 1,
+    "sodium": 100,
+    "satfat": 0.5
+   },
+   {
+    "name": "Mixed greens salad with fruit",
+    "portion": "1 cup",
+    "grams": 90,
+    "cal": 60,
+    "p": 1,
+    "c": 14,
+    "f": 0.5,
+    "fiber": 3,
+    "sugar": 9,
+    "sodium": 20,
+    "satfat": 0
+   },
+   {
+    "name": "Fresh pineapple chunks",
+    "portion": "1/3 cup",
+    "grams": 60,
+    "cal": 30,
+    "p": 0.3,
+    "c": 8,
+    "f": 0,
+    "fiber": 1,
+    "sugar": 6,
+    "sodium": 1,
+    "satfat": 0
+   }
+  ],
+  "notes": "Portions were estimated visually based on standard plate coverage for a breakfast platter."
+ }
+}

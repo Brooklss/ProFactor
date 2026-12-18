@@ -1,0 +1,45 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1558372948",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 8864,
+ "usage": {
+  "promptTokenCount": 1317,
+  "candidatesTokenCount": 149,
+  "totalTokenCount": 1466,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 253
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:15:23.316Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Almonds",
+    "portion": "1 small bowl",
+    "grams": 50,
+    "cal": 288,
+    "p": 10.6,
+    "c": 11,
+    "f": 25,
+    "fiber": 6,
+    "sugar": 2.2,
+    "sodium": 1,
+    "satfat": 1.9
+   }
+  ],
+  "notes": "Assumed raw whole almonds based on visual portion size in the bowl."
+ }
+}

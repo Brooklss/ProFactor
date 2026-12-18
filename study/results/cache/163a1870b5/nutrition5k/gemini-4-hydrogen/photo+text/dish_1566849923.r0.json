@@ -1,0 +1,78 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1566849923",
+ "model": "gemini-4-hydrogen",
+ "modelVersion": "gemini-4-hydrogen",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 11297,
+ "usage": {
+  "promptTokenCount": 1772,
+  "candidatesTokenCount": 242,
+  "totalTokenCount": 3325,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 708
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "candidatesTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 242
+   }
+  ],
+  "thoughtsTokenCount": 1311,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:53:17.470Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Shredded carrots, raw",
+    "portion": "1 cup shredded",
+    "grams": 110,
+    "cal": 45,
+    "p": 1,
+    "c": 10.5,
+    "f": 0.3,
+    "fiber": 3.1,
+    "sugar": 5.2,
+    "sodium": 76,
+    "satfat": 0
+   },
+   {
+    "name": "Cherry tomatoes",
+    "portion": "11 tomatoes",
+    "grams": 110,
+    "cal": 20,
+    "p": 1,
+    "c": 4.3,
+    "f": 0.2,
+    "fiber": 1.3,
+    "sugar": 2.9,
+    "sodium": 6,
+    "satfat": 0
+   },
+   {
+    "name": "Olives",
+    "portion": "5 medium olives",
+    "grams": 20,
+    "cal": 25,
+    "p": 0.2,
+    "c": 1.2,
+    "f": 2.4,
+    "fiber": 0.6,
+    "sugar": 0,
+    "sodium": 200,
+    "satfat": 0.3
+   }
+  ],
+  "notes": "Portions are estimated from the bowl size and tomato count, with a small serving of olives included per your description despite not being clearly visible."
+ }
+}

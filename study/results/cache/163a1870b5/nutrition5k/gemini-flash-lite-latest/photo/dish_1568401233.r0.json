@@ -1,0 +1,71 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1568401233",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 53878,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 417,
+  "totalTokenCount": 1731,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:12:18.834Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Tuna salad with celery and onion",
+    "portion": "1 cup",
+    "grams": 160,
+    "cal": 220,
+    "p": 28,
+    "c": 4,
+    "f": 10,
+    "fiber": 1,
+    "sugar": 2,
+    "sodium": 350,
+    "satfat": 1.5
+   },
+   {
+    "name": "Mashed sweet potato",
+    "portion": "0.5 cup",
+    "grams": 100,
+    "cal": 90,
+    "p": 2,
+    "c": 21,
+    "f": 0.2,
+    "fiber": 3,
+    "sugar": 7,
+    "sodium": 40,
+    "satfat": 0
+   },
+   {
+    "name": "Shredded raw carrots",
+    "portion": "1 cup",
+    "grams": 100,
+    "cal": 41,
+    "p": 0.9,
+    "c": 10,
+    "f": 0.2,
+    "fiber": 2.8,
+    "sugar": 4.7,
+    "sodium": 69,
+    "satfat": 0
+   }
+  ],
+  "notes": "Portions were estimated visually based on standard plate coverage for a light meal consisting of tuna salad, mashed sweet potatoes, and shredded carrots."
+ }
+}

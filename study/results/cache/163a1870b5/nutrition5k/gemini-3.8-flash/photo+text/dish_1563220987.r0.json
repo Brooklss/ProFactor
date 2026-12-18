@@ -1,0 +1,59 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1563220987",
+ "model": "gemini-3.8-flash",
+ "modelVersion": "gemini-3.8-flash",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 44653,
+ "usage": {
+  "promptTokenCount": 1337,
+  "candidatesTokenCount": 169,
+  "totalTokenCount": 2059,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 273
+   }
+  ],
+  "thoughtsTokenCount": 553,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:50:09.556Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Sautéed pork slices",
+    "portion": "approx. 75g cooked",
+    "grams": 75,
+    "cal": 165,
+    "p": 20.2,
+    "c": 0.5,
+    "f": 8.9,
+    "fiber": 0.1,
+    "sugar": 0.2,
+    "sodium": 195,
+    "satfat": 2.4
+   },
+   {
+    "name": "Arugula garnish",
+    "portion": "2 leaves",
+    "grams": 3,
+    "cal": 1,
+    "p": 0.1,
+    "c": 0.1,
+    "f": 0,
+    "fiber": 0.1,
+    "sugar": 0.1,
+    "sodium": 1,
+    "satfat": 0
+   }
+  ],
+  "notes": "Portion consists of roughly 75g of cooked lean pork with minimal seasoning and greens, with only negligible trace amounts of rice or vegetables present on the plate."
+ }
+}

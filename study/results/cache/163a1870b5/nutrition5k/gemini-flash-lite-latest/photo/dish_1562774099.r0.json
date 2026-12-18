@@ -1,0 +1,45 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1562774099",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 2087,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 150,
+  "totalTokenCount": 1464,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:25:55.507Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Mixed green salad",
+    "portion": "1 small handful",
+    "grams": 25,
+    "cal": 5,
+    "p": 0.5,
+    "c": 1,
+    "f": 0.1,
+    "fiber": 0.5,
+    "sugar": 0.5,
+    "sodium": 5,
+    "satfat": 0
+   }
+  ],
+  "notes": "Estimated based on a small portion of mixed salad greens visible on the plate."
+ }
+}

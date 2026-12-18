@@ -1,0 +1,84 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1566851677",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 10240,
+ "usage": {
+  "promptTokenCount": 1343,
+  "candidatesTokenCount": 478,
+  "totalTokenCount": 1821,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 279
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:01:58.248Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Cheese Pizza",
+    "portion": "1 slice",
+    "grams": 100,
+    "cal": 266,
+    "p": 11,
+    "c": 33,
+    "f": 10,
+    "fiber": 2,
+    "sugar": 3.5,
+    "sodium": 590,
+    "satfat": 4.5
+   },
+   {
+    "name": "Caesar Salad with Croutons and Dressing",
+    "portion": "1.5 cups",
+    "grams": 120,
+    "cal": 180,
+    "p": 3,
+    "c": 8,
+    "f": 15,
+    "fiber": 1.5,
+    "sugar": 1,
+    "sodium": 320,
+    "satfat": 2.5
+   },
+   {
+    "name": "Cooked Broccoli",
+    "portion": "0.5 cup",
+    "grams": 78,
+    "cal": 27,
+    "p": 2.2,
+    "c": 5.6,
+    "f": 0.3,
+    "fiber": 2.4,
+    "sugar": 1.1,
+    "sodium": 30,
+    "satfat": 0
+   },
+   {
+    "name": "Seasoned Chicken Pieces",
+    "portion": "2 small pieces",
+    "grams": 60,
+    "cal": 98,
+    "p": 16,
+    "c": 1,
+    "f": 3,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 140,
+    "satfat": 0.8
+   }
+  ],
+  "notes": "Portions were estimated based on standard plate sizing and visual inspection of the meal components."
+ }
+}

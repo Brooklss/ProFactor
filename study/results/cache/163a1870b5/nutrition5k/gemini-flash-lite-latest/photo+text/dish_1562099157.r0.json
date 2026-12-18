@@ -1,0 +1,97 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1562099157",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 9127,
+ "usage": {
+  "promptTokenCount": 1370,
+  "candidatesTokenCount": 600,
+  "totalTokenCount": 1970,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 306
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:02:38.181Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Chicken Drumstick",
+    "portion": "1 medium drumstick",
+    "grams": 70,
+    "cal": 150,
+    "p": 14,
+    "c": 0,
+    "f": 10,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 85,
+    "satfat": 2.5
+   },
+   {
+    "name": "Cheese Pizza",
+    "portion": "1 small slice",
+    "grams": 60,
+    "cal": 160,
+    "p": 7,
+    "c": 18,
+    "f": 7,
+    "fiber": 1,
+    "sugar": 2,
+    "sodium": 340,
+    "satfat": 3
+   },
+   {
+    "name": "Carrots",
+    "portion": "1/4 cup cooked",
+    "grams": 40,
+    "cal": 20,
+    "p": 0.5,
+    "c": 5,
+    "f": 0.1,
+    "fiber": 1.5,
+    "sugar": 2.5,
+    "sodium": 20,
+    "satfat": 0
+   },
+   {
+    "name": "Green Beans",
+    "portion": "1/4 cup cooked",
+    "grams": 30,
+    "cal": 10,
+    "p": 0.5,
+    "c": 2,
+    "f": 0.1,
+    "fiber": 1,
+    "sugar": 0.5,
+    "sodium": 2,
+    "satfat": 0
+   },
+   {
+    "name": "Mixed Greens Salad",
+    "portion": "1 cup",
+    "grams": 30,
+    "cal": 15,
+    "p": 1,
+    "c": 2.5,
+    "f": 0.2,
+    "fiber": 1.2,
+    "sugar": 1,
+    "sodium": 10,
+    "satfat": 0
+   }
+  ],
+  "notes": "Portions were estimated visually based on standard plate coverage."
+ }
+}

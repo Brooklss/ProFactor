@@ -1,0 +1,58 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1563984167",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 6771,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 248,
+  "totalTokenCount": 1562,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:02:47.474Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Fresh Mozzarella Cheese",
+    "portion": "1 cup cubed",
+    "grams": 150,
+    "cal": 420,
+    "p": 27,
+    "c": 4,
+    "f": 32,
+    "fiber": 0,
+    "sugar": 1,
+    "sodium": 300,
+    "satfat": 19
+   },
+   {
+    "name": "Cantaloupe Melon",
+    "portion": "0.5 cup diced",
+    "grams": 80,
+    "cal": 28,
+    "p": 1,
+    "c": 7,
+    "f": 0,
+    "fiber": 1,
+    "sugar": 6,
+    "sodium": 13,
+    "satfat": 0
+   }
+  ],
+  "notes": "Portions were estimated visually based on the relative size of the white square serving plate."
+ }
+}

@@ -1,0 +1,58 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1566838317",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 3913,
+ "usage": {
+  "promptTokenCount": 1318,
+  "candidatesTokenCount": 259,
+  "totalTokenCount": 1577,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 254
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:56:03.087Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Pineapple",
+    "portion": "1/2 cup diced",
+    "grams": 80,
+    "cal": 40,
+    "p": 0.4,
+    "c": 10.6,
+    "f": 0.1,
+    "fiber": 1.1,
+    "sugar": 7.9,
+    "sodium": 1,
+    "satfat": 0
+   },
+   {
+    "name": "Watermelon",
+    "portion": "1/2 cup diced",
+    "grams": 75,
+    "cal": 23,
+    "p": 0.5,
+    "c": 5.7,
+    "f": 0.1,
+    "fiber": 0.3,
+    "sugar": 4.6,
+    "sodium": 1,
+    "satfat": 0
+   }
+  ],
+  "notes": "Portions were estimated visually based on the pieces arranged on the plate."
+ }
+}

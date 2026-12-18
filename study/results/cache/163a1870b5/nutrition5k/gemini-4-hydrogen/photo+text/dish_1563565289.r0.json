@@ -1,0 +1,52 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1563565289",
+ "model": "gemini-4-hydrogen",
+ "modelVersion": "gemini-4-hydrogen",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 11106,
+ "usage": {
+  "promptTokenCount": 1770,
+  "candidatesTokenCount": 116,
+  "totalTokenCount": 2812,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 706
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "candidatesTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 116
+   }
+  ],
+  "thoughtsTokenCount": 926,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:39:49.970Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Sweet yellow corn on the cob",
+    "portion": "2 small cobettes (edible kernels, about 1/2 medium ear)",
+    "grams": 50,
+    "cal": 48,
+    "p": 1.7,
+    "c": 10.5,
+    "f": 0.8,
+    "fiber": 1.2,
+    "sugar": 2.3,
+    "sodium": 1,
+    "satfat": 0.1
+   }
+  ],
+  "notes": "Estimated edible kernel weight for two plain boiled cob pieces with no added butter or salt."
+ }
+}

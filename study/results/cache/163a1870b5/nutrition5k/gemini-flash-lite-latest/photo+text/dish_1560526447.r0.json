@@ -1,0 +1,45 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1560526447",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 1442,
+ "usage": {
+  "promptTokenCount": 1345,
+  "candidatesTokenCount": 160,
+  "totalTokenCount": 1505,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 281
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:23:40.693Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Mixed Salad Greens with Dressing and Toppings",
+    "portion": "1 plate",
+    "grams": 150,
+    "cal": 130,
+    "p": 2.5,
+    "c": 5,
+    "f": 11.5,
+    "fiber": 2,
+    "sugar": 2.5,
+    "sodium": 180,
+    "satfat": 1.5
+   }
+  ],
+  "notes": "Estimated based on visible portion of mixed greens, spinach, and dressing components on the plate."
+ }
+}

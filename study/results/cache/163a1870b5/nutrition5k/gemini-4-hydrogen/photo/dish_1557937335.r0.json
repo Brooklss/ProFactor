@@ -1,0 +1,52 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1557937335",
+ "model": "gemini-4-hydrogen",
+ "modelVersion": "gemini-4-hydrogen",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 15070,
+ "usage": {
+  "promptTokenCount": 1765,
+  "candidatesTokenCount": 182,
+  "totalTokenCount": 2526,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 701
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "candidatesTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 182
+   }
+  ],
+  "thoughtsTokenCount": 579,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:31:14.672Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Roasted sweet potato",
+    "portion": "5 small chunks (about 1/2 cup diced, skin on, lightly oiled/roasted on a ~23 cm ",
+    "grams": 85,
+    "cal": 96,
+    "p": 1.7,
+    "c": 17.6,
+    "f": 2.1,
+    "fiber": 2.8,
+    "sugar": 5.5,
+    "sodium": 65,
+    "satfat": 0.3
+   }
+  ],
+  "notes": "Assumed the 5 small orange skin-on chunks are roasted sweet potato lightly coated in oil and lightly salted, weighing about 85 g total based on the ~23 cm square plate."
+ }
+}

@@ -1,0 +1,45 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1562786103",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 1852,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 149,
+  "totalTokenCount": 1463,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T21:41:06.298Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Genfo (Ethiopian Porridge)",
+    "portion": "1 medium bowl",
+    "grams": 200,
+    "cal": 320,
+    "p": 8,
+    "c": 62,
+    "f": 4,
+    "fiber": 5,
+    "sugar": 2,
+    "sodium": 15,
+    "satfat": 0.8
+   }
+  ],
+  "notes": "Assumed a standard portion of genfo (barley/wheat porridge) served in a medium bowl."
+ }
+}

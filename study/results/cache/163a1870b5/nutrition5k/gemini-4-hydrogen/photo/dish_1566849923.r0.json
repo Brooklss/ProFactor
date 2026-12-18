@@ -1,0 +1,65 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1566849923",
+ "model": "gemini-4-hydrogen",
+ "modelVersion": "gemini-4-hydrogen",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 50385,
+ "usage": {
+  "promptTokenCount": 1765,
+  "candidatesTokenCount": 176,
+  "totalTokenCount": 2938,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 701
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "candidatesTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 176
+   }
+  ],
+  "thoughtsTokenCount": 997,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:52:57.893Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Shredded raw carrots",
+    "portion": "about 3/4 cup shredded",
+    "grams": 90,
+    "cal": 37,
+    "p": 0.8,
+    "c": 8.6,
+    "f": 0.2,
+    "fiber": 2.5,
+    "sugar": 4.3,
+    "sodium": 62,
+    "satfat": 0
+   },
+   {
+    "name": "Grape tomatoes",
+    "portion": "11 whole tomatoes",
+    "grams": 120,
+    "cal": 22,
+    "p": 1.1,
+    "c": 4.7,
+    "f": 0.2,
+    "fiber": 1.4,
+    "sugar": 3.2,
+    "sodium": 6,
+    "satfat": 0
+   }
+  ],
+  "notes": "Assumed raw, undressed shredded carrots and 11 medium grape tomatoes in a standard metal prep bowl, ignoring the trace sliver of onion."
+ }
+}

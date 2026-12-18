@@ -1,0 +1,84 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1565711570",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 26921,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 469,
+  "totalTokenCount": 1783,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:07:30.054Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Scrambled Eggs",
+    "portion": "1.5 cups",
+    "grams": 120,
+    "cal": 210,
+    "p": 15,
+    "c": 2,
+    "f": 15,
+    "fiber": 0,
+    "sugar": 1,
+    "sodium": 280,
+    "satfat": 4.5
+   },
+   {
+    "name": "Hash Browns",
+    "portion": "3/4 cup",
+    "grams": 110,
+    "cal": 180,
+    "p": 2,
+    "c": 22,
+    "f": 9,
+    "fiber": 2,
+    "sugar": 0,
+    "sodium": 310,
+    "satfat": 1.5
+   },
+   {
+    "name": "Bacon",
+    "portion": "3 slices",
+    "grams": 30,
+    "cal": 130,
+    "p": 9,
+    "c": 0,
+    "f": 10,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 340,
+    "satfat": 3.5
+   },
+   {
+    "name": "Roasted Brussels Sprouts",
+    "portion": "1/2 cup",
+    "grams": 80,
+    "cal": 50,
+    "p": 3,
+    "c": 8,
+    "f": 2,
+    "fiber": 3,
+    "sugar": 2,
+    "sodium": 30,
+    "satfat": 0.3
+   }
+  ],
+  "notes": "Portions are estimated visually based on a standard breakfast plate setup containing scrambled eggs, hash browns, bacon, and Brussels sprouts."
+ }
+}

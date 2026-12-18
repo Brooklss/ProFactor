@@ -1,0 +1,58 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1565986702",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 6479,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 287,
+  "totalTokenCount": 1601,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:53:39.750Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Pan-seared fish fillets",
+    "portion": "1 fillet",
+    "grams": 120,
+    "cal": 206,
+    "p": 22,
+    "c": 0,
+    "f": 12.5,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 110,
+    "satfat": 2.5
+   },
+   {
+    "name": "Spinach leaves with seeds",
+    "portion": "small handful",
+    "grams": 25,
+    "cal": 6,
+    "p": 0.7,
+    "c": 0.9,
+    "f": 0.1,
+    "fiber": 0.6,
+    "sugar": 0.1,
+    "sodium": 20,
+    "satfat": 0
+   }
+  ],
+  "notes": "Portions were estimated visually based on standard single-serving fish fillets with a small side of greens on a dinner plate."
+ }
+}

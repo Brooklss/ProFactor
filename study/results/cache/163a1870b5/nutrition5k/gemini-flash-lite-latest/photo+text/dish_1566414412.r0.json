@@ -1,0 +1,84 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1566414412",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 4607,
+ "usage": {
+  "promptTokenCount": 1378,
+  "candidatesTokenCount": 481,
+  "totalTokenCount": 1859,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 314
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:11:22.428Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Chicken and Cream Casserole Mixture",
+    "portion": "1 cup",
+    "grams": 200,
+    "cal": 320,
+    "p": 25,
+    "c": 8,
+    "f": 20,
+    "fiber": 1,
+    "sugar": 2,
+    "sodium": 450,
+    "satfat": 8
+   },
+   {
+    "name": "Roasted Potatoes",
+    "portion": "1/2 cup",
+    "grams": 100,
+    "cal": 150,
+    "p": 2,
+    "c": 20,
+    "f": 7,
+    "fiber": 2,
+    "sugar": 1,
+    "sodium": 120,
+    "satfat": 1
+   },
+   {
+    "name": "Quinoa and Bell Pepper Salad",
+    "portion": "1/2 cup",
+    "grams": 90,
+    "cal": 120,
+    "p": 4,
+    "c": 18,
+    "f": 4,
+    "fiber": 3,
+    "sugar": 2,
+    "sodium": 80,
+    "satfat": 0.5
+   },
+   {
+    "name": "Mixed Green Salad with Vinaigrette",
+    "portion": "1.5 cups",
+    "grams": 120,
+    "cal": 110,
+    "p": 2,
+    "c": 5,
+    "f": 10,
+    "fiber": 2,
+    "sugar": 3,
+    "sodium": 150,
+    "satfat": 1.5
+   }
+  ],
+  "notes": "Portions were estimated visually based on standard plate coverage for a mixed meal containing chicken, roasted potatoes, quinoa salad, and green salad."
+ }
+}

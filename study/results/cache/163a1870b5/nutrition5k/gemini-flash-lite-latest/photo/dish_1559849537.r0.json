@@ -1,0 +1,84 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1559849537",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 2734,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 485,
+  "totalTokenCount": 1799,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:14:07.862Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Almonds",
+    "portion": "1 handful",
+    "grams": 35,
+    "cal": 204,
+    "p": 7.4,
+    "c": 7.4,
+    "f": 17.8,
+    "fiber": 4.3,
+    "sugar": 1.4,
+    "sodium": 0,
+    "satfat": 1.3
+   },
+   {
+    "name": "Pear",
+    "portion": "1 medium",
+    "grams": 178,
+    "cal": 101,
+    "p": 0.7,
+    "c": 27,
+    "f": 0.3,
+    "fiber": 5.5,
+    "sugar": 17.4,
+    "sodium": 2,
+    "satfat": 0
+   },
+   {
+    "name": "Red Grapes",
+    "portion": "1 small cluster",
+    "grams": 80,
+    "cal": 56,
+    "p": 0.6,
+    "c": 14.8,
+    "f": 0.3,
+    "fiber": 0.7,
+    "sugar": 12.8,
+    "sodium": 2,
+    "satfat": 0.1
+   },
+   {
+    "name": "Clementine",
+    "portion": "1 small fruit",
+    "grams": 74,
+    "cal": 35,
+    "p": 0.7,
+    "c": 8.9,
+    "f": 0.1,
+    "fiber": 1.3,
+    "sugar": 7.3,
+    "sodium": 1,
+    "satfat": 0
+   }
+  ],
+  "notes": "Portions were estimated visually based on standard fruit sizes and a single handful of almonds."
+ }
+}

@@ -1,0 +1,143 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1560526447",
+ "model": "gemini-4-hydrogen",
+ "modelVersion": "gemini-4-hydrogen",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 13416,
+ "usage": {
+  "promptTokenCount": 1796,
+  "candidatesTokenCount": 568,
+  "totalTokenCount": 3725,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 732
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "candidatesTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 568
+   }
+  ],
+  "thoughtsTokenCount": 1361,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:19:13.444Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Spinach (raw salad base, left side of plate, 1 cup loose, 30 g) -> Spinach, raw",
+    "portion": "1 cup loosely packed",
+    "grams": 30,
+    "cal": 7,
+    "p": 0.9,
+    "c": 1.1,
+    "f": 0.1,
+    "fiber": 0.7,
+    "sugar": 0.1,
+    "sodium": 24,
+    "satfat": 0
+   },
+   {
+    "name": "Mustard greens, raw",
+    "portion": "1 cup loosely packed",
+    "grams": 35,
+    "cal": 9,
+    "p": 1,
+    "c": 1.6,
+    "f": 0.1,
+    "fiber": 1.1,
+    "sugar": 0.5,
+    "sodium": 7,
+    "satfat": 0
+   },
+   {
+    "name": "Cucumbers, raw",
+    "portion": "4 thin slices",
+    "grams": 20,
+    "cal": 3,
+    "p": 0.1,
+    "c": 0.7,
+    "f": 0,
+    "fiber": 0.1,
+    "sugar": 0.3,
+    "sodium": 0,
+    "satfat": 0
+   },
+   {
+    "name": "Carrots, shredded",
+    "portion": "1 tablespoon",
+    "grams": 10,
+    "cal": 4,
+    "p": 0.1,
+    "c": 1,
+    "f": 0,
+    "fiber": 0.3,
+    "sugar": 0.5,
+    "sodium": 7,
+    "satfat": 0
+   },
+   {
+    "name": "Blueberries, raw",
+    "portion": "about 10 berries",
+    "grams": 15,
+    "cal": 9,
+    "p": 0.1,
+    "c": 2.2,
+    "f": 0,
+    "fiber": 0.4,
+    "sugar": 1.5,
+    "sodium": 0,
+    "satfat": 0
+   },
+   {
+    "name": "Almonds, chopped",
+    "portion": "about 1 tablespoon",
+    "grams": 7,
+    "cal": 41,
+    "p": 1.5,
+    "c": 1.5,
+    "f": 3.5,
+    "fiber": 0.9,
+    "sugar": 0.3,
+    "sodium": 0,
+    "satfat": 0.3
+   },
+   {
+    "name": "Tomatoes, parsley, and garlic",
+    "portion": "small garnish",
+    "grams": 13,
+    "cal": 4,
+    "p": 0.2,
+    "c": 0.8,
+    "f": 0,
+    "fiber": 0.2,
+    "sugar": 0.3,
+    "sodium": 2,
+    "satfat": 0
+   },
+   {
+    "name": "Olive oil, vinegar, mustard, and salt dressing",
+    "portion": "about 1 tablespoon total",
+    "grams": 18,
+    "cal": 91,
+    "p": 0.1,
+    "c": 0.3,
+    "f": 10.1,
+    "fiber": 0,
+    "sugar": 0.1,
+    "sodium": 188,
+    "satfat": 1.4
+   }
+  ],
+  "notes": "Portions were estimated using the standard dinner plate size as a reference, assuming a light vinaigrette coating (~2 teaspoons olive oil) with minimal added salt."
+ }
+}

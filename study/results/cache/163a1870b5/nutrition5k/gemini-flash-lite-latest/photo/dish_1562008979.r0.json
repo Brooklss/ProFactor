@@ -1,0 +1,58 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1562008979",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 6385,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 205,
+  "totalTokenCount": 1519,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:12:44.074Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Seared Meat Tibs with Coleslaw",
+    "portion": "1 small serving",
+    "grams": 120,
+    "cal": 280,
+    "p": 18,
+    "c": 8,
+    "f": 20,
+    "fiber": 1.5,
+    "sugar": 3,
+    "sodium": 350,
+    "satfat": 5
+   },
+   {
+    "name": "Caesar Salad with Romaine and Dressing",
+    "portion": "1 medium serving",
+    "grams": 100,
+    "cal": 150,
+    "p": 2,
+    "c": 4,
+    "f": 14,
+    "fiber": 1.5,
+    "sugar": 1.5,
+    "sodium": 280,
+    "satfat": 2.5
+   }
+  ],
+  "notes": "Portions were estimated visually based on standard plate size and density of the visible items."
+ }
+}

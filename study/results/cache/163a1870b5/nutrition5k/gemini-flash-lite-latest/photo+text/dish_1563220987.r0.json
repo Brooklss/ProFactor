@@ -1,0 +1,97 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1563220987",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 2261,
+ "usage": {
+  "promptTokenCount": 1337,
+  "candidatesTokenCount": 575,
+  "totalTokenCount": 1912,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 273
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:50:14.331Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Pork tenderloin",
+    "portion": "1 small piece",
+    "grams": 60,
+    "cal": 87,
+    "p": 15.6,
+    "c": 0,
+    "f": 2.2,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 35,
+    "satfat": 0.6
+   },
+   {
+    "name": "White rice",
+    "portion": "1 tablespoon",
+    "grams": 15,
+    "cal": 19,
+    "p": 0.4,
+    "c": 4.2,
+    "f": 0.1,
+    "fiber": 0.1,
+    "sugar": 0,
+    "sodium": 1,
+    "satfat": 0
+   },
+   {
+    "name": "Zucchini and onions",
+    "portion": "1 small spoonful",
+    "grams": 15,
+    "cal": 5,
+    "p": 0.2,
+    "c": 1.1,
+    "f": 0.1,
+    "fiber": 0.3,
+    "sugar": 0.5,
+    "sodium": 2,
+    "satfat": 0
+   },
+   {
+    "name": "Arugula",
+    "portion": "2 small leaves",
+    "grams": 2,
+    "cal": 1,
+    "p": 0.1,
+    "c": 0.1,
+    "f": 0,
+    "fiber": 0.1,
+    "sugar": 0,
+    "sodium": 1,
+    "satfat": 0
+   },
+   {
+    "name": "Olive oil",
+    "portion": "0.5 teaspoon",
+    "grams": 2.3,
+    "cal": 20,
+    "p": 0,
+    "c": 0,
+    "f": 2.3,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 0,
+    "satfat": 0.3
+   }
+  ],
+  "notes": "Estimated nutrition is based on a very small tasting portion of pork, rice, vegetables, and oil visible on the plate."
+ }
+}

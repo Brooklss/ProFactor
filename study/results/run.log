@@ -1,0 +1,201 @@
+Prompt version 163a1870b5 · 3 key(s) · 448 calls in total, 8 cached, 440 to run
+
+[1/440] gemini-3.5-flash · photo · nutrition5k/dish_1565035802  FAILED (busy): timeout after 60s
+[2/440] gemini-3.5-flash · photo+text · nutrition5k/dish_1565035802  FAILED (busy): timeout after 60s
+[3/440] gemini-3.5-flash · photo · nutrition5k/dish_1558376364  FAILED (busy): timeout after 60s
+[4/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1558376364  41 kcal (true 49)  7.3 s
+[5/440] gemini-4-hydrogen · photo+text · nutrition5k/dish_1558376364  FAILED (busy): timeout after 60s
+[6/440] gemini-3.8-flash · photo+text · nutrition5k/dish_1558376364  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[7/440] gemini-3.5-flash · photo+text · nutrition5k/dish_1558376364  FAILED (busy): timeout after 60s
+[8/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1558376364  41 kcal (true 49)  5.1 s
+[9/440] gemini-4-hydrogen · photo · nutrition5k/dish_1560975572  157 kcal (true 97)  12.8 s
+[10/440] gemini-3.8-flash · photo · nutrition5k/dish_1560975572  FAILED (busy): timeout after 60s
+[11/440] gemini-3.5-flash · photo · nutrition5k/dish_1560975572  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[12/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1560975572  255 kcal (true 97)  9.7 s
+[13/440] gemini-4-hydrogen · photo+text · nutrition5k/dish_1560975572  204 kcal (true 97)  9.6 s
+[14/440] gemini-3.8-flash · photo+text · nutrition5k/dish_1560975572  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[15/440] gemini-3.5-flash · photo+text · nutrition5k/dish_1560975572  FAILED (busy): timeout after 60s
+[16/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1560975572  290 kcal (true 97)  4.6 s
+[17/440] gemini-4-hydrogen · photo · nutrition5k/dish_1558375732  41 kcal (true 46)  7.1 s
+[18/440] gemini-3.8-flash · photo · nutrition5k/dish_1558375732  FAILED (busy): timeout after 60s
+[19/440] gemini-3.5-flash · photo · nutrition5k/dish_1558375732  FAILED (busy): timeout after 60s
+[20/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1558375732  38 kcal (true 46)  5.5 s
+[21/440] gemini-4-hydrogen · photo+text · nutrition5k/dish_1558375732  41 kcal (true 46)  39.7 s
+[22/440] gemini-3.8-flash · photo+text · nutrition5k/dish_1558375732  52 kcal (true 46)  50.1 s
+[23/440] gemini-3.5-flash · photo+text · nutrition5k/dish_1558375732  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[24/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1558375732  41 kcal (true 46)  2.0 s
+[25/440] gemini-4-hydrogen · photo · nutrition5k/dish_1558641164  95 kcal (true 80)  45.0 s
+[26/440] gemini-3.8-flash · photo · nutrition5k/dish_1558641164  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[27/440] gemini-3.5-flash · photo · nutrition5k/dish_1558641164  FAILED (busy): timeout after 60s
+[28/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1558641164  95 kcal (true 80)  1.6 s
+[29/440] gemini-4-hydrogen · photo+text · nutrition5k/dish_1558641164  FAILED (busy): timeout after 60s
+[30/440] gemini-3.8-flash · photo+text · nutrition5k/dish_1558641164  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[31/440] gemini-3.5-flash · photo+text · nutrition5k/dish_1558641164  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[32/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1558641164  95 kcal (true 80)  1.5 s
+[33/440] gemini-4-hydrogen · photo · nutrition5k/dish_1562786103  228 kcal (true 93)  57.6 s
+[34/440] gemini-3.8-flash · photo · nutrition5k/dish_1562786103  244 kcal (true 93)  22.8 s
+[35/440] gemini-3.5-flash · photo · nutrition5k/dish_1562786103  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[36/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1562786103  320 kcal (true 93)  1.9 s
+[37/440] gemini-4-hydrogen · photo+text · nutrition5k/dish_1562786103  FAILED (busy): timeout after 60s
+[38/440] gemini-3.8-flash · photo+text · nutrition5k/dish_1562786103  175 kcal (true 93)  53.9 s
+[39/440] gemini-3.5-flash · photo+text · nutrition5k/dish_1562786103  FAILED (busy): timeout after 60s
+[40/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1562786103  159 kcal (true 93)  4.6 s
+[41/440] gemini-4-hydrogen · photo · nutrition5k/dish_1558719570  FAILED (busy): timeout after 60s
+[42/440] gemini-3.8-flash · photo · nutrition5k/dish_1558719570  FAILED (busy): timeout after 60s
+[43/440] gemini-3.5-flash · photo · nutrition5k/dish_1558719570  FAILED (busy): timeout after 60s
+[44/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1558719570  95 kcal (true 74)  2.4 s
+[45/440] gemini-4-hydrogen · photo+text · nutrition5k/dish_1558719570  FAILED (busy): timeout after 60s
+[46/440] gemini-3.8-flash · photo+text · nutrition5k/dish_1558719570  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[47/440] gemini-3.5-flash · photo+text · nutrition5k/dish_1558719570  FAILED (busy): timeout after 60s
+[48/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1558719570  95 kcal (true 74)  2.7 s
+[49/440] gemini-4-hydrogen · photo · nutrition5k/dish_1566589933  FAILED (busy): timeout after 60s
+[50/440] gemini-3.8-flash · photo · nutrition5k/dish_1566589933  FAILED (busy): fetch failed
+[51/440] gemini-3.5-flash · photo · nutrition5k/dish_1566589933  FAILED (busy): timeout after 60s
+[52/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1566589933  65 kcal (true 89)  2.0 s
+[53/440] gemini-4-hydrogen · photo+text · nutrition5k/dish_1566589933  FAILED (busy): timeout after 60s
+[54/440] gemini-3.8-flash · photo+text · nutrition5k/dish_1566589933  FAILED (busy): timeout after 60s
+[55/440] gemini-3.5-flash · photo+text · nutrition5k/dish_1566589933  FAILED (busy): timeout after 60s
+[56/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1566589933  78 kcal (true 89)  10.7 s
+[57/440] gemini-4-hydrogen · photo · nutrition5k/dish_1560526447  FAILED (busy): timeout after 60s
+[58/440] gemini-3.8-flash · photo · nutrition5k/dish_1560526447  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[59/440] gemini-3.5-flash · photo · nutrition5k/dish_1560526447  FAILED (busy): timeout after 60s
+[60/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1560526447  100 kcal (true 89)  3.1 s
+[61/440] gemini-4-hydrogen · photo+text · nutrition5k/dish_1560526447  168 kcal (true 89)  13.4 s
+[62/440] gemini-3.8-flash · photo+text · nutrition5k/dish_1560526447  125 kcal (true 89)  58.2 s
+[63/440] gemini-3.5-flash · photo+text · nutrition5k/dish_1560526447  FAILED (busy): timeout after 60s
+[64/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1560526447  130 kcal (true 89)  1.4 s
+[65/440] gemini-4-hydrogen · photo · nutrition5k/dish_1562774099  28 kcal (true 52)  5.0 s
+[66/440] gemini-3.8-flash · photo · nutrition5k/dish_1562774099  25 kcal (true 52)  45.0 s
+[67/440] gemini-3.5-flash · photo · nutrition5k/dish_1562774099  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[68/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1562774099  5 kcal (true 52)  2.1 s
+[69/440] gemini-4-hydrogen · photo+text · nutrition5k/dish_1562774099  FAILED (busy): fetch failed
+[70/440] gemini-3.8-flash · photo+text · nutrition5k/dish_1562774099  FAILED (busy): fetch failed
+[71/440] gemini-3.5-flash · photo+text · nutrition5k/dish_1562774099  FAILED (busy): fetch failed
+[72/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1562774099  FAILED (busy): fetch failed
+[73/440] gemini-4-hydrogen · photo · nutrition5k/dish_1558635489  FAILED (busy): fetch failed
+[74/440] gemini-3.8-flash · photo · nutrition5k/dish_1558635489  FAILED (busy): fetch failed
+[75/440] gemini-3.5-flash · photo · nutrition5k/dish_1558635489  FAILED (busy): fetch failed
+[76/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1558635489  FAILED (busy): fetch failed
+[77/440] gemini-4-hydrogen · photo+text · nutrition5k/dish_1558635489  FAILED (busy): fetch failed
+[78/440] gemini-3.8-flash · photo+text · nutrition5k/dish_1558635489  FAILED (busy): fetch failed
+[79/440] gemini-3.5-flash · photo+text · nutrition5k/dish_1558635489  FAILED (busy): fetch failed
+[80/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1558635489  FAILED (busy): fetch failed
+[81/440] gemini-4-hydrogen · photo · nutrition5k/dish_1557937335  96 kcal (true 47)  15.1 s
+[82/440] gemini-3.8-flash · photo · nutrition5k/dish_1557937335  FAILED (busy): fetch failed
+[83/440] gemini-3.5-flash · photo · nutrition5k/dish_1557937335  FAILED (busy): fetch failed
+[84/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1557937335  30 kcal (true 47)  6.2 s
+[85/440] gemini-4-hydrogen · photo+text · nutrition5k/dish_1557937335  95 kcal (true 47)  9.0 s
+[86/440] gemini-3.8-flash · photo+text · nutrition5k/dish_1557937335  FAILED (busy): fetch failed
+[87/440] gemini-3.5-flash · photo+text · nutrition5k/dish_1557937335  FAILED (busy): timeout after 60s
+[88/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1557937335  58 kcal (true 47)  2.8 s
+[89/440] gemini-4-hydrogen · photo · nutrition5k/dish_1563565289  FAILED (busy): fetch failed
+[90/440] gemini-3.8-flash · photo · nutrition5k/dish_1563565289  58 kcal (true 93)  12.1 s
+[91/440] gemini-3.5-flash · photo · nutrition5k/dish_1563565289  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[92/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1563565289  43 kcal (true 93)  1.6 s
+[93/440] gemini-4-hydrogen · photo+text · nutrition5k/dish_1563565289  48 kcal (true 93)  11.1 s
+[94/440] gemini-3.8-flash · photo+text · nutrition5k/dish_1563565289  FAILED (busy): timeout after 60s
+  gemini-3.5-flash: daily limit reached on every key; re-run later to continue.
+[96/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1563565289  43 kcal (true 93)  3.6 s
+[97/440] gemini-4-hydrogen · photo · nutrition5k/dish_1560526490  0 kcal (true 142)  9.7 s
+[98/440] gemini-3.8-flash · photo · nutrition5k/dish_1560526490  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[99/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1560526490  60 kcal (true 142)  14.1 s
+[100/440] gemini-4-hydrogen · photo+text · nutrition5k/dish_1560526490  156 kcal (true 142)  29.9 s
+[101/440] gemini-3.8-flash · photo+text · nutrition5k/dish_1560526490  FAILED (busy): timeout after 60s
+[102/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1560526490  125 kcal (true 142)  3.9 s
+[103/440] gemini-4-hydrogen · photo · nutrition5k/dish_1563220987  167 kcal (true 225)  38.8 s
+[104/440] gemini-3.8-flash · photo · nutrition5k/dish_1563220987  117 kcal (true 225)  48.8 s
+[105/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1563220987  132 kcal (true 225)  3.2 s
+[106/440] gemini-4-hydrogen · photo+text · nutrition5k/dish_1563220987  203 kcal (true 225)  8.4 s
+[107/440] gemini-3.8-flash · photo+text · nutrition5k/dish_1563220987  166 kcal (true 225)  44.7 s
+[108/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1563220987  132 kcal (true 225)  2.3 s
+[109/440] gemini-4-hydrogen · photo · nutrition5k/dish_1561739212  116 kcal (true 134)  21.8 s
+[110/440] gemini-3.8-flash · photo · nutrition5k/dish_1561739212  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[111/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1561739212  190 kcal (true 134)  2.8 s
+[112/440] gemini-4-hydrogen · photo+text · nutrition5k/dish_1561739212  127 kcal (true 134)  20.9 s
+  gemini-3.8-flash: daily limit reached on every key; re-run later to continue.
+[114/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1561739212  115 kcal (true 134)  3.6 s
+[115/440] gemini-4-hydrogen · photo · nutrition5k/dish_1566849923  59 kcal (true 128)  50.4 s
+[116/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1566849923  67 kcal (true 128)  3.3 s
+[117/440] gemini-4-hydrogen · photo+text · nutrition5k/dish_1566849923  90 kcal (true 128)  11.3 s
+[118/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1566849923  97 kcal (true 128)  5.9 s
+  gemini-4-hydrogen: daily limit reached on every key; re-run later to continue.
+[120/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1565986702  212 kcal (true 211)  6.5 s
+[121/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1565986702  371 kcal (true 211)  5.9 s
+[122/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1563565323  195 kcal (true 230)  11.2 s
+[123/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1563565323  193 kcal (true 230)  4.2 s
+[124/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1566416701  75 kcal (true 199)  5.1 s
+[125/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1566416701  95 kcal (true 199)  6.5 s
+[126/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1565711453  FAILED (busy): fetch failed
+[127/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1565711453  91 kcal (true 198)  12.5 s
+[128/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1566851549  185 kcal (true 226)  3.2 s
+[129/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1566851549  185 kcal (true 226)  3.1 s
+[130/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1561663541  130 kcal (true 124)  6.2 s
+[131/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1561663541  67 kcal (true 124)  2.2 s
+[132/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1566838317  48 kcal (true 114)  3.0 s
+[133/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1566838317  63 kcal (true 114)  3.9 s
+[134/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1563909507  65 kcal (true 118)  2.9 s
+[135/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1563909507  73 kcal (true 118)  3.9 s
+[136/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1565034661  345 kcal (true 220)  3.4 s
+[137/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1565034661  405 kcal (true 220)  2.9 s
+[138/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1563551164  267 kcal (true 340)  4.2 s
+[139/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1563551164  331 kcal (true 340)  3.4 s
+[140/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1561574479  555 kcal (true 364)  3.7 s
+[141/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1561574479  FAILED (declined): no candidate
+[142/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1563984140  FAILED (busy): fetch failed
+[143/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1563984140  78 kcal (true 245)  11.2 s
+[144/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1561667238  461 kcal (true 269)  4.6 s
+[145/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1561667238  496 kcal (true 269)  3.1 s
+[146/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1560526552  290 kcal (true 359)  9.0 s
+[147/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1560526552  316 kcal (true 359)  8.4 s
+[148/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1564427455  223 kcal (true 354)  10.2 s
+[149/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1564427455  184 kcal (true 354)  7.4 s
+[150/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1561662216  175 kcal (true 301)  9.7 s
+[151/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1561662216  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[152/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1566851677  564 kcal (true 355)  3.5 s
+[153/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1566851677  571 kcal (true 355)  10.2 s
+[154/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1561662926  252 kcal (true 288)  6.7 s
+[155/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1561662926  357 kcal (true 288)  8.3 s
+[156/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1562099157  290 kcal (true 278)  5.8 s
+[157/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1562099157  355 kcal (true 278)  9.1 s
+[158/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1563984167  448 kcal (true 292)  6.8 s
+[159/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1563984167  145 kcal (true 292)  10.6 s
+[160/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1562009894  303 kcal (true 245)  5.2 s
+[161/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1562009894  503 kcal (true 245)  5.6 s
+[162/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1563566939  265 kcal (true 286)  10.2 s
+[163/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1563566939  410 kcal (true 286)  10.5 s
+[164/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1565020895  365 kcal (true 348)  9.1 s
+[165/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1565020895  FAILED (busy): fetch failed
+[166/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1565123845  257 kcal (true 269)  4.3 s
+[167/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1565123845  290 kcal (true 269)  6.7 s
+[168/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1559849466  289 kcal (true 468)  6.2 s
+[169/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1559849466  259 kcal (true 468)  7.0 s
+[170/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1565711570  570 kcal (true 604)  26.9 s
+[171/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1565711570  564 kcal (true 604)  29.3 s
+[172/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1559844323  251 kcal (true 518)  13.3 s
+[173/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1559844323  FAILED (busy): fetch failed
+[174/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1564428181  FAILED (busy): fetch failed
+[175/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1564428181  475 kcal (true 510)  6.4 s
+[176/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1560801883  549 kcal (true 512)  5.7 s
+[177/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1560801883  566 kcal (true 512)  7.2 s
+[178/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1566414412  465 kcal (true 920)  5.1 s
+[179/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1566414412  700 kcal (true 920)  4.6 s
+[180/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1568401233  351 kcal (true 490)  53.9 s
+[181/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1568401233  350 kcal (true 490)  13.8 s
+[182/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1562008979  430 kcal (true 383)  6.4 s
+[183/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1562008979  540 kcal (true 383)  8.0 s
+[184/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1558373159  1427 kcal (true 1013)  13.7 s
+[185/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1558373159  713 kcal (true 1013)  36.7 s
+[186/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1559849537  396 kcal (true 550)  2.7 s
+[187/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1559849537  386 kcal (true 550)  2.6 s
+[188/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1560367980  337 kcal (true 422)  2.2 s
+[189/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1560367980  574 kcal (true 422)  15.0 s
+[190/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1562790855  437 kcal (true 739)  12.5 s
+[191/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1562790855  575 kcal (true 739)  8.5 s
+[192/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1558372948  464 kcal (true 688)  8.2 s
+[193/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1558372948  288 kcal (true 688)  8.9 s
+[194/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1566502505  249 kcal (true 455)  7.0 s
+[195/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1566502505  419 kcal (true 455)  3.6 s
+[196/440] gemini-flash-lite-latest · photo · nutrition5k/dish_1566850031  753 kcal (true 617)  12.6 s
+[197/440] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1566850031  490 kcal (true 617)  8.9 s
+
+Done. 67 failed this run, 313 call(s) still missing (re-run to retry them). Next: node study/analyze.mjs

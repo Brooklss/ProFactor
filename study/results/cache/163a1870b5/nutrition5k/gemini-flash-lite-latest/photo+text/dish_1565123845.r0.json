@@ -1,0 +1,71 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1565123845",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 6685,
+ "usage": {
+  "promptTokenCount": 1347,
+  "candidatesTokenCount": 361,
+  "totalTokenCount": 1708,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 283
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:05:32.309Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Beef (cooked)",
+    "portion": "1 small slice",
+    "grams": 60,
+    "cal": 150,
+    "p": 15,
+    "c": 0,
+    "f": 9.5,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 55,
+    "satfat": 3.8
+   },
+   {
+    "name": "Zucchini and squash (cooked with olive oil)",
+    "portion": "small side portion",
+    "grams": 70,
+    "cal": 45,
+    "p": 1,
+    "c": 4,
+    "f": 3,
+    "fiber": 1.2,
+    "sugar": 2,
+    "sodium": 80,
+    "satfat": 0.4
+   },
+   {
+    "name": "Cheese Pizza",
+    "portion": "1 small slice",
+    "grams": 35,
+    "cal": 95,
+    "p": 4,
+    "c": 11,
+    "f": 4,
+    "fiber": 0.5,
+    "sugar": 1,
+    "sodium": 180,
+    "satfat": 1.8
+   }
+  ],
+  "notes": "Portions are estimated based on visual assessment of the small amounts present on the large square plate."
+ }
+}

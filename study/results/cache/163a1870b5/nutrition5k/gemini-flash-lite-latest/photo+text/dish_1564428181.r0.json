@@ -1,0 +1,58 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1564428181",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 6435,
+ "usage": {
+  "promptTokenCount": 1363,
+  "candidatesTokenCount": 263,
+  "totalTokenCount": 1626,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 299
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:10:49.715Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Pork and Quinoa Grain Dish",
+    "portion": "1 serving",
+    "grams": 180,
+    "cal": 380,
+    "p": 25,
+    "c": 22,
+    "f": 22,
+    "fiber": 4,
+    "sugar": 3,
+    "sodium": 350,
+    "satfat": 5
+   },
+   {
+    "name": "Arugula and Mixed Green Salad with Blueberries and Shallots",
+    "portion": "1.5 cups",
+    "grams": 100,
+    "cal": 95,
+    "p": 2,
+    "c": 7,
+    "f": 7,
+    "fiber": 2,
+    "sugar": 4,
+    "sodium": 120,
+    "satfat": 1
+   }
+  ],
+  "notes": "Portions are estimated based on a standard square dinner plate with protein-grain mix and a leafy side salad."
+ }
+}

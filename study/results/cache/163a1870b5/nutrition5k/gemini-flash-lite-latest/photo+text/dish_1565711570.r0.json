@@ -1,0 +1,97 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1565711570",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 29294,
+ "usage": {
+  "promptTokenCount": 1335,
+  "candidatesTokenCount": 619,
+  "totalTokenCount": 1954,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 271
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:09:11.859Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Scrambled Eggs",
+    "portion": "1.5 large eggs",
+    "grams": 95,
+    "cal": 150,
+    "p": 10,
+    "c": 1,
+    "f": 11.5,
+    "fiber": 0,
+    "sugar": 0.5,
+    "sodium": 180,
+    "satfat": 3
+   },
+   {
+    "name": "Brussels Sprouts",
+    "portion": "1/2 cup",
+    "grams": 75,
+    "cal": 45,
+    "p": 3,
+    "c": 7,
+    "f": 1.5,
+    "fiber": 2.8,
+    "sugar": 1.5,
+    "sodium": 20,
+    "satfat": 0.2
+   },
+   {
+    "name": "Hash Browns",
+    "portion": "1/2 cup",
+    "grams": 80,
+    "cal": 130,
+    "p": 1.5,
+    "c": 16,
+    "f": 7,
+    "fiber": 1.5,
+    "sugar": 0.5,
+    "sodium": 220,
+    "satfat": 1.2
+   },
+   {
+    "name": "Bacon",
+    "portion": "2 slices",
+    "grams": 30,
+    "cal": 120,
+    "p": 8,
+    "c": 0.5,
+    "f": 9.5,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 350,
+    "satfat": 3.5
+   },
+   {
+    "name": "Olive Oil (used for cooking)",
+    "portion": "1 tablespoon",
+    "grams": 14,
+    "cal": 119,
+    "p": 0,
+    "c": 0,
+    "f": 13.5,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 0,
+    "satfat": 1.9
+   }
+  ],
+  "notes": "Portions were estimated visually based on a standard breakfast plate size, assuming light use of olive oil during cooking."
+ }
+}

@@ -1,0 +1,71 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1563566939",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 10171,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 406,
+  "totalTokenCount": 1720,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:03:29.145Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Pan-fried tofu",
+    "portion": "5 cubes",
+    "grams": 80,
+    "cal": 115,
+    "p": 10,
+    "c": 2.5,
+    "f": 7.5,
+    "fiber": 0.5,
+    "sugar": 0.5,
+    "sodium": 150,
+    "satfat": 1
+   },
+   {
+    "name": "Brown rice and mixed vegetables",
+    "portion": "1/2 cup",
+    "grams": 100,
+    "cal": 130,
+    "p": 3,
+    "c": 24,
+    "f": 2.5,
+    "fiber": 3,
+    "sugar": 2,
+    "sodium": 60,
+    "satfat": 0.3
+   },
+   {
+    "name": "Arugula salad with berries",
+    "portion": "1 cup",
+    "grams": 40,
+    "cal": 20,
+    "p": 1,
+    "c": 4,
+    "f": 0.2,
+    "fiber": 1.5,
+    "sugar": 2.5,
+    "sodium": 15,
+    "satfat": 0
+   }
+  ],
+  "notes": "Portions were estimated visually from the plate size, assuming light cooking oil usage for the tofu and vegetables."
+ }
+}

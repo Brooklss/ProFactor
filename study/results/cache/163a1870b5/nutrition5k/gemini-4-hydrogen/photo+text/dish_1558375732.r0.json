@@ -1,0 +1,52 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1558375732",
+ "model": "gemini-4-hydrogen",
+ "modelVersion": "gemini-4-hydrogen",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 39688,
+ "usage": {
+  "promptTokenCount": 1767,
+  "candidatesTokenCount": 169,
+  "totalTokenCount": 2468,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 703
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "candidatesTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 169
+   }
+  ],
+  "thoughtsTokenCount": 532,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T21:24:09.271Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Grapes",
+    "portion": "12 medium grapes",
+    "grams": 60,
+    "cal": 41,
+    "p": 0.4,
+    "c": 10.9,
+    "f": 0.1,
+    "fiber": 0.5,
+    "sugar": 9.3,
+    "sodium": 1,
+    "satfat": 0
+   }
+  ],
+  "notes": "Assumed 12 medium raw seedless grapes weighing approximately 5 g each based on visual count on the small plate."
+ }
+}

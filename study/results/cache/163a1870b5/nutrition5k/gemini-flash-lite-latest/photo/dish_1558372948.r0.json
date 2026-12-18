@@ -1,0 +1,45 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1558372948",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 8172,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 157,
+  "totalTokenCount": 1471,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:15:11.932Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Almonds",
+    "portion": "1 small bowl",
+    "grams": 80,
+    "cal": 464,
+    "p": 17.2,
+    "c": 17.5,
+    "f": 40,
+    "fiber": 9.9,
+    "sugar": 3.5,
+    "sodium": 1,
+    "satfat": 3
+   }
+  ],
+  "notes": "Estimated portion as approximately 80 grams of raw almonds in a small paper bowl based on standard visual density."
+ }
+}

@@ -1,0 +1,71 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1562009894",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 5551,
+ "usage": {
+  "promptTokenCount": 1338,
+  "candidatesTokenCount": 416,
+  "totalTokenCount": 1754,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 274
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:03:16.439Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Brown rice",
+    "portion": "1 cup cooked",
+    "grams": 195,
+    "cal": 218,
+    "p": 4.5,
+    "c": 45.8,
+    "f": 1.6,
+    "fiber": 3.5,
+    "sugar": 0.7,
+    "sodium": 2,
+    "satfat": 0.3
+   },
+   {
+    "name": "Mixed greens salad with pears, olives, and goat cheese",
+    "portion": "2 cups mixed greens with toppings",
+    "grams": 120,
+    "cal": 150,
+    "p": 4,
+    "c": 9,
+    "f": 11.5,
+    "fiber": 2.5,
+    "sugar": 5,
+    "sodium": 210,
+    "satfat": 3.2
+   },
+   {
+    "name": "Vinaigrette dressing (olive oil, vinegar, mustard, garlic, salt)",
+    "portion": "1.5 tablespoons",
+    "grams": 22,
+    "cal": 135,
+    "p": 0.1,
+    "c": 0.8,
+    "f": 14.2,
+    "fiber": 0.1,
+    "sugar": 0.2,
+    "sodium": 280,
+    "satfat": 2
+   }
+  ],
+  "notes": "Assumed standard home-cooked portions for brown rice, mixed green salad with toppings, and an oil-based vinaigrette dressing."
+ }
+}

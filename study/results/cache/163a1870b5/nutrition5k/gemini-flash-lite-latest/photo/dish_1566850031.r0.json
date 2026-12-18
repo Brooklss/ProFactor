@@ -1,0 +1,97 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1566850031",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 12642,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 625,
+  "totalTokenCount": 1939,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:15:54.049Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Grilled Chicken Breast (Diced)",
+    "portion": "1.5 cups diced",
+    "grams": 200,
+    "cal": 330,
+    "p": 62,
+    "c": 0,
+    "f": 7.2,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 140,
+    "satfat": 2
+   },
+   {
+    "name": "Creamy Dressing / Mayonnaise",
+    "portion": "4 tablespoons",
+    "grams": 60,
+    "cal": 390,
+    "p": 0.5,
+    "c": 1.5,
+    "f": 42,
+    "fiber": 0,
+    "sugar": 1,
+    "sodium": 320,
+    "satfat": 6.5
+   },
+   {
+    "name": "Cherry Tomatoes",
+    "portion": "0.5 cup",
+    "grams": 75,
+    "cal": 13,
+    "p": 0.6,
+    "c": 2.9,
+    "f": 0.2,
+    "fiber": 0.9,
+    "sugar": 2,
+    "sodium": 4,
+    "satfat": 0
+   },
+   {
+    "name": "Shredded Carrots",
+    "portion": "0.25 cup",
+    "grams": 30,
+    "cal": 12,
+    "p": 0.3,
+    "c": 2.9,
+    "f": 0.1,
+    "fiber": 0.8,
+    "sugar": 1.4,
+    "sodium": 20,
+    "satfat": 0
+   },
+   {
+    "name": "Red Onion",
+    "portion": "2 tablespoons sliced",
+    "grams": 20,
+    "cal": 8,
+    "p": 0.2,
+    "c": 1.9,
+    "f": 0,
+    "fiber": 0.3,
+    "sugar": 0.9,
+    "sodium": 1,
+    "satfat": 0
+   }
+  ],
+  "notes": "Assumed standard proportions for a mixed chicken salad based on visual bowl size and ingredient layers."
+ }
+}

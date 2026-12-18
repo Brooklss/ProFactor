@@ -1,0 +1,71 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1566502505",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 6979,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 381,
+  "totalTokenCount": 1695,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:15:32.809Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Grilled chicken breast with seasoned rice",
+    "portion": "1 small chicken breast portion with rice",
+    "grams": 130,
+    "cal": 220,
+    "p": 24,
+    "c": 15,
+    "f": 7,
+    "fiber": 1,
+    "sugar": 0.5,
+    "sodium": 280,
+    "satfat": 1.5
+   },
+   {
+    "name": "Spinach salad",
+    "portion": "1 cup fresh spinach leaves",
+    "grams": 30,
+    "cal": 7,
+    "p": 0.9,
+    "c": 1.1,
+    "f": 0.1,
+    "fiber": 0.7,
+    "sugar": 0.1,
+    "sodium": 24,
+    "satfat": 0
+   },
+   {
+    "name": "Corn cob slice",
+    "portion": "1 small corn wheel",
+    "grams": 25,
+    "cal": 22,
+    "p": 0.8,
+    "c": 4.8,
+    "f": 0.3,
+    "fiber": 0.6,
+    "sugar": 1.2,
+    "sodium": 1,
+    "satfat": 0.1
+   }
+  ],
+  "notes": "Nutrition estimated from visible portions of chicken with rice, spinach salad, and a corn wheel on the plate."
+ }
+}

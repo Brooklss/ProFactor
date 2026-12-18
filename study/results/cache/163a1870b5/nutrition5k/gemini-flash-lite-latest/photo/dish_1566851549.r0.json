@@ -1,0 +1,45 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1566851549",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 3169,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 142,
+  "totalTokenCount": 1456,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:55:32.065Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Cheese Pizza Slice",
+    "portion": "1 slice",
+    "grams": 70,
+    "cal": 185,
+    "p": 8,
+    "c": 22,
+    "f": 7,
+    "fiber": 1.2,
+    "sugar": 1.5,
+    "sodium": 390,
+    "satfat": 3.2
+   }
+  ],
+  "notes": "Assumed one single slice of standard cheese pizza based on visual portion size."
+ }
+}

@@ -1,0 +1,71 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1560367980",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 2198,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 308,
+  "totalTokenCount": 1622,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:14:17.681Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Pizza slice",
+    "portion": "2 small slices",
+    "grams": 120,
+    "cal": 320,
+    "p": 12,
+    "c": 36,
+    "f": 14,
+    "fiber": 2,
+    "sugar": 4,
+    "sodium": 650,
+    "satfat": 6
+   },
+   {
+    "name": "Spinach",
+    "portion": "1 cup fresh",
+    "grams": 30,
+    "cal": 7,
+    "p": 0.9,
+    "c": 1.1,
+    "f": 0.1,
+    "fiber": 0.7,
+    "sugar": 0.1,
+    "sodium": 24,
+    "satfat": 0
+   },
+   {
+    "name": "Asparagus",
+    "portion": "4 spears",
+    "grams": 50,
+    "cal": 10,
+    "p": 1.1,
+    "c": 1.9,
+    "f": 0.1,
+    "fiber": 1,
+    "sugar": 0.9,
+    "sodium": 1,
+    "satfat": 0
+   }
+  ],
+  "notes": "Portions were estimated visually based on standard serving sizes for two small pizza slices and fresh vegetables on a dinner plate."
+ }
+}

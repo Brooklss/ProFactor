@@ -1,0 +1,97 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1561574479",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 3736,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 562,
+  "totalTokenCount": 1876,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:56:45.123Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Pizza slice",
+    "portion": "1 small slice",
+    "grams": 70,
+    "cal": 185,
+    "p": 8,
+    "c": 22,
+    "f": 7,
+    "fiber": 1,
+    "sugar": 2,
+    "sodium": 380,
+    "satfat": 3
+   },
+   {
+    "name": "Stuffed meat / stuffed flank steak",
+    "portion": "1 small piece",
+    "grams": 90,
+    "cal": 210,
+    "p": 18,
+    "c": 6,
+    "f": 12,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 290,
+    "satfat": 4
+   },
+   {
+    "name": "Steamed broccoli and cauliflower",
+    "portion": "1/2 cup",
+    "grams": 75,
+    "cal": 25,
+    "p": 2,
+    "c": 5,
+    "f": 0,
+    "fiber": 2,
+    "sugar": 2,
+    "sodium": 20,
+    "satfat": 0
+   },
+   {
+    "name": "Caesar salad",
+    "portion": "1/2 cup",
+    "grams": 60,
+    "cal": 90,
+    "p": 2,
+    "c": 4,
+    "f": 8,
+    "fiber": 1,
+    "sugar": 1,
+    "sodium": 180,
+    "satfat": 1.5
+   },
+   {
+    "name": "Mixed greens salad with blueberries",
+    "portion": "1 cup",
+    "grams": 65,
+    "cal": 45,
+    "p": 1,
+    "c": 6,
+    "f": 2,
+    "fiber": 2,
+    "sugar": 3,
+    "sodium": 50,
+    "satfat": 0
+   }
+  ],
+  "notes": "Portions were estimated visually based on standard plate proportions for a mixed meal containing small servings of various items."
+ }
+}

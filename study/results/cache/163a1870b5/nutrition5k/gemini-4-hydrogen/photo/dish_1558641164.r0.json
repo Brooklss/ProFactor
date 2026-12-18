@@ -1,0 +1,52 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1558641164",
+ "model": "gemini-4-hydrogen",
+ "modelVersion": "gemini-4-hydrogen",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 45033,
+ "usage": {
+  "promptTokenCount": 1765,
+  "candidatesTokenCount": 174,
+  "totalTokenCount": 2488,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 701
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "candidatesTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 174
+   }
+  ],
+  "thoughtsTokenCount": 549,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T21:28:29.668Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Fresh red apple",
+    "portion": "1 medium apple with skin",
+    "grams": 182,
+    "cal": 95,
+    "p": 0.5,
+    "c": 25.1,
+    "f": 0.3,
+    "fiber": 4.4,
+    "sugar": 18.9,
+    "sodium": 2,
+    "satfat": 0.1
+   }
+  ],
+  "notes": "Assumed one medium raw apple with skin (~182 g edible weight) based on its size relative to the square plate."
+ }
+}

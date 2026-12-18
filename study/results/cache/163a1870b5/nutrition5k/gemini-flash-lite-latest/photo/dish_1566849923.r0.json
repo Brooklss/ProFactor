@@ -1,0 +1,58 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1566849923",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 3257,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 261,
+  "totalTokenCount": 1575,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T22:53:03.662Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Shredded Carrots",
+    "portion": "1 cup",
+    "grams": 120,
+    "cal": 49,
+    "p": 1.1,
+    "c": 11.5,
+    "f": 0.3,
+    "fiber": 3.4,
+    "sugar": 5.7,
+    "sodium": 83,
+    "satfat": 0
+   },
+   {
+    "name": "Cherry Tomatoes",
+    "portion": "10 tomatoes",
+    "grams": 100,
+    "cal": 18,
+    "p": 0.9,
+    "c": 3.9,
+    "f": 0.2,
+    "fiber": 1.2,
+    "sugar": 2.6,
+    "sodium": 5,
+    "satfat": 0
+   }
+  ],
+  "notes": "Estimated using a stainless steel mixing bowl reference containing shredded carrots and cherry tomatoes."
+ }
+}

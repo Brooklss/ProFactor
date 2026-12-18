@@ -1,0 +1,84 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1565035802",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 3106,
+ "usage": {
+  "promptTokenCount": 1326,
+  "candidatesTokenCount": 438,
+  "totalTokenCount": 1764,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 262
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T20:57:00.804Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Cauliflower",
+    "portion": "1/2 cup florets",
+    "grams": 50,
+    "cal": 13,
+    "p": 1,
+    "c": 3,
+    "f": 0,
+    "fiber": 1,
+    "sugar": 1,
+    "sodium": 15,
+    "satfat": 0
+   },
+   {
+    "name": "Cherry tomatoes",
+    "portion": "6 whole tomatoes",
+    "grams": 60,
+    "cal": 11,
+    "p": 1,
+    "c": 2,
+    "f": 0,
+    "fiber": 1,
+    "sugar": 2,
+    "sodium": 3,
+    "satfat": 0
+   },
+   {
+    "name": "Red onion",
+    "portion": "1/4 cup sliced",
+    "grams": 40,
+    "cal": 16,
+    "p": 0,
+    "c": 4,
+    "f": 0,
+    "fiber": 1,
+    "sugar": 2,
+    "sodium": 2,
+    "satfat": 0
+   },
+   {
+    "name": "Green bell pepper",
+    "portion": "1/4 cup sliced",
+    "grams": 30,
+    "cal": 6,
+    "p": 0,
+    "c": 1,
+    "f": 0,
+    "fiber": 1,
+    "sugar": 1,
+    "sodium": 1,
+    "satfat": 0
+   }
+  ],
+  "notes": "Portions were estimated visually based on the visible vegetable quantities on the plate."
+ }
+}

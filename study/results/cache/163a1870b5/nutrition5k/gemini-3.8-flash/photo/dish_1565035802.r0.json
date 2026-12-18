@@ -1,0 +1,85 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1565035802",
+ "model": "gemini-3.8-flash",
+ "modelVersion": "gemini-3.8-flash",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 78357,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 283,
+  "totalTokenCount": 2349,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   }
+  ],
+  "thoughtsTokenCount": 752,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T20:43:37.308Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Cauliflower florets",
+    "portion": "approx. 1 cup florets",
+    "grams": 110,
+    "cal": 28,
+    "p": 2.1,
+    "c": 5.5,
+    "f": 0.3,
+    "fiber": 2.2,
+    "sugar": 2.1,
+    "sodium": 33,
+    "satfat": 0.1
+   },
+   {
+    "name": "Grape tomatoes",
+    "portion": "8-9 whole tomatoes",
+    "grams": 90,
+    "cal": 16,
+    "p": 0.8,
+    "c": 3.5,
+    "f": 0.2,
+    "fiber": 1.1,
+    "sugar": 2.4,
+    "sodium": 5,
+    "satfat": 0
+   },
+   {
+    "name": "Green bell pepper",
+    "portion": "sliced strips",
+    "grams": 40,
+    "cal": 8,
+    "p": 0.3,
+    "c": 1.9,
+    "f": 0.1,
+    "fiber": 0.7,
+    "sugar": 1,
+    "sodium": 1,
+    "satfat": 0
+   },
+   {
+    "name": "Red onion",
+    "portion": "thinly sliced",
+    "grams": 35,
+    "cal": 14,
+    "p": 0.4,
+    "c": 3.3,
+    "f": 0,
+    "fiber": 0.6,
+    "sugar": 1.5,
+    "sodium": 1,
+    "satfat": 0
+   }
+  ],
+  "notes": "Vegetables appear raw or plainly steamed with no added oils, dressings, or seasonings."
+ }
+}

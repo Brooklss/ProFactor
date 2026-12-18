@@ -1,0 +1,110 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1565020895",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 9077,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 660,
+  "totalTokenCount": 1974,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-18T23:03:53.759Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Mixed Berries (Raspberries and Blackberries)",
+    "portion": "1/2 cup",
+    "grams": 75,
+    "cal": 40,
+    "p": 1,
+    "c": 9,
+    "f": 0.5,
+    "fiber": 4,
+    "sugar": 5,
+    "sodium": 1,
+    "satfat": 0
+   },
+   {
+    "name": "Chia Seed Pudding",
+    "portion": "1/3 cup",
+    "grams": 80,
+    "cal": 110,
+    "p": 4,
+    "c": 10,
+    "f": 7,
+    "fiber": 8,
+    "sugar": 2,
+    "sodium": 10,
+    "satfat": 0.5
+   },
+   {
+    "name": "Bacon",
+    "portion": "1 strip",
+    "grams": 15,
+    "cal": 80,
+    "p": 5,
+    "c": 0,
+    "f": 6,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 180,
+    "satfat": 2
+   },
+   {
+    "name": "Feta Cheese",
+    "portion": "1 oz",
+    "grams": 28,
+    "cal": 75,
+    "p": 4,
+    "c": 1,
+    "f": 6,
+    "fiber": 0,
+    "sugar": 1,
+    "sodium": 320,
+    "satfat": 4
+   },
+   {
+    "name": "Roasted Sweet Potatoes",
+    "portion": "1/4 cup",
+    "grams": 50,
+    "cal": 45,
+    "p": 1,
+    "c": 10,
+    "f": 0.5,
+    "fiber": 1.5,
+    "sugar": 3,
+    "sodium": 20,
+    "satfat": 0
+   },
+   {
+    "name": "Grapes",
+    "portion": "5 grapes",
+    "grams": 25,
+    "cal": 15,
+    "p": 0.2,
+    "c": 4,
+    "f": 0.1,
+    "fiber": 0.2,
+    "sugar": 4,
+    "sodium": 0,
+    "satfat": 0
+   }
+  ],
+  "notes": "Portions were estimated visually based on standard serving sizes relative to the plate."
+ }
+}

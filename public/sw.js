@@ -1,6 +1,6 @@
 // Offline support and fast starts: every app file is cached and served from the cache right away,
 // while a fresh copy is fetched in the background.
-const CACHE = 'profactor-v26';
+const CACHE = 'profactor-v27';
 const EXT = 'pf-exercises'; // exercise library + photos, kept across app updates
 const SHELL = ['/', '/index.html', '/css/app.css', '/manifest.webmanifest',
   '/js/app.js', '/js/util.js', '/js/store.js', '/js/calc.js', '/js/foods.js', '/js/charts.js', '/js/ui.js', '/js/vo2.js', '/js/lift.js',

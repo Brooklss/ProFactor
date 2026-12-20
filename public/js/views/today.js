@@ -99,14 +99,13 @@ export function renderToday() {
   const insightLine = () => avgCal ? `<p class="muted small" style="padding:0 4px">${insight(avgCal, tg, pHit, last7.length)}</p>` : '';
 
   // desktop: everything at once, as a two-column dashboard (no "Insights & trackers" toggle)
-  if (desk) return `${header}${streakStripHTML()}${nextActionHTML()}
+  if (desk) return `${header}${nextActionHTML()}
     ${dcols([
-      `${nutri}${goalLineHTML(proj, u)}${quick}${shortcutsHTML()}${calWeek()}${weightCard()}${tipsHTML()}${reviewHTML()}`,
+      `${nutri}${goalLineHTML(proj, u)}${quick}${shortcutsHTML()}${streakStripHTML()}${calWeek()}${weightCard()}${tipsHTML()}${reviewHTML()}`,
       `${insightTiles()}${trackerTiles()}${healthCardHTML()}${recoveryCardHTML(true)}${cardio()}${insightLine()}${achievementsHTML(true)}`,
     ])}`;
 
   return `${header}
-  ${streakStripHTML()}
 
   ${nextActionHTML()}
 
@@ -115,6 +114,7 @@ export function renderToday() {
 
   ${quick}
   ${shortcutsHTML()}
+  ${streakStripHTML()}
   ${recoveryCardHTML(true)}
 
   <button class="more-toggle" data-a="${A(() => { todayUI.more = !todayUI.more; localStorage.setItem('pf:todayMore', todayUI.more ? '1' : '0'); window.dispatchEvent(new Event('pf:render')); })}">

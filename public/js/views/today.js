@@ -8,7 +8,7 @@ import { startWorkout, openLive } from './lift.js';
 import { dayTotals, targetsOn, tdeeOn, currentWeight, trendSeries, goalProjection, loggingStreak, checkinDue, isLogged, trendRate, waterOn, stepsOn, dataQuality, weightMap, latestVo2, waterNote } from '../calc.js';
 import { openAdd } from './add.js';
 import { openWeight, openWater, openSteps, openCheckin, openFasting, addWater } from './logs.js';
-import { streakStripHTML, flameSVG, openStreaks } from './streaks.js';
+import { flameSVG, openStreaks, myStreaks } from './streaks.js';
 import { nextSession, WORKOUTS, workoutMinutes, vo2Category } from '../vo2.js';
 import { startTimer } from './train.js';
 import { go } from '../app.js';
@@ -88,7 +88,9 @@ export function renderToday() {
     <div class="card tile" data-a="${A(() => openSteps())}"><div class="label">${icon('walk', 15)} Steps</div><div class="tile-v">${num(steps)}<small> / ${num(sGoal)}</small></div>${miniBar(steps, sGoal, 'var(--ok)')}${st.steps?.[d]?.src === 'health' ? '<div class="tile-sub">from Apple Health</div>' : ''}</div>
     <div class="card tile" data-a="${A(openFasting)}"><div class="label">${icon('clock', 15)} Fasting</div>
       ${fast ? `<div class="tile-v" id="fast-tick">${mmss((Date.now() - fast.start) / 1000)}</div><div class="tile-sub">${fast.hours}h goal</div>` : `<div class="tile-v muted">Off</div><div class="tile-sub">Tap to start a fast</div>`}</div>
-    <div class="card tile" data-a="${A(() => openStreaks())}"><div class="label">${flameSVG(streak, isLogged(d) ? 'lit' : streak ? 'ember' : 'out', 13)} Streak</div><div class="tile-v">${streak}<small> day${streak === 1 ? '' : 's'}</small></div><div class="tile-sub">${isLogged(d) ? 'Logged today' : 'Log food to keep it'}</div></div>
+    ${(() => { const k = myStreaks(); return k.lifts || k.gw
+      ? `<div class="card tile" data-a="${A(() => openStreaks())}"><div class="label">${flameSVG(k.gw * 7, k.gymState, 14)} Gym streak</div><div class="tile-v">${k.gw}<small> wk${k.gw === 1 ? '' : 's'}</small></div><div class="tile-sub">${flameSVG(k.n, k.logState, 11)} ${k.n}-day food log</div></div>`
+      : `<div class="card tile" data-a="${A(() => openStreaks())}"><div class="label">${flameSVG(k.n, k.logState, 14)} Streak</div><div class="tile-v">${k.n}<small> day${k.n === 1 ? '' : 's'}</small></div><div class="tile-sub">${k.logState === 'lit' ? 'Logged today' : 'Log food to keep it'}</div></div>`; })()}
   </div>`;
   const cardio = () => `<div class="card press" data-a="${A(() => go('train'))}">
     <div class="card-head"><h3>Cardio fitness</h3>${vo2 ? `<span class="pill">VO2 ${num(vo2, 1)} · ${vo2Category(vo2).label}</span>` : ''}</div>
@@ -101,7 +103,7 @@ export function renderToday() {
   // desktop: everything at once, as a two-column dashboard (no "Insights & trackers" toggle)
   if (desk) return `${header}${nextActionHTML()}
     ${dcols([
-      `${nutri}${goalLineHTML(proj, u)}${quick}${shortcutsHTML()}${streakStripHTML()}${calWeek()}${weightCard()}${tipsHTML()}${reviewHTML()}`,
+      `${nutri}${goalLineHTML(proj, u)}${quick}${shortcutsHTML()}${calWeek()}${weightCard()}${tipsHTML()}${reviewHTML()}`,
       `${insightTiles()}${trackerTiles()}${healthCardHTML()}${recoveryCardHTML(true)}${cardio()}${insightLine()}${achievementsHTML(true)}`,
     ])}`;
 
@@ -114,7 +116,6 @@ export function renderToday() {
 
   ${quick}
   ${shortcutsHTML()}
-  ${streakStripHTML()}
   ${recoveryCardHTML(true)}
 
   <button class="more-toggle" data-a="${A(() => { todayUI.more = !todayUI.more; localStorage.setItem('pf:todayMore', todayUI.more ? '1' : '0'); window.dispatchEvent(new Event('pf:render')); })}">

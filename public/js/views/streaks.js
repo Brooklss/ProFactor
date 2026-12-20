@@ -1,8 +1,8 @@
-// Streaks: the animated logging flame and the gym-weeks streak.
-// On Today it's a single compact row; the details live in the Streaks sheet.
+// Streaks: the gym-weeks streak (main) and the food logging streak, drawn as an animated flame that changes colour.
+// Shown on the Streak tile in Today's trackers, on your profile, and in the Streaks sheet.
 import { list } from '../store.js';
-import { A, sheet, sheetHead, toast, icon } from '../ui.js';
-import { esc, today, dayDiff } from '../util.js';
+import { sheet, sheetHead, toast } from '../ui.js';
+import { today, dayDiff } from '../util.js';
 import { loggingStreak, isLogged, entriesByDate } from '../calc.js';
 import { streakWeeks, weekStart } from '../lift.js';
 import { buzz } from '../fx.js';
@@ -60,31 +60,28 @@ function celebrate(key, days, label) {
   else if (T.min < seen) localStorage.setItem(k, String(T.min));
 }
 
-// ---------- the compact row on Today ----------
-export function streakStripHTML() {
-  const n = loggingStreak(), state = isLogged(today()) ? 'lit' : n ? 'ember' : 'out';
+/** Your two streaks: gym weeks (main) and food logging (secondary). Also triggers the new-colour toast once. */
+export function myStreaks() {
+  const n = loggingStreak(), logState = isLogged(today()) ? 'lit' : n ? 'ember' : 'out';
+  const gw = streakWeeks(), gymState = liftedThisWeek() ? 'lit' : gw ? 'ember' : 'out';
   celebrate('log', n, `${n}-day logging streak`);
-  const gw = streakWeeks(), gymLit = liftedThisWeek();
   if (gw) celebrate('gym', gw * 7, `${gw}-week gym streak`);
-  const gym = hasLifts() ? `<button class="st-chip ${gymLit ? 'gym lit' : 'gym'}" style="--tc:${(gw > 0 ? tierFor(gw * 7) : OUT).tc}" data-a="${A(() => openStreaks())}" title="${gymLit ? 'Trained this week' : 'Train this week to keep it'}">${icon('dumbbell', 13)}<b>${gw}</b><span>wk gym</span></button>` : '';
-  return `<div class="streakbar">
-    <button class="st-main ${state}" data-a="${A(() => openStreaks())}" title="${state === 'ember' ? 'Log food today to keep your streak' : 'Your logging streak'}">${flameSVG(n, state, 22)}<b>${n}</b><span>${state === 'ember' ? 'log today' : `day${n === 1 ? '' : 's'}`}</span></button>
-    ${gym ? `<div class="st-habits">${gym}</div>` : ''}
-  </div>`;
+  return { gw, gymState, n, logState, lifts: hasLifts() };
 }
 
 // ---------- the Streaks sheet ----------
 export function openStreaks() {
   return sheet(sh => {
-    const n = loggingStreak(), state = isLogged(today()) ? 'lit' : n ? 'ember' : 'out', best = bestLogging();
-    const gw = streakWeeks(), gymLit = liftedThisWeek();
+    const { gw, gymState, n, logState, lifts } = myStreaks(), best = bestLogging();
+    const gymHero = `<div class="st-hero">${flameSVG(gw * 7, gymState, 64)}<div class="grow"><div class="st-big">${gw}<small> week${gw === 1 ? '' : 's'} at the gym</small></div>
+        <div class="muted small">${gymState === 'lit' ? 'Trained this week. Train once next week to keep it.' : gw ? 'Train once this week to keep it alive.' : 'Train this week to start a streak.'}</div>
+        ${tierBar(gw * 7, 'week', 7)}</div></div>`;
+    const logRow = `<div class="st-row"><div class="st-row-top">${flameSVG(n, logState, 18)}<div class="grow"><b>${n}-day food logging streak</b><div class="muted small">${logState === 'lit' ? 'Logged today' : logState === 'ember' ? 'Log any food today to keep it' : 'Log food today to start one'} · best ${best}</div>${tierBar(n)}</div></div></div>`;
     return `${sheetHead('Streaks', sh)}<div class="pad">
-      <div class="st-hero">${flameSVG(n, state, 64)}<div class="grow"><div class="st-big">${n}<small> day${n === 1 ? '' : 's'} logging</small></div>
-        <div class="muted small">${state === 'lit' ? 'Logged today. Keep it going tomorrow.' : state === 'ember' ? 'Log any food today to keep it alive.' : 'Log food today to start a streak.'} Best ${best}.</div>
-        ${tierBar(n)}</div></div>
-      ${hasLifts() ? `<div class="st-row"><div class="st-row-top">${flameSVG(gw * 7, gymLit ? 'lit' : gw ? 'ember' : 'out', 18)}<div class="grow"><b>${gw}-week gym streak</b><div class="muted small">${gymLit ? 'Trained this week' : gw ? 'Train once this week to keep it' : 'Train this week to start one'}</div>${tierBar(gw * 7, 'week', 7)}</div></div></div>` : ''}
+      ${lifts || gw ? gymHero : `<p class="muted">Log a workout in Train to start your gym streak. It counts every week you train at least once.</p>`}
+      ${logRow}
       <div class="tier-key mt">${TIERS.map(t => `<span title="${t.name}">${flameSVG(t.min, 'still', 16)}<small>${t.min}</small></span>`).join('')}</div>
-      <p class="muted small center">Colours unlock at these day counts. Gym weeks count as 7 days each.</p>
+      <p class="muted small center">The flame changes colour at these day counts. Each gym week counts as 7 days.</p>
     </div>`;
   });
 }

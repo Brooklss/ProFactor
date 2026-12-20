@@ -52,6 +52,9 @@ const { db, remote: TURSO, flush: flushDB } = await openDB(path.join(DATA_DIR, '
 for (const sql of ['ALTER TABLE challenges ADD COLUMN repeat TEXT', 'ALTER TABLE challenges ADD COLUMN next_id INTEGER', 'ALTER TABLE users ADD COLUMN recovery TEXT', 'ALTER TABLE users ADD COLUMN reset TEXT', 'ALTER TABLE users ADD COLUMN reset_exp INTEGER', 'ALTER TABLE users ADD COLUMN google TEXT', 'CREATE UNIQUE INDEX IF NOT EXISTS users_google ON users(google)', 'ALTER TABLE users ADD COLUMN health_key TEXT', 'CREATE UNIQUE INDEX IF NOT EXISTS users_health ON users(health_key)']) { try { db.exec(sql); } catch { } }
 
 // ---------- helpers ----------
+// Data from features that were removed (the habit tracker) is dropped whenever a user's data passes through sync.
+const REMOVED_COLLECTIONS = ['habits', 'habitLog'];
+function stripRemoved(d) { if (d && typeof d === 'object') for (const k of REMOVED_COLLECTIONS) delete d[k]; return d; }
 const json = (res, status, body) => {
   const s = JSON.stringify(body);
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -1095,7 +1098,7 @@ async function api(req, res, url) {
 
   if (p === '/api/sync' && m === 'GET') {
     const row = db.prepare('SELECT data, version, updated FROM userdata WHERE user_id = ?').get(me.id);
-    return json(res, 200, row ? { data: JSON.parse(row.data), version: row.version, updated: row.updated } : { data: null, version: 0 });
+    return json(res, 200, row ? { data: stripRemoved(JSON.parse(row.data)), version: row.version, updated: row.updated } : { data: null, version: 0 });
   }
   if (p === '/api/sync' && m === 'PUT') {
     const b = await readBody(req, 20e6);
@@ -1103,9 +1106,10 @@ async function api(req, res, url) {
     const cur = row ? row.version : 0;
     if (Number(b.baseVersion) !== cur) {
       const full = db.prepare('SELECT data, version FROM userdata WHERE user_id = ?').get(me.id);
-      return json(res, 409, { error: 'conflict', data: JSON.parse(full.data), version: full.version });
+      return json(res, 409, { error: 'conflict', data: stripRemoved(JSON.parse(full.data)), version: full.version });
     }
     const version = cur + 1;
+    stripRemoved(b.data);
     const oldData = userData(me.id);
     const before = new Map(activeChallenges(me.id).map(c => [c.id, boardScores(c)]));
     db.prepare('INSERT INTO userdata (user_id, data, version, updated) VALUES (?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET data = excluded.data, version = excluded.version, updated = excluded.updated')

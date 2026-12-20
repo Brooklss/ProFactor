@@ -7,7 +7,9 @@ const AUTH = 'pf:auth';
 // Keyed collections: each record carries `u` (updated ms) and optional `del` tombstone.
 export const COLLECTIONS = ['entries', 'weights', 'bodyfat', 'measurements', 'water', 'steps', 'notes', 'foods', 'recipes',
   'savedMeals', 'workouts', 'vo2tests', 'checkins', 'dayflags', 'fasts', 'favorites', 'photosMeta', 'achievements',
-  'lifts', 'routines', 'exercises', 'exphotos', 'health', 'waterEvents', 'habits', 'habitLog'];
+  'lifts', 'routines', 'exercises', 'exphotos', 'health', 'waterEvents'];
+// Collections that used to exist and are deleted wherever they're found (the habit tracker was removed).
+const REMOVED = ['habits', 'habitLog'];
 // Whole-object last-write-wins singletons.
 export const SINGLETONS = ['profile', 'plan', 'settings', 'meals', 'program', 'recents', 'fastActive', 'liveLift', 'liftProgram'];
 
@@ -36,7 +38,15 @@ let version = 0; // bumps on each change (for memoization)
 function load() {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return { ...defaultState(), ...JSON.parse(raw) };
+    if (raw) {
+      const s = JSON.parse(raw);
+      if (REMOVED.some(k => k in s)) {
+        for (const k of REMOVED) delete s[k];
+        for (const k of Object.keys(localStorage)) if (k.startsWith('pf:tier:') && k !== 'pf:tier:log' && k !== 'pf:tier:gym') localStorage.removeItem(k);
+        localStorage.setItem(KEY, JSON.stringify(s));
+      }
+      return { ...defaultState(), ...s };
+    }
   } catch (e) { console.warn('state load failed', e); }
   return defaultState();
 }

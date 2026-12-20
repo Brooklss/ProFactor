@@ -6,6 +6,7 @@ import { exAva } from './lift.js';
 import { streakWeeks, e1rm, U } from '../lift.js';
 import { buzz } from '../fx.js';
 import { loggingStreak } from '../calc.js';
+import { flameSVG, openStreaks } from './streaks.js';
 
 const state = { challenges: null, loading: false, err: '', cfg: { challengeTypes: {} }, feed: null, feedAll: false, cheered: {}, social: null, tab: 'feed' };
 const rerender = () => window.dispatchEvent(new Event('pf:render'));
@@ -139,7 +140,7 @@ export function openProfile(id) {
     const isMe = p.user.id === getAuth()?.user.id;
     const head = `<div class="prof-head">${ava(p.user, 'xl')}<h2>${esc(p.user.display)}</h2><div class="muted small">@${esc(p.user.username)}${p.followsYou && !isMe ? ' · follows you' : ''}</div>
       <div class="prof-counts"><div><b>${p.stats?.workouts ?? '–'}</b><span>Workouts</span></div><div><b>${p.followers}</b><span>Followers</span></div><div><b>${p.followingCount}</b><span>Following</span></div></div>
-      ${p.stats ? `<div class="streaks"><div><span class="st-ico">🔥</span><b>${p.stats.streak}</b><span>day logging streak</span></div><div><span class="st-ico">💪</span><b>${p.stats.gymWeeks ?? 0}</b><span>week gym streak${p.stats.bestGymWeeks > (p.stats.gymWeeks ?? 0) ? ` · best ${p.stats.bestGymWeeks}` : ''}</span></div></div>` : ''}
+      ${p.stats ? (() => { const gw = p.stats.gymWeeks ?? 0, n = p.stats.streak || 0; return `<div class="streaks"${isMe ? ` data-a="${A(() => openStreaks())}"` : ''}><div><span class="st-ico">${flameSVG(gw * 7, gw ? 'lit' : 'out', 26)}</span><b>${gw}</b><span>week gym streak${p.stats.bestGymWeeks > gw ? ` · best ${p.stats.bestGymWeeks}` : ''}</span></div><div><span class="st-ico">${flameSVG(n, n ? 'lit' : 'out', 26)}</span><b>${n}</b><span>day food logging streak</span></div></div>`; })() : ''}
       ${isMe ? '' : `<button class="btn ${p.following ? 'ghost' : ''} block mt" data-a="${A(async () => { const r = await follow(p.user.id, !p.following); if (r) load(); })}">${p.following ? 'Following ✓' : 'Follow'}</button>`}</div>`;
     if (!p.canSee) return `${sheetHead('', sh)}<div class="pad">${head}<div class="empty">Follow ${esc(p.user.display)} to see their workouts and routines.</div></div>`;
     if (p.private) return `${sheetHead('', sh)}<div class="pad">${head}<div class="empty">${esc(p.user.display)} keeps workouts private.</div></div>`;
@@ -167,7 +168,7 @@ export function renderFriends() {
   const so = state.social;
   const top = `<header class="top"><h1>Friends</h1><div class="row gap" style="gap:4px"><button class="icon-btn" aria-label="Find friends" data-a="${A(openSearch)}">${icon('search', 20)}</button><button class="icon-btn" aria-label="Refresh" data-a="${A(loadChallenges)}">${icon('sync', 20)}</button></div></header>`;
   const meCard = `<div class="card me-card">${ava(a.user, '')}
-      <div class="grow"><b>${esc(a.user.display || a.user.username)}</b><div class="muted small">@${esc(a.user.username)} · 🔥 ${loggingStreak()}-day · 💪 ${streakWeeks()}-week gym streak</div>
+      <div class="grow"><b>${esc(a.user.display || a.user.username)}</b><div class="muted small">@${esc(a.user.username)} · ${flameSVG(streakWeeks() * 7, streakWeeks() ? 'lit' : 'out', 12)} ${streakWeeks()}-week gym streak · ${loggingStreak()}-day food log</div>
         <div class="me-counts"><button data-a="${A(() => openSocialList('followers'))}"><b>${so?.followers ?? '–'}</b> followers</button><button data-a="${A(() => openSocialList('following'))}"><b>${so?.followingCount ?? '–'}</b> following</button><button data-a="${A(() => openProfile(a.user.id))}">My profile</button></div></div>
       <span class="muted tiny" style="align-self:flex-start">${syncStatus.state === 'ok' ? 'Synced ' + ago(syncStatus.at) : syncStatus.state === 'error' ? 'Sync error' : syncStatus.state === 'syncing' ? 'Syncing…' : syncStatus.state === 'offline' ? 'Offline · syncs later' : ''}</span></div>`;
   const main = `${seg([{ v: 'feed', label: 'Feed' }, { v: 'challenges', label: `Challenges${active.length ? ` (${active.length})` : ''}` }], state.tab, v => { state.tab = v; rerender(); window.scrollTo(0, 0); })}

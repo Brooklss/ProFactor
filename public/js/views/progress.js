@@ -8,8 +8,8 @@ import { index, liftVolume, liftSets, fmtVol } from '../lift.js';
 import { openLiftDetail } from './lift.js';
 import { diaryUI } from './diary.js';
 import { go } from '../app.js';
-import { trendSeries, weightMap, expenditureSeries, dayTotals, targetsOn, isLogged, goalProjection, trendRate, currentWeight, latestCheckin, dataQuality, NUTRIENTS, nutrientGoal, dayEntries, checkinDue, firstDataDate } from '../calc.js';
-import { openWeight, openMeasurements, MEASURES, openCheckin } from './logs.js';
+import { trendSeries, weightMap, expenditureSeries, dayTotals, targetsOn, isLogged, goalProjection, trendRate, currentWeight, latestCheckin, dataQuality, NUTRIENTS, nutrientGoal, dayEntries, checkinDue, firstDataDate, waterEvents, algoTrendSeries } from '../calc.js';
+import { openWeight, openMeasurements, MEASURES, openCheckin, openWaterEvents, waterRowHTML } from './logs.js';
 import { openNutrients } from './diary.js';
 import { shrinkImage, IMAGE_ACCEPT } from './add.js';
 import { healthOn } from './health.js';
@@ -169,6 +169,8 @@ function weightHTML() {
   const days = dateRange(start, end);
   const scale = days.filter(d => wm[d] != null).map(d => ({ x: d, y: kgTo(wm[d], u) }));
   const trend = days.filter(d => tr[d] != null).map(d => ({ x: d, y: kgTo(tr[d], u) }));
+  const atr = waterEvents().length ? algoTrendSeries() : null;
+  const dry = atr ? days.filter(d => atr[d] != null && d >= waterEvents()[0].date).map(d => ({ x: d, y: kgTo(atr[d], u) })) : [];
   const plan = S().plan;
   const first = trend[0]?.y, last = trend.at(-1)?.y;
   const proj = goalProjection();
@@ -180,6 +182,7 @@ function weightHTML() {
     ${lineChart([
       { points: scale, color: 'var(--muted)', line: false, dots: true, r: 2.2, dotOpacity: 0.6, label: 'Scale' },
       { points: trend, color: 'var(--blue)', width: 2.6, label: 'Trend', area: true },
+      ...(dry.length > 1 ? [{ points: dry, color: 'var(--blue)', width: 1.6, dash: '4 4', label: 'Without water', smooth: true }] : []),
     ], { height: 220, target: goalW ? { y: goalW, label: 'Goal', color: 'var(--ok)' } : null, empty: 'Log your weight to see your trend', yFmt: v => num(v, 1), tipFmt: v => `${num(v, 1)} ${wUnit(u)}` })}
     <div class="stat-grid three mt">
       <div class="stat"><div class="stat-l">Trend</div><div class="stat-v">${last ? num(last, 1) : '–'}<small> ${wUnit(u)}</small></div></div>
@@ -188,6 +191,7 @@ function weightHTML() {
     </div>
     ${plan && plan.goal !== 'maintain' ? `<p class="small muted">Goal rate ${expected >= 0 ? '+' : ''}${num(kgTo(expected, u), 2)} ${wUnit(u)}/wk. ${proj ? (proj.reached ? 'Goal reached! Update your goal in Settings.' : proj.stalled ? 'At your current pace the goal isn’t getting closer.' : `Projected to reach ${num(goalW, 1)} ${wUnit(u)} around <b>${prettyDate(proj.date, { full: true })}</b>.`) : ''}</p>` : ''}
     <button class="btn block mt" data-a="${A(() => openWeight())}">${icon('plus', 16)} Log weight</button>
+    ${waterRowHTML(u, () => openWaterEvents(() => window.dispatchEvent(new Event('pf:render'))))}
   </div>
   ${weeklyChangeHTML(u, start, tr, end)}
   <div class="card"><h3>Weigh-ins</h3>

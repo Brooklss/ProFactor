@@ -5,7 +5,7 @@ import { esc, num, r0, today, addDays, kgTo, wUnit, mlTo, waterUnit, prettyDate,
 import { miniBar, lineChart, barChart, sparkline } from '../charts.js';
 import { index, weekly, liftSets, liftVolume, fmtVol } from '../lift.js';
 import { startWorkout, openLive } from './lift.js';
-import { dayTotals, targetsOn, tdeeOn, currentWeight, trendSeries, goalProjection, loggingStreak, checkinDue, isLogged, trendRate, waterOn, stepsOn, dataQuality, weightMap, latestVo2 } from '../calc.js';
+import { dayTotals, targetsOn, tdeeOn, currentWeight, trendSeries, goalProjection, loggingStreak, checkinDue, isLogged, trendRate, waterOn, stepsOn, dataQuality, weightMap, latestVo2, waterNote } from '../calc.js';
 import { openAdd } from './add.js';
 import { openWeight, openWater, openSteps, openCheckin, openFasting, addWater } from './logs.js';
 import { nextSession, WORKOUTS, workoutMinutes, vo2Category } from '../vo2.js';
@@ -70,7 +70,7 @@ export function renderToday() {
   const insightTiles = () => `<div class="tiles">
     <div class="card tile" data-a="${A(() => go('progress', 'energy'))}"><div class="label">${icon('fire', 15)} Expenditure</div><div class="tile-v">${num(tdeeOn(d))}<small> kcal</small></div><div class="tile-sub">Data quality ${dataQuality(d).score}%</div>${sparkline(tdeeSeries, 'var(--warn)')}</div>
     <div class="card tile" data-a="${A(() => go('progress', 'weight'))}"><div class="label">${icon('scale', 15)} Trend weight</div><div class="tile-v">${kg ? num(kgTo(kg, u), 1) : '–'}<small> ${wUnit(u)}</small></div>
-      <div class="tile-sub">${rate != null ? `${rate >= 0 ? '+' : ''}${num(kgTo(rate, u), 2)} ${wUnit(u)}/wk` : 'Log weight to start'}</div>${sparkline(last30.map(p => p.y), 'var(--blue)')}</div>
+      <div class="tile-sub">${rate != null ? `${rate >= 0 ? '+' : ''}${num(kgTo(rate, u), 2)} ${wUnit(u)}/wk` : 'Log weight to start'}</div>${(() => { const n = waterNote(); return n && Math.abs(n.kg) >= 0.05 ? `<div class="tile-sub">${icon('drop', 11)} ${n.kg > 0 ? '+' : ''}${num(kgTo(n.kg, u), 1)} water left out</div>` : n?.holding ? `<div class="tile-sub">${icon('drop', 11)} ${esc(n.labels.join(', ') || 'Water')}: on hold</div>` : ''; })()}${sparkline(last30.map(p => p.y), 'var(--blue)')}</div>
     <div class="card tile" data-a="${A(() => go('train'))}"><div class="label">${icon('dumbbell', 15)} Lifting</div><div class="tile-v">${liftWeek.n}<small> this week</small></div>
       <div class="tile-sub">${lastLift ? `Last: ${esc(lastLift.title || 'Workout')} · ${prettyDate(lastLift.date)}` : 'No workouts yet'}</div>${sparkline(weekly(8).map(w => w.vol), 'var(--ok)')}</div>
     <div class="card tile" data-a="${A(() => go('diary'))}"><div class="label">${icon('target', 15)} Avg intake</div><div class="tile-v">${avgCal ? num(avgCal) : '–'}<small> kcal</small></div><div class="tile-sub">${last7.length}/7 days logged · protein ${pHit}/${last7.length || 0}</div>${sparkline(wk.map(x => isLogged(x) ? dayTotals(x).cal : null), 'var(--c)')}</div>

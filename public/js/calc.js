@@ -94,8 +94,10 @@ export function firstDataDate() {
 }
 // Exponentially smoothed trend weight, with linear interpolation across missed weigh-ins.
 export function trendSeries() {
-  return cached('trend', () => {
-    const wm = weightMap();
+  return cached('trend', () => smooth(weightMap()));
+}
+function smooth(wm) {
+  {
     const dates = Object.keys(wm).sort();
     const out = {};
     if (!dates.length) return out;
@@ -114,7 +116,7 @@ export function trendSeries() {
       out[d] = trend;
     }
     return out;
-  });
+  }
 }
 export function trendOn(date) {
   const t = trendSeries();
@@ -126,21 +128,133 @@ export function trendOn(date) {
 }
 export const currentWeight = () => trendOn(today());
 
+// ---------- water-weight events ----------
+// Creatine, going low-carb, illness etc. move the scale without any change in fat or muscle. Each event either
+// 'shift's weight for as long as it lasts (creatine adds water to muscle, low-carb drains glycogen water), which we
+// measure and subtract, or 'pause's: weigh-ins in that window are ignored. Either way the expenditure estimate is
+// held while the scale is settling, so check-ins don't mistake water for eating more or less than you burn.
+export const WATER_EVENTS = {
+  creatine: { label: 'Started creatine', short: 'Creatine', mode: 'shift', dir: 1, kg: 1, days: 28, desc: '3–5 g a day. Muscles soak up water over about 4 weeks, usually 0.5–2 kg.' },
+  creatineLoad: { label: 'Creatine loading', short: 'Creatine', mode: 'shift', dir: 1, kg: 1.3, days: 7, desc: '~20 g a day for a week. The water comes on fast, often 1–2 kg.' },
+  creatineStop: { label: 'Stopped creatine', short: 'Creatine stopped', mode: 'shift', dir: -1, kg: 1, days: 28, desc: 'The extra water leaves over about a month.' },
+  lowcarb: { label: 'Started low-carb or keto', short: 'Low-carb', mode: 'shift', dir: -1, kg: 1.5, days: 5, desc: 'Less stored carbohydrate means less water, often 1–2 kg in the first days.' },
+  carbs: { label: 'Back to normal carbs', short: 'Carbs back', mode: 'shift', dir: 1, kg: 1.5, days: 5, desc: 'Glycogen and its water come back after low-carb or a long diet.' },
+  training: { label: 'New or much harder training', short: 'New training', mode: 'pause', days: 10, desc: 'Sore muscles hold water for a week or two.' },
+  meds: { label: 'New medication or supplement', short: 'New medication', mode: 'pause', days: 14, desc: 'Some (steroids, some blood-pressure or hormonal drugs) change water balance.' },
+  sick: { label: 'Illness', short: 'Illness', mode: 'pause', days: null, desc: 'Fever, stomach bugs and eating little swing water weight.' },
+  travel: { label: 'Travel or holiday', short: 'Travel', mode: 'pause', days: null, desc: 'Different food, salt, flights and scales.' },
+  salty: { label: 'Big salty or carb-heavy meal', short: 'Salty meal', mode: 'pause', days: 3, desc: 'Water spikes for a couple of days, then drops back.' },
+  other: { label: 'Something else', short: 'Other', mode: 'pause', days: null, desc: 'Ignore weigh-ins for a while.' },
+};
+export const waterEvents = () => cached('wev', () => list('waterEvents').filter(e => WATER_EVENTS[e.kind] && e.date).sort((a, b) => (a.date < b.date ? -1 : 1)));
+const evType = e => WATER_EVENTS[e.kind];
+const rampDays = e => Math.max(1, e.days || evType(e).days || 7);
+const rampEnd = e => addDays(e.date, rampDays(e) - 1);
+/** Last day of a pause event: its end date, its preset length, or still going (today). */
+export const pauseEnd = e => e.end || (evType(e).days ? addDays(e.date, evType(e).days - 1) : today());
+
+/** Size of a shift event in kg (signed): the user's number, else measured from the scale, else the typical size. */
+export function waterShiftKg(e) {
+  return cached('wsk:' + e.id, () => {
+    const T = evType(e);
+    if (e.kg != null && isFinite(e.kg)) return { kg: e.kg, how: 'manual' };
+    const m = measureShift(e);
+    return m ? { kg: m.kg, how: 'measured', ...m } : { kg: T.dir * T.kg, how: 'typical' };
+  });
+}
+// Compare the scale 10 days before with 10 days after the ramp, minus the fat/muscle change the calories explain.
+function measureShift(e) {
+  const T = evType(e), wm = weightMap();
+  const pre = dateRange(addDays(e.date, -10), addDays(e.date, -1)).filter(d => wm[d] != null);
+  const post = dateRange(addDays(rampEnd(e), 1), addDays(rampEnd(e), 10)).filter(d => wm[d] != null);
+  if (pre.length < 3 || post.length < 3) return null;
+  const mid = ds => addDays(ds[0], Math.round(dayDiff(ds[0], ds[ds.length - 1]) / 2));
+  const a = mid(pre), b = mid(post);
+  const span = dateRange(a, addDays(b, -1));
+  const logged = span.filter(isLogged);
+  if (logged.length < span.length * 0.5) return null;
+  const meanIn = avg(logged.map(d => dayTotals(d).cal));
+  const tdee0 = baseExpenditure()[addDays(e.date, -1)] ?? tdeeOn(addDays(e.date, -1));
+  const expected = span.reduce((s, d) => s + ((isLogged(d) ? dayTotals(d).cal : meanIn) - tdee0), 0) / KCAL_PER_KG;
+  const observed = avg(post.map(d => wm[d])) - avg(pre.map(d => wm[d]));
+  const kg = T.dir > 0 ? clamp(observed - expected, 0, 3) : clamp(observed - expected, -3, 0);
+  return { kg: Math.round(kg * 10) / 10, observed, expected };
+}
+// expenditure without any water adjustments, but held during events: the 'before' value for measuring a shift
+function baseExpenditure() { return cached('tdee0', () => expenditureCore(weightMap(), trendSeries(), frozenDays())); }
+
+/** kg of water on the scale on a date from all shift events (positive = scale reads heavy). */
+export function waterOffsetOn(date) {
+  let off = 0;
+  for (const e of waterEvents()) {
+    if (evType(e).mode !== 'shift' || date < e.date) continue;
+    const { kg } = waterShiftKg(e);
+    off += kg * Math.min(1, (dayDiff(e.date, date) + 1) / rampDays(e));
+  }
+  return off;
+}
+function frozenDays() {
+  return cached('frz', () => {
+    const f = new Set();
+    for (const e of waterEvents()) {
+      // shift: hold while it ramps, plus a week for the trend line to settle; pause: the whole window
+      const last = evType(e).mode === 'shift' ? addDays(rampEnd(e), 7) : pauseEnd(e);
+      for (const d of dateRange(e.date, last < today() ? last : today())) f.add(d);
+    }
+    return f;
+  });
+}
+/** Weigh-ins as the algorithm sees them: water shifts taken out, weigh-ins inside pause windows dropped. */
+export function algoWeightMap() {
+  return cached('awm', () => {
+    const ev = waterEvents();
+    if (!ev.length) return weightMap();
+    const pauses = ev.filter(e => evType(e).mode === 'pause');
+    const m = {};
+    for (const [d, kg] of Object.entries(weightMap())) {
+      if (pauses.some(e => d >= e.date && d <= pauseEnd(e))) continue;
+      m[d] = kg - waterOffsetOn(d);
+    }
+    return m;
+  });
+}
+export function algoTrendSeries() { return cached('atrend', () => (waterEvents().length ? smooth(algoWeightMap()) : trendSeries())); }
+/** Trend weight without water from creatine etc. Used for targets, check-ins and goal dates. */
+export function algoTrendOn(date) {
+  const t = algoTrendSeries();
+  if (t[date] != null) return t[date];
+  const ds = Object.keys(t).sort();
+  if (!ds.length) return trendOn(date);
+  return date < ds[0] ? t[ds[0]] : t[ds[ds.length - 1]];
+}
+/** What's being adjusted today, for notes in the UI. */
+export function waterNote(date = today()) {
+  const off = waterOffsetOn(date);
+  const active = waterEvents().filter(e => e.date <= date && (evType(e).mode === 'shift' || pauseEnd(e) >= date));
+  const holding = frozenDays().has(date);
+  if (Math.abs(off) < 0.05 && !holding) return null;
+  return { kg: off, holding, events: active, labels: [...new Set(active.map(e => evType(e).short))] };
+}
+
 // ---------- adaptive expenditure ----------
 // Each day: back out energy expenditure from average intake and the trend-weight slope over a
 // 14-day window; blend gently into the running estimate, scaled by how much data the window has.
 export function expenditureSeries() {
-  return cached('tdee', () => {
+  return cached('tdee', () => expenditureCore(algoWeightMap(), algoTrendSeries(), frozenDays()));
+}
+// wm/trend: the weights to read the slope from; frozen: days where the estimate is held (water shifts, illness...)
+function expenditureCore(wm, trend, frozen) {
+  {
     const st = S();
     if (!st.profile) return {};
     const start = firstDataDate();
     const end = today();
-    const wm = weightMap();
-    const trend = trendSeries();
-    let est = st.plan?.initialTdee || initialTdee(st.profile, trendOn(start) || st.profile.weightKg || 75);
+    const t0 = trend[start] ?? Object.values(trend)[0];
+    let est = st.plan?.initialTdee || initialTdee(st.profile, t0 || st.profile.weightKg || 75);
     const out = {};
     const W = 14;
     for (const d of dateRange(start, end)) {
+      if (frozen.has(d)) { out[d] = est; continue; }
       const from = addDays(d, -(W - 1));
       const days = dateRange(from, d);
       // today is still in progress, so it never counts toward intake
@@ -155,7 +269,7 @@ export function expenditureSeries() {
       out[d] = est;
     }
     return out;
-  });
+  }
 }
 export function tdeeOn(date = today()) {
   const s = expenditureSeries();
@@ -214,7 +328,7 @@ export function macrosFor(cal, kg, plan, profile) {
 export function calorieFloor(profile) { return profile?.sex === 'female' ? 1200 : 1500; }
 export function recommendTargets(date = today()) {
   const st = S();
-  const kg = trendOn(date) || st.profile.weightKg;
+  const kg = algoTrendOn(date) || st.profile.weightKg;
   const tdee = tdeeOn(date);
   const cal = Math.max(calorieFloor(st.profile), tdee + goalDelta(st.plan, kg));
   return { tdee, kg, ...macrosFor(cal, kg, st.plan, st.profile) };
@@ -267,11 +381,13 @@ export function buildCheckin() {
   const week = dateRange(addDays(d, -7), addDays(d, -1));
   const loggedDays = week.filter(isLogged);
   const avgIntake = loggedDays.length ? avg(loggedDays.map(x => dayTotals(x).cal)) : null;
-  const trendNow = trendOn(d), trendWeekAgo = trendOn(addDays(d, -7));
+  const trendNow = algoTrendOn(d), trendWeekAgo = algoTrendOn(addDays(d, -7));
+  const water = waterNote(d);
   return {
     date: d, tdee: rec.tdee, trendKg: trendNow, weekChangeKg: trendNow != null && trendWeekAgo != null ? trendNow - trendWeekAgo : null,
     avgIntake, loggedDays: loggedDays.length, prevTargets: prev?.targets || null, prevTdee: prev?.tdee || null,
     targets: { cal: rec.cal, p: rec.p, c: rec.c, f: rec.f }, quality: dataQuality(d).score,
+    ...(water ? { water: { kg: Math.round(water.kg * 10) / 10, holding: water.holding, labels: water.labels } } : {}),
   };
 }
 /** Calories in vs out from what you actually log, so it moves as you eat, lift and do cardio.
@@ -304,7 +420,7 @@ export function energyBalance(days = 14) {
 export function goalProjection() {
   const st = S();
   const plan = st.plan;
-  const kg = currentWeight();
+  const kg = algoTrendOn(today());
   if (!plan || !kg || plan.goal === 'maintain' || !plan.targetWeightKg) return null;
   const remaining = plan.targetWeightKg - kg;
   if ((plan.goal === 'lose' && remaining >= 0) || (plan.goal === 'gain' && remaining <= 0)) return { reached: true, remaining: 0 };
@@ -318,7 +434,7 @@ export function goalProjection() {
 }
 // Actual rate of change in trend weight over the last N days (kg/week).
 export function trendRate(days = 21) {
-  const a = trendOn(addDays(today(), -days)), b = trendOn(today());
+  const a = algoTrendOn(addDays(today(), -days)), b = algoTrendOn(today());
   if (a == null || b == null) return null;
   return (b - a) / days * 7;
 }

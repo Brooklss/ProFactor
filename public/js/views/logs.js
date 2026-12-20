@@ -1,8 +1,8 @@
 // Quick-log sheets: weight, body fat, measurements, water, steps, notes, check-in review, fasting.
 import { S, list, get, put, del, setSingle, add } from '../store.js';
 import { A, sheet, sheetHead, toast, icon, confirmBox, seg } from '../ui.js';
-import { esc, num, r0, r1, today, prettyDate, kgTo, toKg, wUnit, mlTo, toMl, waterUnit, lenUnit, cmTo, toCm, mmss, timeStr, dayDiff } from '../util.js';
-import { buildCheckin, trendOn, latestCheckin, NKEYS } from '../calc.js';
+import { esc, num, r0, r1, today, prettyDate, kgTo, toKg, wUnit, mlTo, toMl, waterUnit, lenUnit, cmTo, toCm, mmss, timeStr, dayDiff, addDays } from '../util.js';
+import { buildCheckin, trendOn, latestCheckin, NKEYS, WATER_EVENTS, waterEvents, waterShiftKg, pauseEnd, waterNote } from '../calc.js';
 
 const units = () => S().profile?.units || 'imperial';
 
@@ -25,6 +25,7 @@ export function openWeight(date = today()) {
         toast('Weight logged'); sh.close();
       })}">Save</button>
       <p class="muted small mt">Weigh in daily if you can — first thing in the morning, after the bathroom. The trend line smooths out water swings, so daily noise won't throw off your numbers.</p>
+      ${waterRowHTML(u, () => openWaterEvents(() => sh.update()))}
       <h3 class="mt">Recent</h3>
       ${recent.map(w => `<div class="list-row"><span>${prettyDate(w.date)}</span><b>${num(kgTo(w.kg, u), 1)} ${wUnit(u)}</b><button class="icon-btn" data-a="${A(() => { del('weights', w.date); sh.update(); })}">${icon('trash', 16)}</button></div>`).join('') || '<div class="empty">No weigh-ins yet</div>'}
     </div>`;
@@ -101,10 +102,75 @@ export function openCheckin() {
         <div><b>${num(ck.targets.cal)}</b> kcal ${d(ck.targets.cal, ck.prevTargets?.cal)}</div>
         <div><span class="m p">${ck.targets.p}g protein</span> · <span class="m c">${ck.targets.c}g carbs</span> · <span class="m f">${ck.targets.f}g fat</span></div>
       </div>
+      ${ck.water ? `<p class="small mt">${icon('drop', 14)} ${Math.abs(ck.water.kg) >= 0.05 ? `Trend weight leaves out about <b>${ck.water.kg > 0 ? '+' : ''}${num(kgTo(ck.water.kg, u), 1)} ${wUnit(u)}</b> of water (${esc(ck.water.labels.join(', '))}).` : ''} ${ck.water.holding ? 'Your expenditure is held steady while the water settles, so this week’s scale jump doesn’t change your targets.' : ''}</p>` : ''}
       ${ck.quality < 50 ? '<p class="warn-text small mt">Not much data this week, so changes are small. Log every day and weigh in most mornings for sharper estimates.</p>' : ''}
       <button class="btn block mt" data-a="${A(() => { add('checkins', ck); toast('Plan updated'); sh.close(); })}">Apply new targets</button>
     </div>`;
   });
+}
+
+// ---------- water-weight events (creatine, low-carb, illness...) ----------
+/** One row for the weight sheet and Progress: what's being adjusted now, tap to manage. */
+export function waterRowHTML(u, open) {
+  const n = waterNote();
+  const sub = n ? [Math.abs(n.kg) >= 0.05 ? `${n.kg > 0 ? '+' : ''}${num(kgTo(n.kg, u), 1)} ${wUnit(u)} water left out` : '', n.holding ? 'expenditure on hold' : ''].filter(Boolean).join(' · ') : 'Creatine, low-carb, illness, travel…';
+  return `<button class="list-row" style="width:100%" data-a="${A(open)}">${icon('drop', 16)}<span class="grow" style="text-align:left">Water weight${n ? ` · ${esc(n.labels.join(', ') || 'adjusting')}` : ''}<br><span class="muted small">${sub}</span></span>${icon('chevR', 16)}</button>`;
+}
+function eventStatus(e, u) {
+  const T = WATER_EVENTS[e.kind];
+  if (T.mode === 'pause') {
+    const end = pauseEnd(e), going = !e.end && !T.days;
+    return going ? `Ignoring weigh-ins since ${prettyDate(e.date)} · still going` : `Ignoring weigh-ins ${prettyDate(e.date)} – ${prettyDate(end)}${end >= today() ? '' : ' · done'}`;
+  }
+  const w = waterShiftKg(e), amt = `${w.kg > 0 ? '+' : ''}${num(kgTo(w.kg, u), 1)} ${wUnit(u)}`;
+  if (w.how === 'manual') return `${amt} water (your number) · from ${prettyDate(e.date)}`;
+  if (w.how === 'measured') return `${amt} water, measured from your weigh-ins · from ${prettyDate(e.date)}`;
+  const ready = addDays(e.date, (e.days || T.days) + 10);
+  return `Using a typical ${amt} until it can be measured (around ${prettyDate(ready)}) · from ${prettyDate(e.date)}`;
+}
+export function openWaterEvents(onDone) {
+  const u = units();
+  const st = { step: 'list', kind: null, date: today(), end: '', size: 'auto', amt: '' };
+  const s = sheet(sh => {
+    if (st.step === 'pick') return `${sheetHead('What changed?', sh)}<div class="pad">
+      ${Object.entries(WATER_EVENTS).map(([k, T]) => `<button class="list-row" style="width:100%" data-a="${A(() => { st.kind = k; st.step = 'form'; st.date = today(); st.end = ''; st.size = 'auto'; st.amt = ''; sh.update(); })}"><span class="grow" style="text-align:left"><b>${esc(T.label)}</b><br><span class="muted small">${esc(T.desc)}</span></span>${icon('chevR', 16)}</button>`).join('')}
+      <button class="btn ghost block mt" data-a="${A(() => { st.step = 'list'; sh.update(); })}">Back</button></div>`;
+    if (st.step === 'form') {
+      const T = WATER_EVENTS[st.kind];
+      return `${sheetHead(T.label, sh)}<div class="pad">
+        <p class="muted">${esc(T.desc)}</p>
+        <label class="field mt"><span>${T.mode === 'shift' ? 'Started on' : 'From'}</span><input class="input" type="date" max="${today()}" value="${st.date}" data-ch="${A(el => { st.date = el.value || st.date; })}"></label>
+        ${T.mode === 'pause' ? `<label class="field mt"><span>Until (optional)</span><input class="input" type="date" value="${esc(st.end)}" data-ch="${A(el => { st.end = el.value; })}"></label>
+          <p class="muted small">${T.days ? `Leave empty for ${T.days} days.` : 'Leave empty while it’s still going, and tap “It’s over” later.'} Weigh-ins in this window are ignored and your expenditure is held.</p>`
+        : `<div class="mt">${seg([{ v: 'auto', label: 'Measure it for me' }, { v: 'manual', label: 'I know the amount' }], st.size, v => { st.size = v; sh.update(); })}</div>
+          ${st.size === 'manual' ? `<div class="big-input mt"><input type="number" inputmode="decimal" step="0.1" placeholder="${num(kgTo(T.kg, u), 1)}" value="${esc(st.amt)}" data-in="${A(el => { st.amt = el.value; })}"><span>${wUnit(u)}</span></div>` : ''}
+          <p class="muted small mt">${st.size === 'auto' ? `Keep weighing in. Once there’s a week of weigh-ins after the water settles, ProFactor compares the scale before and after, takes out what your calories explain, and treats the rest as water. Until then it uses a typical ${num(kgTo(T.kg, u), 1)} ${wUnit(u)}.` : 'The scale will be treated as this much heavier (or lighter) than your real weight from now on.'} Your expenditure is held for the first ${(T.days || 7) + 7} days.</p>`}
+        <button class="btn block mt" data-a="${A(() => {
+          const rec = { kind: st.kind, date: st.date };
+          if (T.mode === 'pause' && st.end) { if (st.end < st.date) { toast('The end is before the start'); return; } rec.end = st.end; }
+          if (T.mode === 'shift' && st.size === 'manual') {
+            const v = Number(st.amt);
+            if (!(v > 0 && v < 10)) { toast('Enter how much water, e.g. 1.5'); return; }
+            rec.kg = T.dir * toKg(v, u);
+          }
+          add('waterEvents', rec); toast('Saved. Your targets will account for it'); st.step = 'list'; sh.update(); onDone?.();
+        })}">Save</button>
+        <button class="btn ghost block mt" data-a="${A(() => { st.step = 'pick'; sh.update(); })}">Back</button></div>`;
+    }
+    const evs = waterEvents().slice().reverse();
+    return `${sheetHead('Water weight', sh)}<div class="pad">
+      <p class="muted">Some things move the scale without changing fat or muscle. Mark them here so your weekly check-in doesn’t mistake water for eating more or less than you burn. Your scale weight and chart stay as they are.</p>
+      <button class="btn block mt" data-a="${A(() => { st.step = 'pick'; sh.update(); })}">${icon('plus', 16)} Add</button>
+      ${evs.length ? `<h3 class="mt">Yours</h3>${evs.map(e => {
+        const T = WATER_EVENTS[e.kind], open = T.mode === 'pause' && !e.end && !T.days;
+        return `<div class="list-row"><span class="grow"><b>${esc(T.label)}</b><br><span class="muted small">${esc(eventStatus(e, u))}</span></span>
+          ${open ? `<button class="chip" data-a="${A(() => { put('waterEvents', e.id, { ...e, end: today() }); toast('Back to normal'); sh.update(); onDone?.(); })}">It’s over</button>` : ''}
+          <button class="icon-btn" data-a="${A(async () => { if (await confirmBox(`Remove “${T.label}”? Your expenditure will be recalculated without it.`)) { del('waterEvents', e.id); sh.update(); onDone?.(); } })}">${icon('trash', 16)}</button></div>`;
+      }).join('')}` : ''}
+      <p class="muted small mt">Things that don’t need this: protein powder, vitamins, caffeine and pre-workout (no real water effect), and anything with calories, which you log as food.</p>
+    </div>`;
+  });
+  return s;
 }
 
 // ---------- fasting ----------

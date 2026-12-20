@@ -7,7 +7,7 @@ const AUTH = 'pf:auth';
 // Keyed collections: each record carries `u` (updated ms) and optional `del` tombstone.
 export const COLLECTIONS = ['entries', 'weights', 'bodyfat', 'measurements', 'water', 'steps', 'notes', 'foods', 'recipes',
   'savedMeals', 'workouts', 'vo2tests', 'checkins', 'dayflags', 'fasts', 'favorites', 'photosMeta', 'achievements',
-  'lifts', 'routines', 'exercises', 'exphotos', 'health'];
+  'lifts', 'routines', 'exercises', 'exphotos', 'health', 'waterEvents'];
 // Whole-object last-write-wins singletons.
 export const SINGLETONS = ['profile', 'plan', 'settings', 'meals', 'program', 'recents', 'fastActive', 'liveLift', 'liftProgram'];
 

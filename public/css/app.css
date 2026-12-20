@@ -990,7 +990,14 @@ input[type=date].input { min-height: 46px; }
 .day-chip b { font-size: 13px; }
 .day-chip span { font-size: 10px; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 2px; }
 .day-chip.on { background: var(--text); color: var(--bg); } .day-chip.on span { color: var(--bg); opacity: .7; }
-.week-card { margin-top: 22px; } .week-card .card-head { margin-bottom: 6px; }
+.plan-card { margin-top: 22px; } .plan-card .card-head { margin-bottom: 6px; }
+.tw-row { display: flex; gap: 14px; align-items: flex-start; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.tw-row:last-of-type { border-bottom: 0; }
+.tw-day { width: 40px; flex-shrink: 0; font-weight: 750; padding-top: 1px; }
+.tw-main { flex: 1; min-width: 0; }
+.tw-name { font-weight: 700; }
+.tw-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 6px; font-size: 13px; color: var(--muted); }
+.tw-meta > span:not(.pill) { display: inline-flex; align-items: center; gap: 5px; }
 .wp-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 2px; border-bottom: 1px solid var(--line); text-align: left; }
 .wp-row:last-of-type { border-bottom: 0; }
 .wp-row.today .wp-day { color: var(--text); } .wp-row.today .wp-day::after { content: ''; display: block; width: 5px; height: 5px; border-radius: 50%; background: var(--text); margin-top: 3px; }

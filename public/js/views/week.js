@@ -31,7 +31,7 @@ export function weekPlanHTML() {
     return `<button class="wp-row${date === today() ? ' today' : ''}" data-a="${A(() => openDayPlan(dow))}"><span class="wp-day">${i === 0 ? 'Today' : DOW[dow]}<small>${shortDate(date).replace(/^\w+ /, '')}</small></span>
       <span class="wp-items">${items.join('') || '<span class="muted small">Rest</span>'}</span>${icon('chevR', 14)}</button>`;
   }).join('');
-  return `<div class="card week-card"><div class="card-head"><h3>Next 7 days</h3>${prog ? `<button class="link" data-a="${A(() => openCardioDays(prog.id))}">Cardio days</button>` : ''}</div>
+  return `<div class="card plan-card"><div class="card-head"><h3>Next 7 days</h3>${prog ? `<button class="link" data-a="${A(() => openCardioDays(prog.id))}">Cardio days</button>` : ''}</div>
     ${rows}<p class="muted small mt">${hasRoutinePlan() ? 'Today shows what’s planned for the day.' : 'Tap a day to set which routine you do then, so Today suggests the right one.'}</p></div>`;
 }
 
@@ -59,7 +59,9 @@ export function openCardioDays(id, { starting = false, onStart } = {}) {
     // the plan's sessions fill your days in order from the start date (today for a new program)
     const from = parseD(cur?.start || today()).getDay();
     const rot = [...st.days].sort((a, b) => (a - from + 7) % 7 - (b - from + 7) % 7);
-    const preview = n === per ? week1.map((w, i) => `<div class="list-row"><span class="sched-day">${DOW[rot[i]]}</span><span class="grow">${esc(w.name)} <span class="muted small">${workoutMinutes(w)}m</span></span><span class="pill ${isHard(w) ? 'down' : ''}">${isHard(w) ? 'Hard' : 'Easy'}</span>${liftLabel(rot[i]) ? `<span class="muted small">+ ${esc(liftLabel(rot[i]))}</span>` : ''}</div>`).join('') : '';
+    const preview = n === per ? week1.map((w, i) => `<div class="tw-row"><span class="tw-day">${DOW[rot[i]]}</span><div class="tw-main">
+        <div class="tw-name">${esc(w.name)}</div>
+        <div class="tw-meta"><span class="pill ${isHard(w) ? 'down' : ''}">${isHard(w) ? 'Hard' : 'Easy'}</span><span>${workoutMinutes(w)} min</span>${liftLabel(rot[i]) ? `<span>${icon('dumbbell', 12)} ${esc(liftLabel(rot[i]))}</span>` : '<span>No lifting</span>'}</div></div></div>`).join('') : '';
     const hardDays = n === per ? week1.map((w, i) => isHard(w) ? rot[i] : null).filter(x => x != null) : [];
     const legClash = hardDays.filter(d => /leg|lower/i.test(liftLabel((d + 1) % 7)) || /leg|lower/i.test(liftLabel(d)));
     return `${sheetHead(starting ? `Start ${def.name}` : 'Cardio days', sh)}<div class="pad">

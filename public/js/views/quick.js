@@ -11,6 +11,9 @@ import { openWeight, openCheckin, addWater } from './logs.js';
 import { startWorkout, openLive } from './lift.js';
 import { startProgramWorkout } from './tools.js';
 import { programWorkout } from '../gym.js';
+import { routinesOn, hasRoutinePlan } from './week.js';
+import { nextSession, WORKOUTS, PROGRAMS, workoutMinutes } from '../vo2.js';
+import { startTimer } from './train.js';
 
 const kcalOf = items => r0(items.reduce((a, e) => a + (e.n?.cal || 0), 0));
 const mealNames = () => S().meals?.list || ['Breakfast', 'Lunch', 'Dinner', 'Snacks'];
@@ -49,11 +52,14 @@ export function pastMealsHTML(st, onCopied) {
       <button class="quick-add" aria-label="Copy this meal" data-a="${A(() => { const n = copyEntries(x.items, st.date, st.meal); toast(`Copied ${n} item${n === 1 ? '' : 's'} to ${st.meal}`); onCopied?.(n); })}">${icon('plus', 18)}</button></div>`).join('')}`;
 }
 
-/** The routine you usually do on this weekday, if you have a habit. */
+/** Today's routine: the one you planned for this weekday, else the one you've usually done on it. */
 function habitRoutine() {
   const routines = list('routines');
   if (!routines.length) return null;
   const dow = new Date().getDay();
+  const planned = routinesOn(dow);
+  if (planned.length) return planned[0];
+  if (hasRoutinePlan()) return null; // you plan your week, and today has no routine: a rest day for lifting
   const count = new Map();
   for (const l of index().lifts.slice(-60)) {
     if (parseD(l.date).getDay() !== dow) continue;
@@ -64,6 +70,9 @@ function habitRoutine() {
   return best ? best[0] : null;
 }
 const trainedToday = () => index().lifts.some(l => l.date === today());
+/** The cardio / VO2 program session planned for today, if it isn't done yet. */
+function cardioToday() { const nx = nextSession(); return nx && nx.date === today() && !nx.done ? nx : null; }
+const routineWhy = r => routinesOn(new Date().getDay()).some(x => x.id === r.id) ? `On your plan for ${DOW_LONG[new Date().getDay()]}s` : `You usually train this on ${DOW_LONG[new Date().getDay()]}s`;
 
 /** Small one-tap chips under the log buttons. */
 export function shortcutsHTML() {
@@ -74,6 +83,8 @@ export function shortcutsHTML() {
     const r = habitRoutine();
     if (r) chips.push(`<button class="chip sc" data-a="${A(() => startWorkout({ routine: r }))}">${icon('play', 14)} ${esc(r.name)} <span class="muted">· your ${DOW_LONG[new Date().getDay()]}</span></button>`);
   }
+  const c = cardioToday();
+  if (c && !S().liveLift?.active) chips.push(`<button class="chip sc" data-a="${A(() => startTimer(c.workoutId, { programKey: c.key }))}">${icon('heart', 14)} ${esc(WORKOUTS[c.workoutId].name)} <span class="muted">· ${workoutMinutes(WORKOUTS[c.workoutId])} min</span></button>`);
   return chips.length ? `<div class="chip-row scroll shortcuts">${chips.join('')}</div>` : '';
 }
 
@@ -90,9 +101,11 @@ export function nextActionHTML() {
     const p = S().liftProgram;
     if (p) { try { const wk = programWorkout(p); if (!wk.pos.finished) return card('dumbbell', `Next workout: ${esc(wk.day.name)}`, `${esc(wk.pos.def.name)} · week ${wk.pos.week}`, 'Start', () => startProgramWorkout()); } catch { } }
     const r = habitRoutine();
-    if (r) return card('dumbbell', `${esc(r.name)} day`, `You usually train this on ${DOW_LONG[new Date().getDay()]}s`, 'Start', () => startWorkout({ routine: r }));
+    if (r) return card('dumbbell', `${esc(r.name)} day`, routineWhy(r), 'Start', () => startWorkout({ routine: r }));
   }
+  const c = cardioToday();
+  if (c) { const w = WORKOUTS[c.workoutId]; return card('heart', `Cardio: ${esc(w.name)}`, `${workoutMinutes(w)} min · week ${c.week} of ${esc(PROGRAMS[S().program.id].name)}`, 'Start', () => startTimer(c.workoutId, { programKey: c.key })); }
   // food logging lives in the log buttons below, so no separate card for it here
   if (weightMap()[d] == null) return card('scale', 'Log today’s weight', 'Daily weigh-ins sharpen your expenditure estimate', 'Log', () => openWeight());
-  return `<div class="next-card done"><span class="next-ic">${icon('check', 22)}</span><span class="grow"><b>You’re on track today</b><span class="small muted">${isLogged(d) ? 'Food logged' : 'Keep logging'}${trainedToday() ? ' · workout done' : ''}</span></span></div>`;
+  return `<div class="next-card done"><span class="next-ic">${icon('check', 22)}</span><span class="grow"><b>You’re on track today</b><span class="small muted">${isLogged(d) ? 'Food logged' : 'Keep logging'}${trainedToday() ? ' · workout done' : hasRoutinePlan() && !routinesOn(new Date().getDay()).length && !cardioToday() ? ' · rest day' : ''}</span></span></div>`;
 }

@@ -15,6 +15,7 @@ function cardioHeat(start, end) {
 }
 import { periodRange, prevRange, periodHeader, delta, compareNote, calendar, legendItem, monthRows, monthsIn, weekStartOf, weekRows, dayShort } from './period.js';
 import { renderLifting, startWorkout } from './lift.js';
+import { openCardioDays, dayOrder } from './week.js';
 import { buzz } from '../fx.js';
 
 export function renderTrain() {
@@ -130,9 +131,7 @@ function programsHTML() {
 }
 async function startProgram(id) {
   if (S().program && !(await confirmBox('Replace your current program?', { ok: 'Replace' }))) return;
-  setSingle('program', { id, start: today() });
-  toast(`${PROGRAMS[id].name} started`);
-  ui.sec = 'overview';
+  openCardioDays(id, { starting: true, onStart: () => { ui.sec = 'overview'; window.dispatchEvent(new Event('pf:render')); } });
 }
 function openProgram(id) {
   const pr = PROGRAMS[id];
@@ -142,7 +141,8 @@ function openProgram(id) {
     const weeks = [];
     for (const s of sch) (weeks[s.week - 1] ||= []).push(s);
     return `${sheetHead(pr.name, sh)}<div class="pad"><p class="muted">${esc(pr.desc)}</p>
-      ${!cur ? `<button class="btn block" data-a="${A(() => { startProgram(id); sh.close(); })}">Start today</button>` : `<label class="field"><span>Start date</span><input type="date" class="input" value="${cur.start}" data-ch="${A(el => { if (el.value) { setSingle('program', { ...cur, start: el.value }); sh.close(); } })}"></label>`}
+      ${!cur ? `<button class="btn block" data-a="${A(() => { startProgram(id); sh.close(); })}">Start today</button>` : `<label class="field"><span>Start date</span><input type="date" class="input" value="${cur.start}" data-ch="${A(el => { if (el.value) { setSingle('program', { ...cur, start: el.value }); sh.close(); } })}"></label>
+        <button class="list-row" style="width:100%" data-a="${A(() => { sh.close(); openCardioDays(id); })}">${icon('clock', 16)}<span class="grow" style="text-align:left">Days<br><span class="muted small">${cur.days?.length ? dayOrder().filter(d => cur.days.includes(d)).map(d => DOW[d]).join(' · ') : 'Plan default spacing'}</span></span><span class="link">Change</span></button>`}
       ${weeks.map((w, i) => `<div class="section-label">Week ${i + 1}</div>${w.map(s => { const wo = WORKOUTS[s.workoutId]; return `<div class="list-row ${s.done ? 'done' : ''}">
         <span class="sched-day">${cur ? `${DOW[parseD(s.date).getDay()]} ${shortDate(s.date)}` : `Day ${dayDiff(sch[0].date, s.date) + 1}`}</span>
         <span class="grow" data-a="${A(() => openWorkout(s.workoutId, cur ? { programKey: s.key } : {}))}">${esc(wo.name)} <span class="muted small">${workoutMinutes(wo)}m</span></span>

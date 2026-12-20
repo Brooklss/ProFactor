@@ -1,7 +1,7 @@
 // Weightlifting: live workout logger, routines, history, exercise detail and stats.
 import { S, list, get, put, add, del, setSingle } from '../store.js';
 import { A, sheet, sheetHead, toast, icon, seg, confirmBox, promptBox, mount, isDesk, dflow } from '../ui.js';
-import { esc, num, today, addDays, prettyDate, shortDate, toKg, wUnit, uid, debounce, dstr, haptic } from '../util.js';
+import { esc, num, today, addDays, prettyDate, shortDate, toKg, wUnit, uid, debounce, dstr, haptic, DOW } from '../util.js';
 import { weekRows, dayShort } from './period.js';
 import { lineChart, barChart, donut, heatmap, sparkline } from '../charts.js';
 import {
@@ -29,6 +29,7 @@ import { openRecap, shareRecap } from './recap.js';
 import { setRestPush } from '../push.js';
 import { openPhotoPicker } from './photos.js';
 import { recoveryCardHTML } from './body.js';
+import { weekPlanHTML, dayChipsHTML, dayOrder } from './week.js';
 import { openRecords as openRecordsSheet } from './records.js';
 const openRecords = () => openRecordsSheet({ exAva, openExercise });
 import { programCardHTML, toolsGridHTML, advanceProgram, openPlates, openCountdown, openTool } from './tools.js';
@@ -65,11 +66,13 @@ function workoutHTML() {
   ${routines.length ? `<div class="routine-list">${routines.map(r => `<div class="card routine">
       <div class="row between"><h3 style="margin:0">${esc(r.name)}</h3><button class="icon-btn" data-a="${A(() => routineMenu(r))}" aria-label="Routine options">${icon('dots')}</button></div>
       <div class="routine-ex">${esc(r.ex.map(e => e.n.replace(/ \(.*\)/, '')).join(' · '))}</div>
+      ${r.days?.length ? `<div class="muted small mt">${icon('clock', 12)} ${dayOrder().filter(d => r.days.includes(d)).map(d => DOW[d]).join(' · ')}</div>` : ''}
       ${L ? '' : `<button class="btn block mt" data-a="${A(() => startWorkout({ routine: r }))}">Start ${esc(r.name)}</button>`}</div>`).join('')}</div>`
     : `<div class="card outline center"><p class="muted small">No routines yet. Start from a template like Push / Pull / Legs or build your own.</p>
       <div class="row gap"><button class="btn ghost grow" data-a="${A(openTemplates)}">Browse templates</button><button class="btn ghost grow" data-a="${A(() => openRoutine())}">New routine</button></div></div>`}
   ${L ? '' : `<button class="btn ghost block mt" data-a="${A(() => startWorkout())}">${icon('plus', 16)} Empty workout</button>`}
 
+  ${weekPlanHTML()}
   ${recoveryCardHTML(true)}
 
   <div class="section-title">This week <span class="small muted">${streakWeeks() ? `${streakWeeks()}-week streak` : ''}</span></div>
@@ -424,6 +427,7 @@ export function openRoutine(existing) {
   const st = existing ? JSON.parse(JSON.stringify(existing)) : { id: uid(), name: '', ex: [] };
   sheet(s => `${sheetHead(existing ? 'Edit routine' : 'New routine', s, `<button class="link" data-a="${A(() => { if (!st.name.trim()) return toast('Name your routine'); if (!st.ex.length) return toast('Add an exercise'); put('routines', st.id, { ...st, name: st.name.trim() }); s.close(); toast('Routine saved'); })}">Save</button>`)}
     <div class="pad"><input class="input" placeholder="Routine name (e.g. Push day)" value="${esc(st.name)}" data-in="${A(el => { st.name = el.value; })}">
+    <div class="field mt"><span>Usual days <span class="muted">(optional, so Today suggests it)</span></span>${dayChipsHTML(st.days || [], d => { const x = new Set(st.days || []); x.has(d) ? x.delete(d) : x.add(d); st.days = [...x].sort(); s.update(); })}</div>
     ${st.ex.map((e, i) => `<div class="card mt"><div class="row gap">${exAva(e.n)}<b class="grow">${esc(e.n)}</b>
         <button class="icon-btn" ${i === 0 ? 'disabled' : ''} data-a="${A(() => { [st.ex[i - 1], st.ex[i]] = [st.ex[i], st.ex[i - 1]]; s.update(); })}">${icon('chevD', 18).replace('<svg', '<svg style="transform:rotate(180deg)"')}</button>
         <button class="icon-btn" aria-label="Replace exercise" data-a="${A(() => openPicker(([n]) => { e.n = n; s.update(); }, { multi: false }))}">${icon('swap', 18)}</button>

@@ -1,7 +1,7 @@
 // VO2 max science: workout library, multi-week programs, fitness tests, norms, HR zones.
 import { S, list } from './store.js';
 import { ageOf } from './calc.js';
-import { today, addDays, dayDiff, r0, r1, sum } from './util.js';
+import { today, addDays, dayDiff, r0, r1, sum, parseD } from './util.js';
 
 export const ZONES = [
   { z: 1, name: 'Recovery', lo: 0.50, hi: 0.60, color: '#7d8597', met: 3.5 },
@@ -165,8 +165,15 @@ export function programSchedule(prog = S().program) {
   const def = PROGRAMS[prog.id];
   if (!def) return [];
   const out = [];
+  // with your own weekdays, sessions fill those days in order from the start date; otherwise the plan's default spacing
+  let dates = null, k = 0;
+  if (prog.days?.length) {
+    const total = def.plan.reduce((a, w) => a + w.length, 0);
+    dates = [];
+    for (let d = prog.start; dates.length < total; d = addDays(d, 1)) if (prog.days.includes(parseD(d).getDay())) dates.push(d);
+  }
   def.plan.forEach((week, wi) => week.forEach((sess, si) => {
-    const date = addDays(prog.start, wi * 7 + (def.days[si] ?? si * 2));
+    const date = dates ? dates[k++] : addDays(prog.start, wi * 7 + (def.days[si] ?? si * 2));
     const done = list('workouts').find(w => w.programKey === `${prog.id}:${prog.start}:${wi}:${si}`);
     out.push({ week: wi + 1, idx: si, date, workoutId: sess.w, key: `${prog.id}:${prog.start}:${wi}:${si}`, done: !!done });
   }));

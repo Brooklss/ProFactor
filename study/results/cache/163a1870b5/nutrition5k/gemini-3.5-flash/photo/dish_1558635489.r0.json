@@ -1,0 +1,46 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1558635489",
+ "model": "gemini-3.5-flash",
+ "modelVersion": "gemini-3.6-flash",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 18341,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 95,
+  "totalTokenCount": 1951,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   }
+  ],
+  "thoughtsTokenCount": 542,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T08:48:58.668Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Boiled yellow sweet corn",
+    "portion": "2 small cob sections",
+    "grams": 110,
+    "cal": 106,
+    "p": 3.7,
+    "c": 23.1,
+    "f": 1.6,
+    "fiber": 2.6,
+    "sugar": 5,
+    "sodium": 17,
+    "satfat": 0.2
+   }
+  ],
+  "notes": "Assumed two small sections of plain boiled sweet corn equal to the edible portion of one medium ear."
+ }
+}

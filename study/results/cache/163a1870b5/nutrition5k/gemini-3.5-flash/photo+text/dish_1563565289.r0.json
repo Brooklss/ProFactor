@@ -1,0 +1,46 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1563565289",
+ "model": "gemini-3.5-flash",
+ "modelVersion": "gemini-3.6-flash",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 21872,
+ "usage": {
+  "promptTokenCount": 1319,
+  "candidatesTokenCount": 95,
+  "totalTokenCount": 2070,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 255
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "thoughtsTokenCount": 656,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T09:00:02.165Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Corn on the cob",
+    "portion": "2 small slices",
+    "grams": 70,
+    "cal": 67,
+    "p": 2.4,
+    "c": 14.7,
+    "f": 1,
+    "fiber": 1.7,
+    "sugar": 3.2,
+    "sodium": 10,
+    "satfat": 0.2
+   }
+  ],
+  "notes": "Estimated nutrition for 2 small boiled corn on the cob slices based on edible kernel weight (~70g)."
+ }
+}

@@ -1,0 +1,46 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1558635489",
+ "model": "gemini-3.5-flash",
+ "modelVersion": "gemini-3.6-flash",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 37152,
+ "usage": {
+  "promptTokenCount": 1319,
+  "candidatesTokenCount": 90,
+  "totalTokenCount": 2055,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 255
+   }
+  ],
+  "thoughtsTokenCount": 646,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T08:51:28.646Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Boiled corn on the cob",
+    "portion": "2 small cob sections",
+    "grams": 75,
+    "cal": 72,
+    "p": 2.6,
+    "c": 15.8,
+    "f": 1.1,
+    "fiber": 1.8,
+    "sugar": 3.4,
+    "sodium": 11,
+    "satfat": 0.2
+   }
+  ],
+  "notes": "Estimated edible portion weight for two small rounds of plain boiled yellow corn."
+ }
+}

@@ -1,0 +1,46 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1562786103",
+ "model": "gemini-3.5-flash",
+ "modelVersion": "gemini-3.6-flash",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 22027,
+ "usage": {
+  "promptTokenCount": 1317,
+  "candidatesTokenCount": 102,
+  "totalTokenCount": 2046,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 253
+   }
+  ],
+  "thoughtsTokenCount": 627,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T08:23:29.236Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Chocolate frozen yogurt",
+    "portion": "1 small bowl (~1/2 cup)",
+    "grams": 110,
+    "cal": 175,
+    "p": 4.4,
+    "c": 34.9,
+    "f": 2.5,
+    "fiber": 1.1,
+    "sugar": 27.5,
+    "sodium": 83,
+    "satfat": 1.5
+   }
+  ],
+  "notes": "Estimated a ~110g serving of chocolate soft-serve frozen yogurt based on the bowl proportion."
+ }
+}

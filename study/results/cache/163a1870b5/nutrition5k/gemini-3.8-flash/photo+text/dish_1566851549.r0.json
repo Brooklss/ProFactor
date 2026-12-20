@@ -1,0 +1,46 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1566851549",
+ "model": "gemini-3.8-flash",
+ "modelVersion": "gemini-3.8-flash",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 55757,
+ "usage": {
+  "promptTokenCount": 1317,
+  "candidatesTokenCount": 151,
+  "totalTokenCount": 2185,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 253
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "thoughtsTokenCount": 717,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T09:45:29.581Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Cheese pizza",
+    "portion": "1 small slice",
+    "grams": 75,
+    "cal": 200,
+    "p": 8.6,
+    "c": 25.2,
+    "f": 7.4,
+    "fiber": 1.7,
+    "sugar": 2.7,
+    "sodium": 449,
+    "satfat": 3.4
+   }
+  ],
+  "notes": "Estimated as a single small slice of regular crust cheese pizza relative to the standard dinner plate."
+ }
+}

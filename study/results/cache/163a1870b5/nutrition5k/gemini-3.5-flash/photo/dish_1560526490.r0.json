@@ -1,0 +1,72 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1560526490",
+ "model": "gemini-3.5-flash",
+ "modelVersion": "gemini-3.6-flash",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 43120,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 208,
+  "totalTokenCount": 2449,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "thoughtsTokenCount": 927,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T09:01:36.875Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Spinach & Snap Pea Salad",
+    "portion": "1 cup",
+    "grams": 60,
+    "cal": 45,
+    "p": 1.5,
+    "c": 3.5,
+    "f": 3,
+    "fiber": 1.2,
+    "sugar": 1.5,
+    "sodium": 80,
+    "satfat": 0.4
+   },
+   {
+    "name": "Mixed Spring Greens Salad",
+    "portion": "1 cup",
+    "grams": 50,
+    "cal": 40,
+    "p": 1,
+    "c": 4,
+    "f": 2.5,
+    "fiber": 1,
+    "sugar": 2,
+    "sodium": 70,
+    "satfat": 0.3
+   },
+   {
+    "name": "Fresh Pineapple & Strawberries",
+    "portion": "0.5 cup",
+    "grams": 75,
+    "cal": 35,
+    "p": 0.5,
+    "c": 9,
+    "f": 0.1,
+    "fiber": 1.2,
+    "sugar": 7,
+    "sodium": 1,
+    "satfat": 0
+   }
+  ],
+  "notes": "Portions estimated based on standard plate size, assuming salads are lightly dressed with oil-based vinaigrette."
+ }
+}

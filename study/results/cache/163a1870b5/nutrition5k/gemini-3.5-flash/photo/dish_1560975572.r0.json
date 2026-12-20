@@ -1,0 +1,72 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1560975572",
+ "model": "gemini-3.5-flash",
+ "modelVersion": "gemini-3.6-flash",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 16187,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 386,
+  "totalTokenCount": 2066,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "thoughtsTokenCount": 366,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T08:09:30.900Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Caesar Salad",
+    "portion": "1.5 cups",
+    "grams": 85,
+    "cal": 130,
+    "p": 3,
+    "c": 4,
+    "f": 12,
+    "fiber": 1.5,
+    "sugar": 1,
+    "sodium": 260,
+    "satfat": 2.5
+   },
+   {
+    "name": "Steamed Broccoli",
+    "portion": "2 florets",
+    "grams": 40,
+    "cal": 15,
+    "p": 1,
+    "c": 3,
+    "f": 0.2,
+    "fiber": 1,
+    "sugar": 0.5,
+    "sodium": 15,
+    "satfat": 0
+   },
+   {
+    "name": "Brown Rice and Tofu Stir-Fry",
+    "portion": "1/3 cup",
+    "grams": 60,
+    "cal": 90,
+    "p": 3.5,
+    "c": 14,
+    "f": 2.5,
+    "fiber": 1.5,
+    "sugar": 1.5,
+    "sodium": 140,
+    "satfat": 0.4
+   }
+  ],
+  "notes": "Portions estimated visually using standard dinner plate proportions: a light Caesar salad portion, two small broccoli florets, and a small spoonful of brown rice stir-fry with tofu."
+ }
+}

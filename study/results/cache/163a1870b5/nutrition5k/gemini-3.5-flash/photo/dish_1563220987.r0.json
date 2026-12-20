@@ -1,0 +1,59 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1563220987",
+ "model": "gemini-3.5-flash",
+ "modelVersion": "gemini-3.6-flash",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 27212,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 140,
+  "totalTokenCount": 2267,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "thoughtsTokenCount": 813,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T09:03:18.616Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Sliced roasted chicken breast",
+    "portion": "2 oz",
+    "grams": 55,
+    "cal": 91,
+    "p": 16.5,
+    "c": 0.2,
+    "f": 2.2,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 115,
+    "satfat": 0.6
+   },
+   {
+    "name": "Mixed leaf garnish (spinach and arugula)",
+    "portion": "2 leaves",
+    "grams": 3,
+    "cal": 1,
+    "p": 0.1,
+    "c": 0.1,
+    "f": 0,
+    "fiber": 0.1,
+    "sugar": 0,
+    "sodium": 2,
+    "satfat": 0
+   }
+  ],
+  "notes": "Portion estimated visually relative to the standard dinner plate."
+ }
+}

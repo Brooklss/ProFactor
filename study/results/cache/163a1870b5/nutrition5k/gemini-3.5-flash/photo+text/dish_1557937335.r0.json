@@ -1,0 +1,46 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1557937335",
+ "model": "gemini-3.5-flash",
+ "modelVersion": "gemini-3.6-flash",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 19570,
+ "usage": {
+  "promptTokenCount": 1316,
+  "candidatesTokenCount": 94,
+  "totalTokenCount": 1814,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 252
+   }
+  ],
+  "thoughtsTokenCount": 404,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T08:56:23.934Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Roasted sweet potato / yam",
+    "portion": "5 small cubes",
+    "grams": 40,
+    "cal": 36,
+    "p": 0.8,
+    "c": 8.4,
+    "f": 0.1,
+    "fiber": 1.3,
+    "sugar": 2.6,
+    "sodium": 14,
+    "satfat": 0
+   }
+  ],
+  "notes": "Nutrition estimated for 5 small pieces of plain roasted yam/sweet potato weighing around 40 grams."
+ }
+}

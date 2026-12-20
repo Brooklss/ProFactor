@@ -1,0 +1,46 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1558375732",
+ "model": "gemini-3.5-flash",
+ "modelVersion": "gemini-3.6-flash",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 16028,
+ "usage": {
+  "promptTokenCount": 1316,
+  "candidatesTokenCount": 89,
+  "totalTokenCount": 2011,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 252
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "thoughtsTokenCount": 606,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T08:14:41.165Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Red and green grapes",
+    "portion": "12 grapes",
+    "grams": 75,
+    "cal": 52,
+    "p": 0.5,
+    "c": 13.6,
+    "f": 0.1,
+    "fiber": 0.7,
+    "sugar": 11.6,
+    "sodium": 2,
+    "satfat": 0
+   }
+  ],
+  "notes": "Portion estimated based on counting approximately 12 whole grapes on a small paper plate."
+ }
+}

@@ -1,0 +1,59 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1565986702",
+ "model": "gemini-3.8-flash",
+ "modelVersion": "gemini-3.8-flash",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 47510,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 277,
+  "totalTokenCount": 2521,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   }
+  ],
+  "thoughtsTokenCount": 930,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T09:15:43.516Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Pan-seared fish fillet",
+    "portion": "2-3 small fillets",
+    "grams": 120,
+    "cal": 215,
+    "p": 24.2,
+    "c": 0.5,
+    "f": 12.8,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 220,
+    "satfat": 2.8
+   },
+   {
+    "name": "Leafy greens and sprouted seeds garnish",
+    "portion": "Small cluster",
+    "grams": 25,
+    "cal": 20,
+    "p": 1.2,
+    "c": 2.1,
+    "f": 0.8,
+    "fiber": 0.9,
+    "sugar": 0.5,
+    "sodium": 35,
+    "satfat": 0.1
+   }
+  ],
+  "notes": "Portions estimated relative to the plate, assuming medium-fat fish pan-seared with a light coating of oil."
+ }
+}

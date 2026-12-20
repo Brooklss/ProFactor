@@ -1,0 +1,46 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1562786103",
+ "model": "gemini-3.5-flash",
+ "modelVersion": "gemini-3.6-flash",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 17239,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 81,
+  "totalTokenCount": 2243,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "thoughtsTokenCount": 848,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T08:22:25.168Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Chocolate pudding",
+    "portion": "1 small bowl",
+    "grams": 130,
+    "cal": 150,
+    "p": 3.5,
+    "c": 26,
+    "f": 4,
+    "fiber": 1.2,
+    "sugar": 20,
+    "sodium": 160,
+    "satfat": 2
+   }
+  ],
+  "notes": "Portion size estimated based on bowl dimensions, assuming standard chocolate pudding."
+ }
+}

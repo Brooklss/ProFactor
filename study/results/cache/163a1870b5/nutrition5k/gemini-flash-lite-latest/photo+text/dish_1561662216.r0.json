@@ -1,0 +1,84 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1561662216",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 4411,
+ "usage": {
+  "promptTokenCount": 1356,
+  "candidatesTokenCount": 516,
+  "totalTokenCount": 1872,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 292
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T09:58:54.937Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Brown rice",
+    "portion": "0.5 cup",
+    "grams": 98,
+    "cal": 109,
+    "p": 2.3,
+    "c": 22.8,
+    "f": 0.9,
+    "fiber": 1.8,
+    "sugar": 0.4,
+    "sodium": 10,
+    "satfat": 0.2
+   },
+   {
+    "name": "Pork",
+    "portion": "3 oz",
+    "grams": 85,
+    "cal": 206,
+    "p": 22,
+    "c": 0,
+    "f": 12,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 55,
+    "satfat": 4.2
+   },
+   {
+    "name": "Mixed greens and bok choy",
+    "portion": "1 cup",
+    "grams": 30,
+    "cal": 7,
+    "p": 0.8,
+    "c": 1.1,
+    "f": 0.1,
+    "fiber": 0.7,
+    "sugar": 0.4,
+    "sodium": 5,
+    "satfat": 0
+   },
+   {
+    "name": "Olive oil and dressing ingredients",
+    "portion": "1 tsp",
+    "grams": 5,
+    "cal": 40,
+    "p": 0,
+    "c": 0.5,
+    "f": 4.5,
+    "fiber": 0,
+    "sugar": 0.3,
+    "sodium": 150,
+    "satfat": 0.6
+   }
+  ],
+  "notes": "Portions are estimated visually based on standard plate coverage for a light salad and grain dish."
+ }
+}

@@ -1,0 +1,85 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1562774099",
+ "model": "gemini-3.5-flash",
+ "modelVersion": "gemini-3.6-flash",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 39044,
+ "usage": {
+  "promptTokenCount": 1326,
+  "candidatesTokenCount": 301,
+  "totalTokenCount": 2924,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 262
+   }
+  ],
+  "thoughtsTokenCount": 1297,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T08:46:18.162Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Mixed greens",
+    "portion": "1 cup (30g)",
+    "grams": 30,
+    "cal": 6,
+    "p": 0.5,
+    "c": 1.1,
+    "f": 0.1,
+    "fiber": 0.6,
+    "sugar": 0.4,
+    "sodium": 12,
+    "satfat": 0
+   },
+   {
+    "name": "Vinaigrette dressing",
+    "portion": "1 tsp (5g)",
+    "grams": 5,
+    "cal": 22,
+    "p": 0,
+    "c": 0.4,
+    "f": 2.3,
+    "fiber": 0,
+    "sugar": 0.3,
+    "sodium": 35,
+    "satfat": 0.3
+   },
+   {
+    "name": "Granola",
+    "portion": "1 tsp (4g)",
+    "grams": 4,
+    "cal": 18,
+    "p": 0.4,
+    "c": 2.7,
+    "f": 0.7,
+    "fiber": 0.3,
+    "sugar": 0.8,
+    "sodium": 3,
+    "satfat": 0.1
+   },
+   {
+    "name": "Mixed berries (raspberries & blackberries)",
+    "portion": "1 tsp (5g)",
+    "grams": 5,
+    "cal": 3,
+    "p": 0.1,
+    "c": 0.6,
+    "f": 0,
+    "fiber": 0.3,
+    "sugar": 0.3,
+    "sodium": 0,
+    "satfat": 0
+   }
+  ],
+  "notes": "Estimated a small single-serving side salad of mixed greens lightly tossed in vinaigrette with trace amounts of granola and berries as per description."
+ }
+}

@@ -1,0 +1,59 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1560526447",
+ "model": "gemini-3.5-flash",
+ "modelVersion": "gemini-3.6-flash",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 58651,
+ "usage": {
+  "promptTokenCount": 1345,
+  "candidatesTokenCount": 279,
+  "totalTokenCount": 2128,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 281
+   }
+  ],
+  "thoughtsTokenCount": 504,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T08:41:34.371Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Spinach & Carrot Salad with Vinaigrette",
+    "portion": "1 small side portion",
+    "grams": 50,
+    "cal": 40,
+    "p": 1.2,
+    "c": 2.5,
+    "f": 3,
+    "fiber": 1,
+    "sugar": 1,
+    "sodium": 80,
+    "satfat": 0.4
+   },
+   {
+    "name": "Mixed Greens Salad with Blueberries & Almonds",
+    "portion": "1 small side portion",
+    "grams": 65,
+    "cal": 85,
+    "p": 2,
+    "c": 7,
+    "f": 6,
+    "fiber": 2,
+    "sugar": 4,
+    "sodium": 90,
+    "satfat": 0.8
+   }
+  ],
+  "notes": "Portions estimated as two small side salad servings lightly dressed with an olive oil and mustard vinaigrette."
+ }
+}

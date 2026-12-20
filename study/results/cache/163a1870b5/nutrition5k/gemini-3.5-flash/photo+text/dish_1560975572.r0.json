@@ -1,0 +1,72 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1560975572",
+ "model": "gemini-3.5-flash",
+ "modelVersion": "gemini-3.6-flash",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 21932,
+ "usage": {
+  "promptTokenCount": 1322,
+  "candidatesTokenCount": 205,
+  "totalTokenCount": 2244,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 258
+   }
+  ],
+  "thoughtsTokenCount": 717,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T08:11:37.416Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Caesar salad",
+    "portion": "1 cup",
+    "grams": 85,
+    "cal": 170,
+    "p": 4,
+    "c": 3,
+    "f": 16,
+    "fiber": 1.2,
+    "sugar": 1,
+    "sodium": 320,
+    "satfat": 3.5
+   },
+   {
+    "name": "Steamed broccoli",
+    "portion": "2 florets",
+    "grams": 45,
+    "cal": 15,
+    "p": 1.2,
+    "c": 3,
+    "f": 0.2,
+    "fiber": 1.2,
+    "sugar": 0.8,
+    "sodium": 15,
+    "satfat": 0
+   },
+   {
+    "name": "Wheat berry vegetable mix",
+    "portion": "0.4 cup",
+    "grams": 65,
+    "cal": 90,
+    "p": 3,
+    "c": 14,
+    "f": 3,
+    "fiber": 2.5,
+    "sugar": 1.5,
+    "sodium": 120,
+    "satfat": 0.4
+   }
+  ],
+  "notes": "Portion sizes estimated based on standard plate proportions, with dressing included in the Caesar salad."
+ }
+}

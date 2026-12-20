@@ -1,0 +1,45 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1563984140",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 4561,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 163,
+  "totalTokenCount": 1477,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T09:58:47.999Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Ethiopian Ayibe (Cottage Cheese)",
+    "portion": "1 cup",
+    "grams": 150,
+    "cal": 156,
+    "p": 27,
+    "c": 5.1,
+    "f": 2.1,
+    "fiber": 0,
+    "sugar": 4.5,
+    "sodium": 360,
+    "satfat": 1.2
+   }
+  ],
+  "notes": "Portion estimated as a single serving of traditional fresh Ethiopian cottage cheese (Ayibe) served on a square plate."
+ }
+}

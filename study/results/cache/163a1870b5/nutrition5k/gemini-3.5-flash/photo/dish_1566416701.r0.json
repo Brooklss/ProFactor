@@ -1,0 +1,72 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1566416701",
+ "model": "gemini-3.5-flash",
+ "modelVersion": "gemini-3.6-flash",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 59074,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 13024,
+  "totalTokenCount": 14795,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "thoughtsTokenCount": 457,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T09:28:33.211Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Grilled Chicken Breast (chopped)",
+    "portion": "small leftover portion",
+    "grams": 35,
+    "cal": 58,
+    "p": 11,
+    "c": 0,
+    "f": 1.3,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 0,
+    "satfat": 0
+   },
+   {
+    "name": "Caesar Salad Greens & Dressing",
+    "portion": "leaves with creamy dressing",
+    "grams": 25,
+    "cal": 45,
+    "p": 1,
+    "c": 1.5,
+    "f": 4,
+    "fiber": 0.5,
+    "sugar": 0,
+    "sodium": 0,
+    "satfat": 0
+   },
+   {
+    "name": "Dressing/oil remnants",
+    "portion": "coating plate",
+    "grams": 5,
+    "cal": 40,
+    "p": 0.2,
+    "c": 0.3,
+    "f": 4.2,
+    "fiber": 0,
+    "sugar": 0.2,
+    "sodium": 50,
+    "satfat": 0.6
+   }
+  ],
+  "notes": "Plate shows leftover chopped grilled chicken breast with a few salad greens and creamy dressing remaining."
+ }
+}

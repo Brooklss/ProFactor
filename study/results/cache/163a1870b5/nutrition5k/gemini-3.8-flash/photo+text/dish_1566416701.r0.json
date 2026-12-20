@@ -1,0 +1,59 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1566416701",
+ "model": "gemini-3.8-flash",
+ "modelVersion": "gemini-3.8-flash",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 23293,
+ "usage": {
+  "promptTokenCount": 1353,
+  "candidatesTokenCount": 278,
+  "totalTokenCount": 2662,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 289
+   }
+  ],
+  "thoughtsTokenCount": 1031,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T09:30:54.479Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Cooked chicken breast",
+    "portion": "leftover pieces",
+    "grams": 45,
+    "cal": 74,
+    "p": 14,
+    "c": 0,
+    "f": 1.6,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 55,
+    "satfat": 0.4
+   },
+   {
+    "name": "Wheat berries, mushrooms, and arugula in cream sauce",
+    "portion": "leftover spoonfuls",
+    "grams": 35,
+    "cal": 60,
+    "p": 1.5,
+    "c": 5.5,
+    "f": 3.8,
+    "fiber": 0.9,
+    "sugar": 0.6,
+    "sodium": 95,
+    "satfat": 2.1
+   }
+  ],
+  "notes": "Estimated based on the visible leftover portion of sliced chicken breast tossed with a creamy wheat berry, mushroom, and arugula mixture."
+ }
+}

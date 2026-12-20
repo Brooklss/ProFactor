@@ -1,0 +1,46 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1558719570",
+ "model": "gemini-3.5-flash",
+ "modelVersion": "gemini-3.6-flash",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 58539,
+ "usage": {
+  "promptTokenCount": 1316,
+  "candidatesTokenCount": 95,
+  "totalTokenCount": 1931,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 252
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "thoughtsTokenCount": 520,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T08:29:47.138Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Red Apple",
+    "portion": "1 medium apple (3\" diameter)",
+    "grams": 182,
+    "cal": 95,
+    "p": 0.5,
+    "c": 25.1,
+    "f": 0.3,
+    "fiber": 4.4,
+    "sugar": 18.9,
+    "sodium": 2,
+    "satfat": 0.1
+   }
+  ],
+  "notes": "Nutritional values estimated for one medium raw red apple with skin based on standard USDA data."
+ }
+}

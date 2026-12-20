@@ -1,0 +1,58 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1562774099",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 4542,
+ "usage": {
+  "promptTokenCount": 1326,
+  "candidatesTokenCount": 283,
+  "totalTokenCount": 1609,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 262
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T08:46:25.217Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Mixed greens",
+    "portion": "1 small handful",
+    "grams": 25,
+    "cal": 5,
+    "p": 0.5,
+    "c": 1,
+    "f": 0.1,
+    "fiber": 0.5,
+    "sugar": 0.5,
+    "sodium": 7,
+    "satfat": 0
+   },
+   {
+    "name": "Vinaigrette",
+    "portion": "1 teaspoon",
+    "grams": 5,
+    "cal": 25,
+    "p": 0,
+    "c": 0.5,
+    "f": 2.5,
+    "fiber": 0,
+    "sugar": 0.3,
+    "sodium": 30,
+    "satfat": 0.4
+   }
+  ],
+  "notes": "Estimated based on a very small portion of mixed greens with a light coating of vinaigrette, despite the extra ingredients listed by the user not being visibly present."
+ }
+}

@@ -1,0 +1,46 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1557937335",
+ "model": "gemini-3.5-flash",
+ "modelVersion": "gemini-3.6-flash",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 53517,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 153,
+  "totalTokenCount": 2226,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   }
+  ],
+  "thoughtsTokenCount": 759,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T08:54:41.947Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Roasted sweet potato cubes",
+    "portion": "5 small pieces",
+    "grams": 50,
+    "cal": 45,
+    "p": 1,
+    "c": 10.5,
+    "f": 0.5,
+    "fiber": 1.7,
+    "sugar": 3.3,
+    "sodium": 18,
+    "satfat": 0.1
+   }
+  ],
+  "notes": "Portion estimated as 5 small pieces of skin-on roasted sweet potato totaling approximately 50 grams."
+ }
+}

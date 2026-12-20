@@ -1,0 +1,120 @@
+Prompt version 163a1870b5 · 3 key(s) · 448 calls in total, 136 cached, 312 to run
+
+[1/312] gemini-3.5-flash · photo+text · nutrition5k/dish_1565035802  50 kcal (true 69)  16.6 s
+[2/312] gemini-3.5-flash · photo · nutrition5k/dish_1558376364  59 kcal (true 49)  15.3 s
+[3/312] gemini-4-hydrogen · photo+text · nutrition5k/dish_1558376364  FAILED (busy): timeout after 60s
+[4/312] gemini-3.8-flash · photo+text · nutrition5k/dish_1558376364  55 kcal (true 49)  14.8 s
+[5/312] gemini-3.5-flash · photo+text · nutrition5k/dish_1558376364  55 kcal (true 49)  15.6 s
+[6/312] gemini-3.8-flash · photo · nutrition5k/dish_1560975572  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[7/312] gemini-3.5-flash · photo · nutrition5k/dish_1560975572  235 kcal (true 97)  16.2 s
+[8/312] gemini-3.8-flash · photo+text · nutrition5k/dish_1560975572  FAILED (busy): timeout after 60s
+[9/312] gemini-3.5-flash · photo+text · nutrition5k/dish_1560975572  275 kcal (true 97)  21.9 s
+[10/312] gemini-3.8-flash · photo · nutrition5k/dish_1558375732  FAILED (busy): fetch failed
+[11/312] gemini-3.5-flash · photo · nutrition5k/dish_1558375732  FAILED (busy): timeout after 60s
+[12/312] gemini-3.5-flash · photo+text · nutrition5k/dish_1558375732  52 kcal (true 46)  16.0 s
+[13/312] gemini-3.8-flash · photo · nutrition5k/dish_1558641164  FAILED (busy): timeout after 60s
+[14/312] gemini-3.5-flash · photo · nutrition5k/dish_1558641164  88 kcal (true 80)  19.2 s
+[15/312] gemini-4-hydrogen · photo+text · nutrition5k/dish_1558641164  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[16/312] gemini-3.8-flash · photo+text · nutrition5k/dish_1558641164  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[17/312] gemini-3.5-flash · photo+text · nutrition5k/dish_1558641164  90 kcal (true 80)  50.9 s
+[18/312] gemini-3.5-flash · photo · nutrition5k/dish_1562786103  150 kcal (true 93)  17.2 s
+[19/312] gemini-4-hydrogen · photo+text · nutrition5k/dish_1562786103  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[20/312] gemini-3.5-flash · photo+text · nutrition5k/dish_1562786103  175 kcal (true 93)  22.0 s
+[21/312] gemini-4-hydrogen · photo · nutrition5k/dish_1558719570  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[22/312] gemini-3.8-flash · photo · nutrition5k/dish_1558719570  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[23/312] gemini-3.5-flash · photo · nutrition5k/dish_1558719570  FAILED (busy): timeout after 60s
+[24/312] gemini-4-hydrogen · photo+text · nutrition5k/dish_1558719570  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[25/312] gemini-3.8-flash · photo+text · nutrition5k/dish_1558719570  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[26/312] gemini-3.5-flash · photo+text · nutrition5k/dish_1558719570  95 kcal (true 74)  58.5 s
+[27/312] gemini-4-hydrogen · photo · nutrition5k/dish_1566589933  149 kcal (true 89)  50.7 s
+[28/312] gemini-3.8-flash · photo · nutrition5k/dish_1566589933  63 kcal (true 89)  43.0 s
+[29/312] gemini-3.5-flash · photo · nutrition5k/dish_1566589933  113 kcal (true 89)  14.8 s
+[30/312] gemini-4-hydrogen · photo+text · nutrition5k/dish_1566589933  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[31/312] gemini-3.8-flash · photo+text · nutrition5k/dish_1566589933  88 kcal (true 89)  44.2 s
+[32/312] gemini-3.5-flash · photo+text · nutrition5k/dish_1566589933  130 kcal (true 89)  31.2 s
+[33/312] gemini-4-hydrogen · photo · nutrition5k/dish_1560526447  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[34/312] gemini-3.8-flash · photo · nutrition5k/dish_1560526447  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[35/312] gemini-3.5-flash · photo · nutrition5k/dish_1560526447  93 kcal (true 89)  29.5 s
+[36/312] gemini-3.5-flash · photo+text · nutrition5k/dish_1560526447  125 kcal (true 89)  58.7 s
+[37/312] gemini-3.5-flash · photo · nutrition5k/dish_1562774099  52 kcal (true 52)  18.3 s
+[38/312] gemini-4-hydrogen · photo+text · nutrition5k/dish_1562774099  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[39/312] gemini-3.8-flash · photo+text · nutrition5k/dish_1562774099  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[40/312] gemini-3.5-flash · photo+text · nutrition5k/dish_1562774099  49 kcal (true 52)  39.0 s
+[41/312] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1562774099  30 kcal (true 52)  4.5 s
+[42/312] gemini-4-hydrogen · photo · nutrition5k/dish_1558635489  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[43/312] gemini-3.8-flash · photo · nutrition5k/dish_1558635489  48 kcal (true 79)  38.8 s
+[44/312] gemini-3.5-flash · photo · nutrition5k/dish_1558635489  106 kcal (true 79)  18.3 s
+[45/312] gemini-flash-lite-latest · photo · nutrition5k/dish_1558635489  70 kcal (true 79)  2.0 s
+[46/312] gemini-4-hydrogen · photo+text · nutrition5k/dish_1558635489  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[47/312] gemini-3.8-flash · photo+text · nutrition5k/dish_1558635489  72 kcal (true 79)  26.1 s
+[48/312] gemini-3.5-flash · photo+text · nutrition5k/dish_1558635489  72 kcal (true 79)  37.2 s
+[49/312] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1558635489  52 kcal (true 79)  2.2 s
+[50/312] gemini-3.8-flash · photo · nutrition5k/dish_1557937335  FAILED (busy): timeout after 60s
+[51/312] gemini-3.5-flash · photo · nutrition5k/dish_1557937335  45 kcal (true 47)  53.5 s
+[52/312] gemini-3.8-flash · photo+text · nutrition5k/dish_1557937335  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[53/312] gemini-3.5-flash · photo+text · nutrition5k/dish_1557937335  36 kcal (true 47)  19.6 s
+[54/312] gemini-4-hydrogen · photo · nutrition5k/dish_1563565289  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[55/312] gemini-3.5-flash · photo · nutrition5k/dish_1563565289  72 kcal (true 93)  23.4 s
+[56/312] gemini-3.8-flash · photo+text · nutrition5k/dish_1563565289  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[57/312] gemini-3.5-flash · photo+text · nutrition5k/dish_1563565289  67 kcal (true 93)  21.9 s
+[58/312] gemini-3.8-flash · photo · nutrition5k/dish_1560526490  116 kcal (true 142)  34.3 s
+[59/312] gemini-3.5-flash · photo · nutrition5k/dish_1560526490  120 kcal (true 142)  43.1 s
+[60/312] gemini-3.8-flash · photo+text · nutrition5k/dish_1560526490  239 kcal (true 142)  52.5 s
+[61/312] gemini-3.5-flash · photo+text · nutrition5k/dish_1560526490  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[62/312] gemini-3.5-flash · photo · nutrition5k/dish_1563220987  92 kcal (true 225)  27.2 s
+[63/312] gemini-3.5-flash · photo+text · nutrition5k/dish_1563220987  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[64/312] gemini-3.8-flash · photo · nutrition5k/dish_1561739212  248 kcal (true 134)  50.0 s
+[65/312] gemini-3.5-flash · photo · nutrition5k/dish_1561739212  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[66/312] gemini-3.8-flash · photo+text · nutrition5k/dish_1561739212  FAILED (busy): timeout after 60s
+[67/312] gemini-3.5-flash · photo+text · nutrition5k/dish_1561739212  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[68/312] gemini-3.8-flash · photo · nutrition5k/dish_1566849923  120 kcal (true 128)  49.8 s
+[69/312] gemini-3.5-flash · photo · nutrition5k/dish_1566849923  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[70/312] gemini-3.8-flash · photo+text · nutrition5k/dish_1566849923  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[71/312] gemini-3.5-flash · photo+text · nutrition5k/dish_1566849923  92 kcal (true 128)  45.4 s
+[72/312] gemini-4-hydrogen · photo · nutrition5k/dish_1565986702  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[73/312] gemini-3.8-flash · photo · nutrition5k/dish_1565986702  235 kcal (true 211)  47.5 s
+[74/312] gemini-3.5-flash · photo · nutrition5k/dish_1565986702  243 kcal (true 211)  9.7 s
+[75/312] gemini-4-hydrogen · photo+text · nutrition5k/dish_1565986702  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[76/312] gemini-3.8-flash · photo+text · nutrition5k/dish_1565986702  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[77/312] gemini-3.5-flash · photo+text · nutrition5k/dish_1565986702  350 kcal (true 211)  19.3 s
+[78/312] gemini-4-hydrogen · photo · nutrition5k/dish_1563565323  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[79/312] gemini-3.8-flash · photo · nutrition5k/dish_1563565323  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[80/312] gemini-3.5-flash · photo · nutrition5k/dish_1563565323  235 kcal (true 230)  23.1 s
+[81/312] gemini-4-hydrogen · photo+text · nutrition5k/dish_1563565323  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[82/312] gemini-3.8-flash · photo+text · nutrition5k/dish_1563565323  FAILED (busy): timeout after 60s
+[83/312] gemini-3.5-flash · photo+text · nutrition5k/dish_1563565323  265 kcal (true 230)  23.9 s
+[84/312] gemini-4-hydrogen · photo · nutrition5k/dish_1566416701  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[85/312] gemini-3.8-flash · photo · nutrition5k/dish_1566416701  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[86/312] gemini-3.5-flash · photo · nutrition5k/dish_1566416701  143 kcal (true 199)  59.1 s
+[87/312] gemini-4-hydrogen · photo+text · nutrition5k/dish_1566416701  FAILED (busy): timeout after 60s
+[88/312] gemini-3.8-flash · photo+text · nutrition5k/dish_1566416701  134 kcal (true 199)  23.3 s
+[89/312] gemini-3.5-flash · photo+text · nutrition5k/dish_1566416701  192 kcal (true 199)  21.6 s
+[90/312] gemini-4-hydrogen · photo · nutrition5k/dish_1565711453  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[91/312] gemini-3.8-flash · photo · nutrition5k/dish_1565711453  115 kcal (true 198)  44.5 s
+  gemini-3.5-flash: daily limit reached on every key; re-run later to continue.
+[93/312] gemini-flash-lite-latest · photo · nutrition5k/dish_1565711453  90 kcal (true 198)  3.3 s
+[94/312] gemini-4-hydrogen · photo+text · nutrition5k/dish_1565711453  FAILED (busy): timeout after 60s
+[95/312] gemini-3.8-flash · photo+text · nutrition5k/dish_1565711453  112 kcal (true 198)  33.1 s
+[96/312] gemini-4-hydrogen · photo · nutrition5k/dish_1566851549  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[97/312] gemini-3.8-flash · photo · nutrition5k/dish_1566851549  FAILED (busy): timeout after 60s
+[98/312] gemini-4-hydrogen · photo+text · nutrition5k/dish_1566851549  FAILED (busy): timeout after 60s
+[99/312] gemini-3.8-flash · photo+text · nutrition5k/dish_1566851549  200 kcal (true 226)  55.8 s
+[100/312] gemini-4-hydrogen · photo · nutrition5k/dish_1561663541  FAILED (busy): timeout after 60s
+[101/312] gemini-3.8-flash · photo · nutrition5k/dish_1561663541  105 kcal (true 124)  51.7 s
+[102/312] gemini-4-hydrogen · photo+text · nutrition5k/dish_1561663541  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+  gemini-3.8-flash: daily limit reached on every key; re-run later to continue.
+[104/312] gemini-4-hydrogen · photo · nutrition5k/dish_1566838317  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[105/312] gemini-4-hydrogen · photo+text · nutrition5k/dish_1566838317  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[106/312] gemini-4-hydrogen · photo · nutrition5k/dish_1563909507  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[107/312] gemini-4-hydrogen · photo+text · nutrition5k/dish_1563909507  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[108/312] gemini-4-hydrogen · photo · nutrition5k/dish_1565034661  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+[109/312] gemini-4-hydrogen · photo+text · nutrition5k/dish_1565034661  FAILED (busy): This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.
+  gemini-4-hydrogen: daily limit reached on every key; re-run later to continue.
+[111/312] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1561574479  655 kcal (true 364)  4.3 s
+[112/312] gemini-flash-lite-latest · photo · nutrition5k/dish_1563984140  156 kcal (true 245)  4.6 s
+[113/312] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1561662216  362 kcal (true 301)  4.4 s
+[114/312] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1565020895  242 kcal (true 348)  8.0 s
+[115/312] gemini-flash-lite-latest · photo+text · nutrition5k/dish_1559844323  259 kcal (true 518)  3.9 s
+[116/312] gemini-flash-lite-latest · photo · nutrition5k/dish_1564428181  420 kcal (true 510)  4.8 s
+
+Done. 55 failed this run, 254 call(s) still missing (re-run to retry them). Next: node study/analyze.mjs

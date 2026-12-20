@@ -1,0 +1,46 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1558635489",
+ "model": "gemini-3.8-flash",
+ "modelVersion": "gemini-3.8-flash",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 38839,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 102,
+  "totalTokenCount": 2173,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "thoughtsTokenCount": 757,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T08:48:25.451Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Sweet corn on the cob rounds (boiled)",
+    "portion": "2 slices (~50g edible kernels)",
+    "grams": 50,
+    "cal": 48,
+    "p": 1.7,
+    "c": 10.5,
+    "f": 0.8,
+    "fiber": 1.2,
+    "sugar": 2.3,
+    "sodium": 7,
+    "satfat": 0.1
+   }
+  ],
+  "notes": "Nutritional values represent the edible kernel portion of two boiled sweet corn slices without added butter."
+ }
+}

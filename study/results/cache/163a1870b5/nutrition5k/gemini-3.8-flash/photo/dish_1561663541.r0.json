@@ -1,0 +1,46 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1561663541",
+ "model": "gemini-3.8-flash",
+ "modelVersion": "gemini-3.8-flash",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 51661,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 154,
+  "totalTokenCount": 1933,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "thoughtsTokenCount": 465,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T09:49:19.088Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Seasoned rice",
+    "portion": "about 1/2 cup",
+    "grams": 80,
+    "cal": 105,
+    "p": 2.2,
+    "c": 22.5,
+    "f": 0.8,
+    "fiber": 0.6,
+    "sugar": 0.1,
+    "sodium": 120,
+    "satfat": 0.2
+   }
+  ],
+  "notes": "Estimated as a small leftover portion of cooked rice lightly seasoned with broth or soy sauce."
+ }
+}

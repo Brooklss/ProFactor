@@ -1,0 +1,85 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1560526490",
+ "model": "gemini-3.8-flash",
+ "modelVersion": "gemini-3.8-flash",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 52533,
+ "usage": {
+  "promptTokenCount": 1348,
+  "candidatesTokenCount": 315,
+  "totalTokenCount": 2683,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 284
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "thoughtsTokenCount": 1020,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T09:02:31.931Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Fresh Pineapple Chunks",
+    "portion": "5-6 bite-sized pieces",
+    "grams": 70,
+    "cal": 35,
+    "p": 0.4,
+    "c": 9.2,
+    "f": 0.1,
+    "fiber": 1,
+    "sugar": 7,
+    "sodium": 1,
+    "satfat": 0
+   },
+   {
+    "name": "Mixed Berries",
+    "portion": "sliced strawberries and blueberries",
+    "grams": 40,
+    "cal": 18,
+    "p": 0.3,
+    "c": 4.2,
+    "f": 0.1,
+    "fiber": 1,
+    "sugar": 2.5,
+    "sodium": 1,
+    "satfat": 0
+   },
+   {
+    "name": "Mixed Greens Salad with Almonds",
+    "portion": "spinach, mustard greens, carrot, tomato, cucumber, almonds",
+    "grams": 75,
+    "cal": 61,
+    "p": 2.7,
+    "c": 4.7,
+    "f": 4.2,
+    "fiber": 1.8,
+    "sugar": 1.5,
+    "sodium": 35,
+    "satfat": 0.3
+   },
+   {
+    "name": "Olive Oil and Mustard Vinaigrette",
+    "portion": "approx. 1.2 tbsp",
+    "grams": 18,
+    "cal": 125,
+    "p": 0.1,
+    "c": 0.5,
+    "f": 14,
+    "fiber": 0.1,
+    "sugar": 0.2,
+    "sodium": 120,
+    "satfat": 1.9
+   }
+  ],
+  "notes": "Portions estimated based on standard plate proportions, including a light oil-and-vinegar dressing coating the greens."
+ }
+}

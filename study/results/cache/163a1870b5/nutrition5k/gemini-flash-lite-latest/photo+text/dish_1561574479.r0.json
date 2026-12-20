@@ -1,0 +1,97 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1561574479",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 4279,
+ "usage": {
+  "promptTokenCount": 1361,
+  "candidatesTokenCount": 558,
+  "totalTokenCount": 1919,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 297
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T09:58:40.929Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Cheese Pizza",
+    "portion": "1 small slice",
+    "grams": 70,
+    "cal": 185,
+    "p": 8,
+    "c": 22,
+    "f": 7,
+    "fiber": 1,
+    "sugar": 2,
+    "sodium": 390,
+    "satfat": 3
+   },
+   {
+    "name": "Beef with Millet and Herbs",
+    "portion": "1 medium portion",
+    "grams": 120,
+    "cal": 250,
+    "p": 24,
+    "c": 12,
+    "f": 12,
+    "fiber": 1,
+    "sugar": 1,
+    "sodium": 320,
+    "satfat": 4
+   },
+   {
+    "name": "Steamed Broccoli and Cauliflower",
+    "portion": "1/2 cup",
+    "grams": 80,
+    "cal": 25,
+    "p": 2,
+    "c": 5,
+    "f": 0,
+    "fiber": 3,
+    "sugar": 2,
+    "sodium": 20,
+    "satfat": 0
+   },
+   {
+    "name": "Caesar Salad",
+    "portion": "1 cup",
+    "grams": 60,
+    "cal": 120,
+    "p": 2,
+    "c": 4,
+    "f": 10,
+    "fiber": 1,
+    "sugar": 1,
+    "sodium": 220,
+    "satfat": 2
+   },
+   {
+    "name": "Mixed Greens Salad with Blueberries",
+    "portion": "1 cup",
+    "grams": 65,
+    "cal": 75,
+    "p": 1,
+    "c": 5,
+    "f": 6,
+    "fiber": 2,
+    "sugar": 3,
+    "sodium": 40,
+    "satfat": 1
+   }
+  ],
+  "notes": "Portions were estimated visually based on standard plate coverage relative to a standard dinner plate."
+ }
+}

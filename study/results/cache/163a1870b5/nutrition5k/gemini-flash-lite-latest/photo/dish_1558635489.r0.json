@@ -1,0 +1,45 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1558635489",
+ "model": "gemini-flash-lite-latest",
+ "modelVersion": "gemini-3.5-flash-lite",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 2030,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 149,
+  "totalTokenCount": 1463,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   }
+  ],
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T08:49:03.216Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Sweet Corn Cobs",
+    "portion": "2 small slices",
+    "grams": 80,
+    "cal": 70,
+    "p": 2.5,
+    "c": 15,
+    "f": 1,
+    "fiber": 1.6,
+    "sugar": 3.2,
+    "sodium": 12,
+    "satfat": 0.2
+   }
+  ],
+  "notes": "Estimated based on two small cross-section slices of sweet corn on a plate."
+ }
+}

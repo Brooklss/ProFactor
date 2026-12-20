@@ -1,0 +1,46 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1558641164",
+ "model": "gemini-3.5-flash",
+ "modelVersion": "gemini-3.6-flash",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 50875,
+ "usage": {
+  "promptTokenCount": 1316,
+  "candidatesTokenCount": 84,
+  "totalTokenCount": 2025,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 252
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "thoughtsTokenCount": 625,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T08:20:55.397Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Fresh red apple",
+    "portion": "1 medium apple",
+    "grams": 170,
+    "cal": 90,
+    "p": 0.5,
+    "c": 24,
+    "f": 0.3,
+    "fiber": 4.1,
+    "sugar": 18.5,
+    "sodium": 2,
+    "satfat": 0.1
+   }
+  ],
+  "notes": "Nutritional values estimated for one whole fresh medium apple with skin."
+ }
+}

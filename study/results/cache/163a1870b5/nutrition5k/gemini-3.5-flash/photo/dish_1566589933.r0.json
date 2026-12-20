@@ -1,0 +1,72 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1566589933",
+ "model": "gemini-3.5-flash",
+ "modelVersion": "gemini-3.6-flash",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 14792,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 234,
+  "totalTokenCount": 2398,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   }
+  ],
+  "thoughtsTokenCount": 850,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T08:34:03.164Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Seasoned Tofu Strips",
+    "portion": "45 g",
+    "grams": 45,
+    "cal": 68,
+    "p": 6.3,
+    "c": 2.3,
+    "f": 3.6,
+    "fiber": 1.1,
+    "sugar": 0.5,
+    "sodium": 180,
+    "satfat": 0.5
+   },
+   {
+    "name": "Cabbage and Onion Slaw",
+    "portion": "35 g",
+    "grams": 35,
+    "cal": 25,
+    "p": 0.5,
+    "c": 2.5,
+    "f": 1.5,
+    "fiber": 0.8,
+    "sugar": 1.5,
+    "sodium": 70,
+    "satfat": 0.2
+   },
+   {
+    "name": "Roasted Potato",
+    "portion": "1 piece (15 g)",
+    "grams": 15,
+    "cal": 20,
+    "p": 0.4,
+    "c": 3.5,
+    "f": 0.6,
+    "fiber": 0.3,
+    "sugar": 0.2,
+    "sodium": 20,
+    "satfat": 0.1
+   }
+  ],
+  "notes": "Portions estimated based on a small side plate featuring seasoned baked tofu strips, cabbage slaw, and a single roasted potato chunk."
+ }
+}

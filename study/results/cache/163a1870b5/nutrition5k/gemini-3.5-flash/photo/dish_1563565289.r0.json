@@ -1,0 +1,46 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1563565289",
+ "model": "gemini-3.5-flash",
+ "modelVersion": "gemini-3.6-flash",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 23439,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 108,
+  "totalTokenCount": 1976,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   }
+  ],
+  "thoughtsTokenCount": 554,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T08:58:05.631Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Boiled sweet corn cob pieces",
+    "portion": "2 small slices",
+    "grams": 75,
+    "cal": 72,
+    "p": 2.5,
+    "c": 16,
+    "f": 1.1,
+    "fiber": 2,
+    "sugar": 5,
+    "sodium": 5,
+    "satfat": 0.2
+   }
+  ],
+  "notes": "Estimated the edible portion of two small pieces of plain boiled sweet corn on the cob."
+ }
+}

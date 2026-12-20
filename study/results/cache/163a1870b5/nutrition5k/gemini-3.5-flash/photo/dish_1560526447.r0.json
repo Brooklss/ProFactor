@@ -1,0 +1,59 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1560526447",
+ "model": "gemini-3.5-flash",
+ "modelVersion": "gemini-3.6-flash",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 29492,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 163,
+  "totalTokenCount": 2388,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   }
+  ],
+  "thoughtsTokenCount": 911,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T08:40:33.212Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Spinach and carrot salad with vinaigrette",
+    "portion": "0.75 cup",
+    "grams": 45,
+    "cal": 48,
+    "p": 1,
+    "c": 2,
+    "f": 4.2,
+    "fiber": 0.8,
+    "sugar": 0.8,
+    "sodium": 75,
+    "satfat": 0.6
+   },
+   {
+    "name": "Red leaf lettuce salad with vinaigrette",
+    "portion": "0.75 cup",
+    "grams": 45,
+    "cal": 45,
+    "p": 0.7,
+    "c": 1.8,
+    "f": 4,
+    "fiber": 0.6,
+    "sugar": 0.7,
+    "sodium": 70,
+    "satfat": 0.5
+   }
+  ],
+  "notes": "Nutrition estimated based on two small portions of mixed leafy green salads with light oil-based vinaigrette dressing."
+ }
+}

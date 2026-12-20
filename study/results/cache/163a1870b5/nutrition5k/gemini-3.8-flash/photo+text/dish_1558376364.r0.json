@@ -1,0 +1,46 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1558376364",
+ "model": "gemini-3.8-flash",
+ "modelVersion": "gemini-3.8-flash",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 14782,
+ "usage": {
+  "promptTokenCount": 1316,
+  "candidatesTokenCount": 93,
+  "totalTokenCount": 2130,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 252
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "thoughtsTokenCount": 721,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T08:07:35.356Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Fresh grapes",
+    "portion": "13 grapes",
+    "grams": 80,
+    "cal": 55,
+    "p": 0.6,
+    "c": 14.5,
+    "f": 0.1,
+    "fiber": 0.7,
+    "sugar": 12.4,
+    "sodium": 2,
+    "satfat": 0
+   }
+  ],
+  "notes": "Portion estimated by counting approximately 13 mixed red and green seedless grapes on a small paper plate."
+ }
+}

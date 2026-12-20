@@ -1,0 +1,72 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1561739212",
+ "model": "gemini-3.8-flash",
+ "modelVersion": "gemini-3.8-flash",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 49968,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 400,
+  "totalTokenCount": 2498,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   }
+  ],
+  "thoughtsTokenCount": 784,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T09:04:36.719Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Fresh Mozzarella Cheese",
+    "portion": "torn pieces, approx. 1/2 cup",
+    "grams": 60,
+    "cal": 168,
+    "p": 13.2,
+    "c": 1.5,
+    "f": 12.6,
+    "fiber": 0,
+    "sugar": 0.6,
+    "sodium": 240,
+    "satfat": 7.8
+   },
+   {
+    "name": "Roasted Sweet Potato Cubes",
+    "portion": "about 7-8 small roasted pieces",
+    "grams": 65,
+    "cal": 62,
+    "p": 1.3,
+    "c": 13.5,
+    "f": 0.3,
+    "fiber": 2.1,
+    "sugar": 4.2,
+    "sodium": 28,
+    "satfat": 0.1
+   },
+   {
+    "name": "Fresh Mixed Berries (Raspberries and Blackberries)",
+    "portion": "small handful",
+    "grams": 35,
+    "cal": 18,
+    "p": 0.4,
+    "c": 4.2,
+    "f": 0.2,
+    "fiber": 2,
+    "sugar": 1.8,
+    "sodium": 1,
+    "satfat": 0
+   }
+  ],
+  "notes": "Assumed the torn white food is fresh mozzarella cheese and sweet potatoes are roasted with minimal oil."
+ }
+}

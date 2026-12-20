@@ -1,0 +1,59 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1566589933",
+ "model": "gemini-3.8-flash",
+ "modelVersion": "gemini-3.8-flash",
+ "cond": "photo",
+ "rep": 0,
+ "latencyMs": 42987,
+ "usage": {
+  "promptTokenCount": 1314,
+  "candidatesTokenCount": 273,
+  "totalTokenCount": 2078,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 250
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "thoughtsTokenCount": 491,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T08:33:45.862Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Seasoned baked tofu strips",
+    "portion": "approx. 4 small strips",
+    "grams": 35,
+    "cal": 48,
+    "p": 4.8,
+    "c": 1.2,
+    "f": 2.8,
+    "fiber": 0.5,
+    "sugar": 0.3,
+    "sodium": 110,
+    "satfat": 0.4
+   },
+   {
+    "name": "Cabbage and vegetable salad",
+    "portion": "small leftover portion",
+    "grams": 25,
+    "cal": 15,
+    "p": 0.4,
+    "c": 1.6,
+    "f": 0.8,
+    "fiber": 0.6,
+    "sugar": 0.8,
+    "sodium": 45,
+    "satfat": 0.1
+   }
+  ],
+  "notes": "Plate contains a small leftover serving of herb-seasoned baked firm tofu strips with a light cabbage slaw."
+ }
+}

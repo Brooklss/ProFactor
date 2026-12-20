@@ -1,0 +1,85 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1565035802",
+ "model": "gemini-3.5-flash",
+ "modelVersion": "gemini-3.6-flash",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 16602,
+ "usage": {
+  "promptTokenCount": 1326,
+  "candidatesTokenCount": 283,
+  "totalTokenCount": 2304,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 262
+   }
+  ],
+  "thoughtsTokenCount": 695,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T08:05:30.806Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Cauliflower",
+    "portion": "1 cup florets",
+    "grams": 80,
+    "cal": 20,
+    "p": 1.5,
+    "c": 4,
+    "f": 0.2,
+    "fiber": 1.6,
+    "sugar": 1.5,
+    "sodium": 24,
+    "satfat": 0
+   },
+   {
+    "name": "Cherry Tomatoes",
+    "portion": "~9 pieces",
+    "grams": 60,
+    "cal": 11,
+    "p": 0.5,
+    "c": 2.3,
+    "f": 0.1,
+    "fiber": 0.7,
+    "sugar": 1.6,
+    "sodium": 3,
+    "satfat": 0
+   },
+   {
+    "name": "Sliced Red Onion",
+    "portion": "1/4 cup sliced",
+    "grams": 30,
+    "cal": 12,
+    "p": 0.3,
+    "c": 2.8,
+    "f": 0,
+    "fiber": 0.5,
+    "sugar": 1.3,
+    "sodium": 1,
+    "satfat": 0
+   },
+   {
+    "name": "Sliced Green Bell Pepper",
+    "portion": "1/3 cup sliced",
+    "grams": 35,
+    "cal": 7,
+    "p": 0.3,
+    "c": 1.6,
+    "f": 0.1,
+    "fiber": 0.6,
+    "sugar": 0.8,
+    "sodium": 1,
+    "satfat": 0
+   }
+  ],
+  "notes": "Portions were estimated assuming fresh, plain raw or lightly steamed vegetables without added oils or dressings."
+ }
+}

@@ -1,0 +1,46 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1565711453",
+ "model": "gemini-3.8-flash",
+ "modelVersion": "gemini-3.8-flash",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 33116,
+ "usage": {
+  "promptTokenCount": 1319,
+  "candidatesTokenCount": 160,
+  "totalTokenCount": 1982,
+  "promptTokensDetails": [
+   {
+    "modality": "TEXT",
+    "tokenCount": 255
+   },
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   }
+  ],
+  "thoughtsTokenCount": 503,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T09:39:05.989Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Scrambled eggs",
+    "portion": "approx. 1.5 eggs",
+    "grams": 75,
+    "cal": 112,
+    "p": 7.5,
+    "c": 1.2,
+    "f": 8.2,
+    "fiber": 0,
+    "sugar": 1,
+    "sodium": 135,
+    "satfat": 2.5
+   }
+  ],
+  "notes": "Portion estimated as roughly 1.5 scrambled eggs prepared with a standard touch of oil or butter."
+ }
+}

@@ -1,0 +1,59 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1566416701",
+ "model": "gemini-3.5-flash",
+ "modelVersion": "gemini-3.6-flash",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 21636,
+ "usage": {
+  "promptTokenCount": 1353,
+  "candidatesTokenCount": 167,
+  "totalTokenCount": 2674,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 289
+   }
+  ],
+  "thoughtsTokenCount": 1154,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T09:31:18.622Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Sautéed chicken breast",
+    "portion": "approx. 45 g leftover portion",
+    "grams": 45,
+    "cal": 77,
+    "p": 14,
+    "c": 0,
+    "f": 2.2,
+    "fiber": 0,
+    "sugar": 0,
+    "sodium": 130,
+    "satfat": 0.6
+   },
+   {
+    "name": "Wheat berry, mushroom & herb cream sauce mixture",
+    "portion": "approx. 65 g leftover portion",
+    "grams": 65,
+    "cal": 115,
+    "p": 2.8,
+    "c": 11.2,
+    "f": 6.8,
+    "fiber": 1.6,
+    "sugar": 0.8,
+    "sodium": 150,
+    "satfat": 2.9
+   }
+  ],
+  "notes": "Portion sizes are estimated based on the remaining quantity of food visible on the plate."
+ }
+}

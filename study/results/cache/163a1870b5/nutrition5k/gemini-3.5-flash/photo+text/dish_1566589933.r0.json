@@ -1,0 +1,59 @@
+{
+ "set": "nutrition5k",
+ "id": "dish_1566589933",
+ "model": "gemini-3.5-flash",
+ "modelVersion": "gemini-3.6-flash",
+ "cond": "photo+text",
+ "rep": 0,
+ "latencyMs": 31160,
+ "usage": {
+  "promptTokenCount": 1317,
+  "candidatesTokenCount": 148,
+  "totalTokenCount": 2093,
+  "promptTokensDetails": [
+   {
+    "modality": "IMAGE",
+    "tokenCount": 1064
+   },
+   {
+    "modality": "TEXT",
+    "tokenCount": 253
+   }
+  ],
+  "thoughtsTokenCount": 628,
+  "serviceTier": "standard"
+ },
+ "at": "2026-12-20T08:38:18.918Z",
+ "promptVersion": "163a1870b5",
+ "estimate": {
+  "items": [
+   {
+    "name": "Seasoned Tofu Strips",
+    "portion": "5 strips",
+    "grams": 65,
+    "cal": 95,
+    "p": 10,
+    "c": 2.5,
+    "f": 5,
+    "fiber": 1.5,
+    "sugar": 0.8,
+    "sodium": 220,
+    "satfat": 0.7
+   },
+   {
+    "name": "Cabbage Slaw Salad",
+    "portion": "0.5 cup",
+    "grams": 45,
+    "cal": 35,
+    "p": 0.6,
+    "c": 4,
+    "f": 2,
+    "fiber": 1.2,
+    "sugar": 2.1,
+    "sodium": 110,
+    "satfat": 0.3
+   }
+  ],
+  "notes": "Nutritional values estimated from the visible plate proportions and user description."
+ }
+}

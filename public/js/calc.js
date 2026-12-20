@@ -286,7 +286,9 @@ export function energyBalance(days = 14) {
     const since = addDays(d, -from), until = addDays(d, -to), n = from - to;
     const lifts = list('lifts').filter(l => l.date > since && l.date <= until);
     const liftMin = lifts.reduce((a, l) => a + (l.end && l.start && l.end - l.start >= 6e4 ? Math.min(180, (l.end - l.start) / 6e4) : l.min || 45), 0);
-    const cardio = list('workouts').filter(w => w.date > since && w.date <= until).reduce((a, w) => a + (w.kcal || (w.minutes || 0) * 0.1 * kg), 0);
+    // a strength workout from Apple Health on a day with a ProFactor lift is the same session: count it once
+    const liftDays = new Set(lifts.map(l => l.date));
+    const cardio = list('workouts').filter(w => w.date > since && w.date <= until && !(w.src === 'health' && w.kind === 'strength' && liftDays.has(w.date))).reduce((a, w) => a + (w.kcal || (w.minutes || 0) * 0.1 * kg), 0);
     return { lift: liftMin * 0.08 * kg / n, cardio: cardio / n };
   };
   // the expenditure estimate mostly reflects the weeks before the recent window, so that's the 'usual' to take out

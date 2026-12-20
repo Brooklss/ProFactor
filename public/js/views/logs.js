@@ -56,7 +56,7 @@ export function openSteps(date = today()) {
   sheet(sh => `${sheetHead('Steps', sh)}<div class="pad">
     <div class="big-input"><input type="number" inputmode="numeric" value="${esc(st.n)}" data-in="${A(el => { st.n = el.value; })}"><span>steps</span></div>
     <button class="btn block mt" data-a="${A(() => { put('steps', date, { date, n: Math.max(0, Math.round(Number(st.n) || 0)) }); toast('Steps saved'); sh.close(); })}">Save</button>
-    <p class="muted small mt">Tip: an iPhone Shortcut can't write into web apps directly, so copy today's count from the Health app.</p></div>`);
+    <p class="muted small mt">${get('steps', date)?.src === 'health' ? 'This count came from Apple Health. The next import replaces it.' : 'Tip: steps can arrive from Apple Health every day. Set it up in Settings › Connect Apple Health.'}</p></div>`);
 }
 
 export const MEASURES = { waist: 'Waist', hips: 'Hips', chest: 'Chest', neck: 'Neck', arm: 'Arm', thigh: 'Thigh', calf: 'Calf' };

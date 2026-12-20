@@ -11,6 +11,7 @@ import { openDB } from './db.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { loadVapid, sendPush } from './push.js';
 import { AI_PROMPT, AI_SYSTEM, GEM_SCHEMA, cleanAI } from './lib/food-ai.js';
+import { applyHealth, dayNutrition } from './lib/health.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // Settings can live in a .env file next to server.js (e.g. ANTHROPIC_API_KEY=...).
@@ -48,7 +49,7 @@ CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
 const TABLES = ['users', 'sessions', 'userdata', 'summaries', 'challenges', 'members', 'messages', 'follows', 'likes', 'push_subs', 'meta'];
 const { db, remote: TURSO, flush: flushDB } = await openDB(path.join(DATA_DIR, 'profactor.db'), SCHEMA, { tables: TABLES });
 // columns added after launch (ALTER runs once; on later starts it fails harmlessly because the column exists)
-for (const sql of ['ALTER TABLE challenges ADD COLUMN repeat TEXT', 'ALTER TABLE challenges ADD COLUMN next_id INTEGER', 'ALTER TABLE users ADD COLUMN recovery TEXT', 'ALTER TABLE users ADD COLUMN reset TEXT', 'ALTER TABLE users ADD COLUMN reset_exp INTEGER', 'ALTER TABLE users ADD COLUMN google TEXT', 'CREATE UNIQUE INDEX IF NOT EXISTS users_google ON users(google)']) { try { db.exec(sql); } catch { } }
+for (const sql of ['ALTER TABLE challenges ADD COLUMN repeat TEXT', 'ALTER TABLE challenges ADD COLUMN next_id INTEGER', 'ALTER TABLE users ADD COLUMN recovery TEXT', 'ALTER TABLE users ADD COLUMN reset TEXT', 'ALTER TABLE users ADD COLUMN reset_exp INTEGER', 'ALTER TABLE users ADD COLUMN google TEXT', 'CREATE UNIQUE INDEX IF NOT EXISTS users_google ON users(google)', 'ALTER TABLE users ADD COLUMN health_key TEXT', 'CREATE UNIQUE INDEX IF NOT EXISTS users_health ON users(health_key)']) { try { db.exec(sql); } catch { } }
 
 // ---------- helpers ----------
 const json = (res, status, body) => {
@@ -867,6 +868,58 @@ async function pushRoutes(p, m, req, res, me) {
   return null;
 }
 
+
+// ---------- Apple Health (an iOS Shortcut posts Health data; a second one reads today's food back) ----------
+// The Shortcut can't sign in, so it carries a per-user "Health key" in the x-health-key header.
+// It is separate from the login token (it sits inside a Shortcut) and can be replaced any time.
+const newHealthKey = () => 'pfh_' + crypto.randomBytes(24).toString('base64url');
+const setHealthKey = id => { const k = newHealthKey(); db.prepare('UPDATE users SET health_key = ? WHERE id = ?').run(k, id); return k; };
+function healthUser(req) {
+  const k = String(req.headers['x-health-key'] || '').trim();
+  if (!/^pfh_[\w-]{20,}$/.test(k)) return null;
+  return db.prepare('SELECT id, username FROM users WHERE health_key = ?').get(k) || null;
+}
+const healthLast = id => { try { return JSON.parse(db.prepare('SELECT value FROM meta WHERE key = ?').get('health:' + id)?.value || 'null'); } catch { return null; } };
+const userDay = (d, offset = 0) => new Date(Date.now() - (Number(d?.settings?.tz) || 0) * 6e4 + offset * 864e5).toISOString().slice(0, 10);
+const HEALTH_401 = 'Wrong or replaced Health key. Copy the current key from ProFactor › Settings › Apple Health into the Shortcut’s x-health-key header.';
+
+async function healthRoutes(p, m, req, res, url) {
+  if (p === '/api/health/import' && m === 'POST') {
+    if (!rateLimit('hip:' + ipOf(req), 120, 36e5)) return json(res, 429, { error: 'Too many imports, try again in an hour' });
+    const u = healthUser(req);
+    if (!u) return json(res, 401, { error: HEALTH_401 });
+    if (!rateLimit('hu:' + u.id, 60, 36e5)) return json(res, 429, { error: 'Too many imports, try again in an hour' });
+    const body = await readBody(req, 5e6);
+    // read and write with no await in between, so a phone's sync can't slip in and be overwritten
+    const row = db.prepare('SELECT data, version FROM userdata WHERE user_id = ?').get(u.id);
+    let data; try { data = row ? JSON.parse(row.data) : null; } catch { data = null; }
+    data = data && typeof data === 'object' ? data : { v: 1 };
+    const out = applyHealth(data, body);
+    let version = row ? row.version : 0;
+    if (out.changed) {
+      version++;
+      db.prepare('INSERT INTO userdata (user_id, data, version, updated) VALUES (?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET data = excluded.data, version = excluded.version, updated = excluded.updated')
+        .run(u.id, JSON.stringify(data), version, Date.now());
+    }
+    const last = { at: Date.now(), saved: out.counts, changed: out.changed, unchanged: out.unchanged, ignored: out.issues };
+    db.prepare('INSERT OR REPLACE INTO meta (key, value) VALUES (?,?)').run('health:' + u.id, JSON.stringify(last));
+    const n = out.changed, msg = n ? `ProFactor: saved ${n} new or updated value${n === 1 ? '' : 's'}` : out.unchanged ? 'ProFactor: already up to date' : 'ProFactor: nothing to save';
+    return json(res, 200, { ok: true, message: msg + (out.issues.length ? ` (${out.issues.length} skipped)` : ''), saved: out.counts, changed: out.changed, unchanged: out.unchanged, ignored: out.issues });
+  }
+  if (p === '/api/health/today' && m === 'GET') {
+    if (!rateLimit('hrd:' + ipOf(req), 240, 36e5)) return json(res, 429, { error: 'Too many requests, try again later' });
+    const u = healthUser(req);
+    if (!u) return json(res, 401, { error: HEALTH_401 });
+    const d = userData(u.id) || {};
+    const q = String(url.searchParams.get('date') || '').trim().toLowerCase();
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(q) ? q : q === 'yesterday' ? userDay(d, -1) : userDay(d);
+    // noon of that day in the user's zone, for the Shortcut's Log Health Sample date
+    const tz = Number(d.settings?.tz) || 0, off = `${tz > 0 ? '-' : '+'}${String(Math.floor(Math.abs(tz) / 60)).padStart(2, '0')}:${String(Math.abs(tz) % 60).padStart(2, '0')}`;
+    return json(res, 200, { ...dayNutrition(d, date), logDate: `${date}T12:00:00${off}` });
+  }
+  return null;
+}
+
 // ---------- routes ----------
 async function api(req, res, url) {
   const p = url.pathname;
@@ -986,8 +1039,18 @@ async function api(req, res, url) {
     return food ? json(res, 200, { food }) : json(res, 404, { error: 'Product not found' });
   }
 
+  const hr = await healthRoutes(p, m, req, res, url);
+  if (hr !== null) return hr;
+
   const me = auth(req);
   if (!me) return json(res, 401, { error: 'Sign in required' });
+
+  if (p === '/api/health/key' && (m === 'GET' || m === 'POST')) {
+    // GET shows the key (making one the first time); POST replaces it, so an old Shortcut stops working
+    let key = m === 'GET' ? db.prepare('SELECT health_key FROM users WHERE id = ?').get(me.id)?.health_key : null;
+    if (!key) key = setHealthKey(me.id);
+    return json(res, 200, { key, last: healthLast(me.id) });
+  }
 
   const pr = await pushRoutes(p, m, req, res, me);
   if (pr !== null) return pr;

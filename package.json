@@ -8,7 +8,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "test": "node --test study/",
+    "test": "node --test study/ test/",
     "study:fetch": "node study/fetch-nutrition5k.mjs",
     "study:run": "node study/run.mjs",
     "study:analyze": "node study/analyze.mjs"

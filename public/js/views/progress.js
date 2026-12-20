@@ -12,6 +12,7 @@ import { trendSeries, weightMap, expenditureSeries, dayTotals, targetsOn, isLogg
 import { openWeight, openMeasurements, MEASURES, openCheckin } from './logs.js';
 import { openNutrients } from './diary.js';
 import { shrinkImage, IMAGE_ACCEPT } from './add.js';
+import { healthOn } from './health.js';
 
 export const progUI = { sec: 'overview', pk: 'month', poff: 0, day: null };
 const rerender = () => window.dispatchEvent(new Event('pf:render'));
@@ -205,6 +206,21 @@ function energyHTML() {
   const avgIn = logged.length ? avg(logged.map(d => dayTotals(d).cal)) : null;
   const avgEx = tdee.length ? avg(tdee.map(p => p.y)) : null;
   const q = dataQuality();
+  // Apple Health's own burn estimate (resting + active), shown next to ProFactor's for comparison
+  const hd = days.map(d => ({ d, h: healthOn(d) })).filter(x => x.h?.active != null && x.h?.resting != null && x.d < today());
+  const watch = hd.map(x => ({ x: x.d, y: x.h.active + x.h.resting }));
+  const both = hd.filter(x => ex[x.d] != null);
+  const healthCard = watch.length >= 3 ? `<div class="card"><div class="card-head"><h3>Apple Health burn</h3><span class="muted small">${watch.length} days</span></div>
+    ${lineChart([
+      { points: watch, color: 'var(--text)', width: 1.6, dash: '4 3', label: 'Apple Health' },
+      { points: tdee.filter(p => p.x >= watch[0].x && p.x <= watch.at(-1).x), color: 'var(--warn)', width: 2.4, label: 'ProFactor' },
+    ], { height: 160, tipFmt: v => `${num(v)} kcal` })}
+    <div class="stat-grid three mt">
+      <div class="stat"><div class="stat-l">Resting</div><div class="stat-v">${num(avg(hd.map(x => x.h.resting)))}</div></div>
+      <div class="stat"><div class="stat-l">Active</div><div class="stat-v">${num(avg(hd.map(x => x.h.active)))}</div></div>
+      <div class="stat"><div class="stat-l">vs ProFactor</div><div class="stat-v">${both.length ? `${avg(both.map(x => x.h.active + x.h.resting - ex[x.d])) >= 0 ? '+' : ''}${num(avg(both.map(x => x.h.active + x.h.resting - ex[x.d])))}` : '–'}</div></div>
+    </div>
+    <p class="muted tiny" style="margin:6px 0 0">Your watch’s estimate (resting + active energy). ProFactor’s expenditure comes from what you eat and how your weight moves, so it already includes everything you burn. Watches often read high on active energy, so this is for comparison only.</p></div>` : '';
   return `<div class="card"><h3>Expenditure vs intake</h3>
     ${lineChart([
       { points: intake, color: 'var(--c)', line: false, dots: true, r: 2.4, dotOpacity: 0.85, label: 'Intake' },
@@ -219,7 +235,7 @@ function energyHTML() {
   <div class="card"><h3>How your expenditure is estimated</h3>
     <p class="small muted">Every day ProFactor compares what you ate over the past two weeks with how your trend weight moved. Eating 7,700 kcal more than you burn adds about 1 kg, so the gap reveals your true burn, including metabolism changes, NEAT and training. No step counts or fitness-tracker guesses needed.</p>
     <div class="row between"><span>Data quality (last 14 days)</span><b>${q.score}%</b></div>
-    <div class="muted small">${q.logged}/14 days logged · ${q.weighed}/14 weigh-ins</div></div>`;
+    <div class="muted small">${q.logged}/14 days logged · ${q.weighed}/14 weigh-ins</div></div>${healthCard}`;
 }
 
 function nutritionHTML() {

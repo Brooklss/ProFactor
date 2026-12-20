@@ -543,6 +543,10 @@ input[type=date].input { min-height: 46px; }
 .mult-row .g-in { width: 72px; padding: 5px 8px; min-height: 0; font-size: 13px; }
 .steps { margin: 6px 0 12px; padding-left: 20px; line-height: 1.5; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+/* Apple Health setup steps */
+.hk-steps li { margin: 0 0 10px; }
+.hk-steps .hk-t { font-size: 15px; font-weight: 600; line-height: 1.35; }
+.hk-steps code { word-break: break-word; }
 
 /* editable AI review */
 .ai-item.editing { align-items: flex-start; }

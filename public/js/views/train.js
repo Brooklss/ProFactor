@@ -377,6 +377,7 @@ function historyHTML() {
   const stat = arr => ({ n: arr.length, min: sum(arr.map(w => w.minutes || 0)), hard: sum(arr.map(w => (w.zoneMin?.[4] || 0) + (w.zoneMin?.[5] || 0))), kcal: sum(arr.map(w => w.kcal || 0)) });
   const c = stat(cur), p = prev ? stat(prev) : null;
   const isHiit = w => w.kind === 'hiit';
+  const kindLabel = w => isHiit(w) ? 'HIIT' : w.kind === 'strength' ? 'Strength' : 'Cardio';
   let html = periodHeader(ui, first, () => window.dispatchEvent(new Event('pf:render')));
   html += `<div class="card"><div class="stat-grid four" style="margin:0">
     <div><div class="stat-l">Sessions</div><div class="stat-v">${c.n}</div>${delta(c.n, p?.n)}</div>
@@ -403,7 +404,7 @@ function historyHTML() {
   const runLine = w => w.gps ? `<div class="small"><b>${num(w.distance, 2)} ${units}</b> · ${fmtTime(w.gps.sec)} · ${fmtPace(w.gps.sec, w.distanceKm)} /${units}${w.gps.weather ? ` · ${Math.round(S().profile?.units === 'metric' ? w.gps.weather.c : w.gps.weather.c * 9 / 5 + 32)}°` : ''}</div>` : '';
   const card = w => `<div class="card session-row" style="box-shadow:inset 3px 0 0 ${isHiit(w) ? 'var(--p)' : 'var(--teal)'}">
       <div class="row between"><b>${esc(w.name)}</b><span class="muted small">${prettyDate(w.date)}</span></div>
-      <div class="small muted">${isHiit(w) ? 'HIIT' : 'Cardio'}${w.modality ? ' · ' + esc(w.modality) : ''} · ${w.minutes} min${w.distance ? ` · ${w.distance} ${units}` : ''}${w.avgHr ? ` · avg ${w.avgHr} bpm` : ''} · RPE ${w.rpe || '–'} · ~${num(w.kcal)} kcal</div>
+      <div class="small muted">${kindLabel(w)}${w.modality && w.modality !== w.name ? ' · ' + esc(w.modality) : ''} · ${num(w.minutes)} min${w.distance ? ` · ${w.distance} ${units}` : ''}${w.avgHr ? ` · avg ${w.avgHr} bpm` : ''}${w.src === 'health' ? '' : ` · RPE ${w.rpe || '–'}`}${w.kcal ? ` · ~${num(w.kcal)} kcal` : ''}${w.src === 'health' ? ` · ${esc(w.source || 'Apple Health')}` : ''}</div>
       ${runLine(w)}${splitBar(ZONES.map(z => ({ v: w.zoneMin?.[z.z] || 0, color: z.color, label: 'Z' + z.z })))}
       ${w.notes ? `<div class="small">${esc(w.notes)}</div>` : ''}
       <div class="row end gap">${w.gps || w.machine ? `<button class="link" data-a="${A(() => openCardioShare(w.id))}">Share card</button>` : ''}<button class="link danger-text" data-a="${A(() => { const old = get('workouts', w.id); del('workouts', w.id); toast('Deleted', () => put('workouts', w.id, old)); })}">Delete</button></div></div>`;
@@ -416,7 +417,7 @@ function historyHTML() {
     else html += `<div class="section-label">${kind === 'week' ? 'This week’s sessions' : 'By week'}</div>` + weekRows(cur, {
       open: kind === 'week' ? weekStartOf(R.a) : ui.week, onToggle: w => { ui.week = w; window.dispatchEvent(new Event('pf:render')); }, color: 'var(--p)',
       summary: l => { const st = stat(l); return `${l.length} session${l.length === 1 ? '' : 's'} · ${num(st.min)} min · ${num(st.hard)} hard`; },
-      row: w => `<button class="wk-item" data-a="${A(() => { ui.day = w.date; window.dispatchEvent(new Event('pf:render')); })}"><span class="wd">${dayShort(w.date)}</span><div class="grow"><b>${esc(w.name)}</b><span class="muted small">${isHiit(w) ? 'HIIT' : 'Cardio'} · ${w.minutes} min${w.avgHr ? ` · ${w.avgHr} bpm` : ''}</span></div>${icon('chevR', 14)}</button>`,
+      row: w => `<button class="wk-item" data-a="${A(() => { ui.day = w.date; window.dispatchEvent(new Event('pf:render')); })}"><span class="wd">${dayShort(w.date)}</span><div class="grow"><b>${esc(w.name)}</b><span class="muted small">${kindLabel(w)} · ${num(w.minutes)} min${w.avgHr ? ` · ${w.avgHr} bpm` : ''}</span></div>${icon('chevR', 14)}</button>`,
     });
   }
   html += `<div class="section-label">VO2 max tests</div>

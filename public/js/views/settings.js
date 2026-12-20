@@ -5,6 +5,7 @@ import { esc, num, r0, r1, today, kgTo, toKg, wUnit, fmtHeight, cmTo, toCm, mlTo
 import { ACTIVITY, DIETS, PROTEIN_LEVELS, recommendTargets, targetsOn, currentWeight, ageOf, buildCheckin, tdeeOn } from '../calc.js';
 import { authHTML, signOut, showRecovery, startGoogle } from './friends.js';
 import { openImport } from './import.js';
+import { openHealth, usesHealth } from './health.js';
 import { pushStatus, enablePush, disablePush, testPush, syncTz } from '../push.js';
 
 const acct = { me: null, at: 0 };
@@ -52,6 +53,9 @@ export function openSettings() {
 
       ${a ? `<div class="section-label">Privacy</div>
         <div class="row-btn">${icon('users', 18)}<span class="grow">Post to my feed<br><span class="muted small">${set.shareWorkouts !== false ? 'Friends see your workouts, cardio, wins and routines' : 'Off: nothing is posted and your profile is private'}</span></span><input type="checkbox" class="toggle" ${set.shareWorkouts !== false ? 'checked' : ''} data-ch="${A(el => setFeedOn(el.checked, sh))}"></div>` : ''}
+
+      <div class="section-label">Connections</div>
+      ${row('heart', 'Connect Apple Health', usesHealth() ? 'Connected' : '', openHealth)}
 
       <div class="section-label">Data</div>
       ${backupCardHTML(sh)}

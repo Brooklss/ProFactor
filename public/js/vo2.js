@@ -136,6 +136,12 @@ export const PROGRAMS = {
     days: [0, 3, 5],
     plan: [wk('n3x4', 'z2_30', 'n3x4'), wk('n4x4', 'z2_30', 'n3x4'), wk('n4x4', 'z2_45', 'n4x4'), wk('n4x4', 'z2_45', 'n4x4'), wk('n5x4', 'z2_45', 'n4x4'), wk('n4x4', 'z2_30', 'cooper')],
   },
+  norwegian2: {
+    name: '4×4 Twice a Week', weeks: 8, perWeek: 2, level: 'All levels',
+    desc: 'Just two Norwegian 4×4 sessions a week, no easy days. For when you lift most days and don’t have energy for more cardio.',
+    days: [0, 3],
+    plan: [wk('n3x4', 'n3x4'), wk('n3x4', 'n4x4'), wk('n4x4', 'n4x4'), wk('n4x4', 'n4x4'), wk('n4x4', 'n4x4'), wk('n4x4', 'n4x4'), wk('n4x4', 'n4x4'), wk('n4x4', 'cooper')],
+  },
   beginner: {
     name: 'HIIT Starter', weeks: 4, perWeek: 3, level: 'Beginner',
     desc: 'Ease into interval training with fun formats and a no-equipment circuit.',

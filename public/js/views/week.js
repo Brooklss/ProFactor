@@ -31,7 +31,7 @@ export function weekPlanHTML() {
     return `<button class="wp-row${date === today() ? ' today' : ''}" data-a="${A(() => openDayPlan(dow))}"><span class="wp-day">${i === 0 ? 'Today' : DOW[dow]}<small>${shortDate(date).replace(/^\w+ /, '')}</small></span>
       <span class="wp-items">${items.join('') || '<span class="muted small">Rest</span>'}</span>${icon('chevR', 14)}</button>`;
   }).join('');
-  return `<div class="card"><div class="card-head"><h3>Next 7 days</h3>${prog ? `<button class="link" data-a="${A(() => openCardioDays(prog.id))}">Cardio days</button>` : ''}</div>
+  return `<div class="card week-card"><div class="card-head"><h3>Next 7 days</h3>${prog ? `<button class="link" data-a="${A(() => openCardioDays(prog.id))}">Cardio days</button>` : ''}</div>
     ${rows}<p class="muted small mt">${hasRoutinePlan() ? 'Today shows what’s planned for the day.' : 'Tap a day to set which routine you do then, so Today suggests the right one.'}</p></div>`;
 }
 

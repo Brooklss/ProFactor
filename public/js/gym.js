@@ -124,27 +124,27 @@ export const PROGRAMS = {
     name: 'Push / Pull / Legs', short: 'PPL', kind: 'dp', perWeek: [3, 6], deload: 6, weeks: 12,
     desc: 'Classic split. Run it 3 days (one rotation) or 6 days a week (twice). Double progression on every lift: hit the top of the rep range on all sets, then the weight goes up.',
     days: [
-      { name: 'Push', ex: [X('Bench Press (Barbell)', 4, 5, 8, MAIN), X('Overhead Press (Barbell)', 3, 6, 10), X('Incline Bench Press (Dumbbell)', 3, 8, 12), X('Lateral Raise (Dumbbell)', 4, 12, 15, 60), X('Triceps Rope Pushdown', 3, 10, 12, 60)] },
-      { name: 'Pull', ex: [X('Deadlift (Barbell)', 3, 3, 5, MAIN), X('Pull Up', 3, 6, 10), X('Seated Cable Row', 3, 8, 12), X('Face Pull (Cable)', 3, 12, 15, 60), X('Hammer Curl (Dumbbell)', 3, 10, 12, 60)] },
-      { name: 'Legs', ex: [X('Squat (Barbell)', 4, 5, 8, MAIN), X('Romanian Deadlift (Barbell)', 3, 8, 10), X('Leg Press (Machine)', 3, 10, 12), X('Lying Leg Curl (Machine)', 3, 10, 12, 75), X('Standing Calf Raise (Machine)', 4, 10, 15, 60)] },
+      { name: 'Push', ex: [X('Bench Press (Barbell)', 4, 6, 10, MAIN), X('Overhead Press (Barbell)', 3, 6, 10), X('Incline Bench Press (Dumbbell)', 3, 8, 12), X('Lateral Raise (Dumbbell)', 4, 12, 15, 60), X('Triceps Rope Pushdown', 3, 10, 12, 60)] },
+      { name: 'Pull', ex: [X('Deadlift (Barbell)', 3, 5, 8, MAIN), X('Pull Up', 3, 6, 10), X('Seated Cable Row', 3, 8, 12), X('Face Pull (Cable)', 3, 12, 15, 60), X('Hammer Curl (Dumbbell)', 3, 10, 12, 60)] },
+      { name: 'Legs', ex: [X('Squat (Barbell)', 4, 6, 10, MAIN), X('Romanian Deadlift (Barbell)', 3, 8, 10), X('Leg Press (Machine)', 3, 10, 12), X('Lying Leg Curl (Machine)', 3, 10, 12, 75), X('Standing Calf Raise (Machine)', 4, 10, 15, 60)] },
     ],
   },
   ul: {
     name: 'Upper / Lower', short: 'U/L', kind: 'dp', perWeek: [4], deload: 6, weeks: 12,
     desc: 'Four days a week: two upper, two lower. A heavy and a volume version of each, with double progression.',
     days: [
-      { name: 'Upper A (heavy)', ex: [X('Bench Press (Barbell)', 4, 4, 6, MAIN), X('Bent Over Row (Barbell)', 4, 5, 8, 150), X('Overhead Press (Barbell)', 3, 6, 8), X('Pull Up', 3, 6, 10), X('Bicep Curl (Barbell)', 2, 8, 12, 60)] },
-      { name: 'Lower A (heavy)', ex: [X('Squat (Barbell)', 4, 4, 6, MAIN), X('Romanian Deadlift (Barbell)', 3, 6, 8, 150), X('Leg Press (Machine)', 3, 8, 12), X('Standing Calf Raise (Machine)', 4, 8, 12, 60), X('Hanging Leg Raise', 3, 10, 15, 60)] },
+      { name: 'Upper A (heavy)', ex: [X('Bench Press (Barbell)', 4, 5, 8, MAIN), X('Bent Over Row (Barbell)', 4, 5, 8, 150), X('Overhead Press (Barbell)', 3, 6, 8), X('Pull Up', 3, 6, 10), X('Bicep Curl (Barbell)', 2, 8, 12, 60)] },
+      { name: 'Lower A (heavy)', ex: [X('Squat (Barbell)', 4, 5, 8, MAIN), X('Romanian Deadlift (Barbell)', 3, 6, 8, 150), X('Leg Press (Machine)', 3, 8, 12), X('Standing Calf Raise (Machine)', 4, 8, 12, 60), X('Hanging Leg Raise', 3, 10, 15, 60)] },
       { name: 'Upper B (volume)', ex: [X('Incline Bench Press (Dumbbell)', 4, 8, 12), X('Lat Pulldown (Cable)', 4, 8, 12), X('Seated Shoulder Press (Dumbbell)', 3, 8, 12), X('Seated Cable Row', 3, 10, 12), X('Lateral Raise (Dumbbell)', 3, 12, 15, 60), X('Triceps Pushdown (Cable)', 3, 10, 15, 60)] },
-      { name: 'Lower B (volume)', ex: [X('Deadlift (Barbell)', 3, 3, 5, MAIN), X('Bulgarian Split Squat', 3, 8, 12), X('Lying Leg Curl (Machine)', 3, 10, 12, 75), X('Leg Extension (Machine)', 3, 12, 15, 75), X('Seated Calf Raise (Machine)', 3, 12, 15, 60)] },
+      { name: 'Lower B (volume)', ex: [X('Deadlift (Barbell)', 3, 5, 8, MAIN), X('Bulgarian Split Squat', 3, 8, 12), X('Lying Leg Curl (Machine)', 3, 10, 12, 75), X('Leg Extension (Machine)', 3, 12, 15, 75), X('Seated Calf Raise (Machine)', 3, 12, 15, 60)] },
     ],
   },
   fb: {
     name: 'Full body 3×', short: 'FB', kind: 'dp', perWeek: [3], deload: 6, weeks: 12,
     desc: 'Three full-body sessions a week (A/B/C). Great when you can only train 3 days.',
     days: [
-      { name: 'Full body A', ex: [X('Squat (Barbell)', 3, 5, 8, MAIN), X('Bench Press (Barbell)', 3, 5, 8, MAIN), X('Bent Over Row (Barbell)', 3, 8, 10), X('Lateral Raise (Dumbbell)', 2, 12, 15, 60), X('Plank', 3, 30, 60, 60)] },
-      { name: 'Full body B', ex: [X('Deadlift (Barbell)', 3, 3, 5, MAIN), X('Overhead Press (Barbell)', 3, 6, 8), X('Lat Pulldown (Cable)', 3, 8, 12), X('Bulgarian Split Squat', 2, 8, 12), X('Bicep Curl (Dumbbell)', 2, 10, 12, 60)] },
+      { name: 'Full body A', ex: [X('Squat (Barbell)', 3, 6, 10, MAIN), X('Bench Press (Barbell)', 3, 6, 10, MAIN), X('Bent Over Row (Barbell)', 3, 8, 10), X('Lateral Raise (Dumbbell)', 2, 12, 15, 60), X('Plank', 3, 30, 60, 60)] },
+      { name: 'Full body B', ex: [X('Deadlift (Barbell)', 3, 5, 8, MAIN), X('Overhead Press (Barbell)', 3, 6, 8), X('Lat Pulldown (Cable)', 3, 8, 12), X('Bulgarian Split Squat', 2, 8, 12), X('Bicep Curl (Dumbbell)', 2, 10, 12, 60)] },
       { name: 'Full body C', ex: [X('Front Squat (Barbell)', 3, 6, 8, MAIN), X('Incline Bench Press (Dumbbell)', 3, 8, 12), X('Seated Cable Row', 3, 8, 12), X('Hip Thrust (Barbell)', 3, 8, 12), X('Triceps Rope Pushdown', 2, 10, 12, 60)] },
     ],
   },
@@ -233,7 +233,7 @@ export function programWorkout(p) {
     let sets = e.sets, w = null, r = e.hi;
     if (def.kind === 'lin') {
       const nx = linearNext(e.n, e.lo, u);
-      w = nx?.w ?? null; r = e.lo;
+      w = nx?.w ?? suggest(e.n, { lo: e.lo, hi: e.hi })?.w ?? null; r = e.lo;
     } else {
       const sg = suggest(e.n, { lo: e.lo, hi: e.hi });
       w = sg?.w ?? null; r = sg?.r || e.hi;

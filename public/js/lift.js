@@ -2,6 +2,7 @@
 // estimated 1RM and progressive-overload suggestions. Weights are stored in kg.
 import { S, list, ver, put } from './store.js';
 import { today, addDays, dstr, parseD, kgTo, r1 } from './util.js';
+import { estimateMax, profileOf, weightFor, midReps, defaultRange, oneDumbbell, bodyShare } from './estimate.js';
 
 // name|muscle|equipment|type   type: wr = weight×reps, bw = bodyweight reps (+ optional load), dur = seconds, car = distance/time
 const LIB = `
@@ -447,48 +448,146 @@ export function roundLoad(kg, units) {
   return Math.round(lb / 2.5) * 2.5 * 0.45359237;
 }
 
+/** Routine rep range for an exercise (the routine edited last wins), or null. */
+export function routineRange(name) {
+  const k = norm(name);
+  const hits = list('routines').sort((a, b) => (b.u || 0) - (a.u || 0)).flatMap(r => (r.ex || []).filter(e => norm(e.n) === k && e.lo > 0 && e.hi >= e.lo));
+  return hits[0] ? { lo: hits[0].lo, hi: hits[0].hi } : null;
+}
+const bodyKg = () => { const w = list('weights').filter(x => x.kg > 0).sort((a, b) => (a.date < b.date ? 1 : -1))[0]; return w?.kg || S().profile?.weightKg || 0; };
+/** Recent best estimated max for everything done before a moment, for estimating new exercises. */
+function doneLifts(beforeStart) {
+  const out = [], bw = bodyKg(), now = beforeStart === Infinity ? Date.now() : beforeStart;
+  for (const h of index().byEx.values()) {
+    const past = h.filter(x => x.start < beforeStart);
+    const last = past[past.length - 1];
+    if (!last) continue;
+    const info = exInfo(h.name), share = info.type === 'bw' ? bodyShare(h.name) : 0;
+    if (info.type !== 'wr' && !(share && bw)) continue;
+    // body-weight sets count as body weight plus any added load; very long sets say little about strength
+    const max = x => share ? Math.max(0, ...x.work.filter(s => s.r > 0 && s.r <= 20).map(s => e1rm(share * bw + (s.w || 0), s.r))) : x.best;
+    const recent = past.filter((x, i) => i >= past.length - 3 || last.start - x.start < 60 * 864e5);
+    out.push({ name: h.name, equip: info.equip, muscle: info.muscle, best: Math.max(...recent.map(max)), days: Math.max(0, (now - last.start) / 864e5) });
+  }
+  return out;
+}
+const assisted = name => /\bassist/i.test(name); // the logged weight is help, so less is harder
+const andList = a => a.length < 2 ? a[0] : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`;
+const stepDown = (kg, step) => Math.max(step, Math.floor(kg / step + 0.35) * step);
+
+/** First time on an exercise: a starting weight from related lifts, corrected by the sets done so far today. */
+function firstTime(name, target, beforeStart, todaySets) {
+  const info = exInfo(name), u = S().profile?.units || 'imperial';
+  if (info.type === 'dur') return { kind: 'new', msg: 'First time: hold until your form starts to slip, then log the seconds.' };
+  if (info.type === 'car') return { kind: 'new', msg: 'First time: go at a pace you could hold the whole way.' };
+  const fam = profileOf(info)?.f;
+  const range = target?.lo ? { lo: target.lo, hi: target.hi } : defaultRange(fam);
+  const r = midReps(range), step = stepKg(info.equip, u);
+  if (assisted(name)) return { kind: 'new', r, range, msg: `First time: set enough help for ${r} clean reps with 1–3 left. More weight on the stack means more help.` };
+  const est = estimateMax(info, doneLifts(beforeStart));
+  const from = est && andList(est.from.slice(0, 2).map(n => n.replace(/ \((Barbell|Cable|Machine)\)$/, '')));
+  if (info.type === 'bw') {
+    const base = bodyShare(name) * bodyKg();
+    if (!est || !base) return { kind: 'new', range, msg: 'First time: do clean reps and stop 1–2 before you would fail. That sets your starting point.' };
+    const can = Math.floor(30 * (est.best / base - 1)) - 2;
+    if (can < 1) return { kind: 'new', range, msg: `First time. Going by your ${from}, full reps may be too hard for now. Start with an assisted or band version.` };
+    return { kind: 'new', r: Math.min(can, 20), range, from: est.from, msg: `First time. Estimated from your ${from}. Stop 1–2 reps before you would fail.` };
+  }
+  // a set already done today says more than any estimate
+  const did = (todaySets || []).filter(s => isWork(s) && s.done && s.w > 0 && s.r > 0);
+  const set = did[did.length - 1];
+  if (set) {
+    if (set.r >= range.lo && set.r <= range.hi) return { kind: 'new', w: set.w, r: set.r, range, adj: true, msg: `Good starting weight. Stay here and stop 1–2 reps before you would fail.` };
+    let w = stepDown(weightFor(set.w * (1 + (set.r + 1) / 30), r), step);
+    const up = set.r > range.hi;
+    w = up ? Math.max(set.w + step, Math.min(w, stepDown(set.w * 1.3, step))) : Math.max(Math.min(step, set.w), Math.min(set.w - step, w));
+    return { kind: 'new', w, r, range, adj: true, msg: up ? `${set.r} reps was too light for ${range.lo}–${range.hi}. Go up for the next set.` : `${set.r} reps was too heavy for ${range.lo}–${range.hi}. Go down for the next set.` };
+  }
+  if (!est) return { kind: 'new', r, range, msg: `First time, and ${fam ? 'no related lifts logged yet' : 'none of your lifts compare well'}. Start light, then go up until ${r} reps leaves you 1–3 in the tank.` };
+  const w = stepDown(weightFor(est.best, r), step);
+  const each = info.equip === 'Dumbbell' && !oneDumbbell(name) ? ' Weight is for each hand.' : '';
+  const bar = S().settings?.gym?.[u]?.bar ?? (u === 'metric' ? 20 : 45), barKg = u === 'metric' ? bar : bar * 0.45359237;
+  const small = info.equip === 'Barbell' && w < barKg - 0.01 && !/ez|curl|skull/i.test(name) ? ' That is under an empty bar, so use a lighter bar or dumbbells.' : '';
+  const rough = est.rel < 0.5 ? 'Rough guess' : 'Estimated';
+  return { kind: 'new', w, r, range, from: est.from, msg: `First time. ${rough} from your ${from}, a little light on purpose. Aim to finish with about 2 reps left.${each}${small}` };
+}
+
 /**
- * Double progression: work inside a rep range; once every working set reaches the top,
- * add the smallest load step and drop back to the bottom of the range.
- * target: { lo, hi } rep range (from the routine) or null to infer from history.
- * Returns { kind: 'add'|'reps'|'hold'|'new'|'deload', w, r, msg } with w in kg.
+ * What to do next on an exercise, aimed at muscle growth:
+ *  - reps first, then weight, inside a rep range (both ways of progressing grow muscle: Plotkin 2022, PMID 36199287)
+ *  - moderate reps by default; any load grows muscle about equally when sets are hard (Schoenfeld 2017, PMID 28834797)
+ *  - finish close to failure, which matters for size more than for strength (Robinson 2024, PMID 38970765)
+ *  - when stuck, check weekly sets first: 10 or more per muscle grows more (ACSM 2026, PMID 41843416)
+ * target: { lo, hi } rep range; null uses the routine's range, then the recent reps.
+ * todaySets: sets already done in the running workout (only used the first time on an exercise).
+ * Returns { kind: 'add'|'reps'|'sets'|'hold'|'new'|'deload', w, r, range, msg } with w in kg.
  */
-export function suggest(name, target, beforeStart = Infinity) {
+export function suggest(name, target, beforeStart = Infinity, todaySets = null) {
   const u = S().profile?.units || 'imperial';
   const hist = history(name).filter(x => x.start < beforeStart);
   const last = hist[hist.length - 1];
-  if (!last) return { kind: 'new', msg: 'First time: pick a weight you could lift for 2–3 more reps.' };
+  if (!target?.lo) target = routineRange(name);
+  if (!last) return firstTime(name, target, beforeStart, todaySets);
   const info = exInfo(name);
   const work = last.work.filter(s => s.r > 0);
   if (!work.length) return null;
   if (info.type === 'bw' && !work.some(s => s.w > 0)) {
     const best = Math.max(...work.map(s => s.r));
-    return { kind: 'reps', r: best + 1, msg: `Beat last time: aim for ${best + 1}+ reps on your top set.` };
+    if (best >= 20) return { kind: 'reps', r: best + 1, msg: `${best} reps is a lot. Add weight or pick a harder version so sets get tough within 6–20 reps.` };
+    return { kind: 'reps', r: best + 1, msg: `Beat last time: aim for ${best + 1}+ reps on your top set, stopping 1–2 before you would fail.` };
   }
   const topW = Math.max(...work.map(s => s.w || 0));
   const topSets = work.filter(s => (s.w || 0) === topW);
-  const lastReps = topSets.map(s => s.r);
-  const range = target?.lo ? target : inferRange(lastReps);
-  const allTop = lastReps.every(r => r >= range.hi);
+  const lastReps = topSets.map(s => s.r), minR = Math.min(...lastReps);
+  const range = target?.lo ? { lo: target.lo, hi: target.hi } : inferRange(lastReps);
+  const step = stepKg(info.equip, u);
+  if (assisted(name)) {
+    const help = Math.min(...work.map(s => s.w || 0)), low = Math.min(...work.filter(s => (s.w || 0) === help).map(s => s.r));
+    if (help > 0 && low >= range.hi) return { kind: 'add', w: Math.max(0, roundLoad(help - step, u)), r: range.lo, range, msg: `You hit ${range.hi}+ reps on every set. Take some help off and aim for ${range.lo}–${range.hi} reps.` };
+    return { kind: 'reps', w: help, r: Math.min(range.hi, low + 1), range, msg: `Same help, one more rep. Reach ${range.hi} on every set, then take some help off.` };
+  }
+  // no range set and the last sets were very heavy: lighter and longer sets build more muscle for the same effort
+  if (!target?.lo && topW > 0 && Math.max(...lastReps) < 5 && !['w531', 'lin5'].includes(S().liftProgram?.key)) {
+    const w = stepDown(weightFor(last.best, 8, 1), step);
+    if (w < topW) return { kind: 'hold', w, r: 8, range, msg: `Sets of ${Math.max(...lastReps)} mostly train strength. For muscle growth, go lighter and do ${range.lo}–${range.hi} hard reps.` };
+  }
+  // a small weight makes the next step a big jump, so earn it with extra reps first
+  const next = roundLoad(topW + step, u), jump = topW > 0 ? next / topW - 1 : 0;
+  const need = jump >= 0.15 ? Math.ceil(30 * ((next / topW) * (1 + range.lo / 30) - 1)) : 0;
+  const goal = range.hi > range.lo ? Math.max(range.hi, Math.min(20, need)) : range.hi;
   // plateau check: no e1RM progress in the last 4 sessions
   const recent = hist.slice(-4);
   const stalled = recent.length >= 4 && Math.max(...recent.slice(1).map(h => h.best)) <= recent[0].best * 1.005;
-  if (allTop) {
-    const w = roundLoad(topW + stepKg(info.equip, u), u);
-    return { kind: 'add', w, r: range.lo, range, msg: `You hit ${range.hi}+ reps on every set. Add weight and aim for ${range.lo}–${range.hi} reps.` };
+  if (minR >= goal) {
+    return { kind: 'add', w: next, r: range.lo, range, msg: `You hit ${goal}+ reps on every set. Add weight and aim for ${range.lo === range.hi ? range.lo : `${range.lo}–${range.hi}`} reps.` };
   }
-  if (stalled) {
-    return { kind: 'deload', w: roundLoad(topW * 0.9, u), r: range.hi, range, msg: 'No progress in 4 sessions. Try 10% less weight for higher reps this week, then build back up.' };
+  const rpes = topSets.map(s => +s.rpe).filter(x => x > 0);
+  const easy = rpes.length > 0 && rpes.reduce((a, b) => a + b, 0) / rpes.length <= 7;
+  if (stalled && !easy) {
+    const n = weeklySets(info.muscle);
+    if (n < 10 && work.length < 5) return { kind: 'sets', w: topW, r: Math.min(goal, minR + 1), range, msg: `No progress in 4 sessions, and ${info.muscle.toLowerCase()} gets about ${n} set${n === 1 ? '' : 's'} a week. Add a set here: 10 or more a week grows more muscle.` };
+    return { kind: 'deload', w: roundLoad(topW * 0.9, u), r: range.hi, range, msg: 'No progress in 4 sessions. Go 10% lighter for higher reps this week, then build back up.' };
   }
-  const minR = Math.min(...lastReps);
-  return { kind: 'reps', w: topW, r: Math.min(range.hi, minR + 1), range, msg: `Same weight. Add a rep to your weakest set (aim for ${range.hi} reps on every set before adding weight).` };
+  const r = Math.min(goal, minR + (easy ? 2 : 1));
+  const tail = target?.hi <= 5 && target.lo < target.hi ? ` ${range.lo}–${range.hi} reps is mostly for strength. For muscle, set this to 6–10 in your routine.` : '';
+  const msg = easy ? `Same weight, but you had 3 or more reps left last time. Go closer to failure, with 1–2 left.`
+    : goal > range.hi ? `Same weight, more reps. The next step up is a big jump (+${Math.round(jump * 100)}%), so build to ${goal} reps first.`
+      : `Same weight, one more rep. Reach ${goal} on every set before adding weight, and finish with 1–2 reps left.`;
+  return { kind: 'reps', w: topW, r, range, msg: msg + tail };
 }
+/** Hard sets a week for a muscle, averaged over the last 4 weeks (fewer if you just started). */
+function weeklySets(muscle) {
+  const since = addDays(today(), -27), first = index().lifts[0]?.date;
+  const weeks = first && first > since ? Math.max(1, (parseD(today()) - parseD(first)) / 864e5 / 7) : 4;
+  return Math.round((setsByMuscle(since)[muscle] || 0) / weeks);
+}
+/** Rep range when none is set: close to what you do, kept in the range that suits muscle growth. */
 function inferRange(reps) {
   const r = Math.max(...reps);
-  if (r <= 5) return { lo: 3, hi: 5 };
-  if (r <= 8) return { lo: 6, hi: 8 };
+  if (r <= 7) return { lo: 6, hi: 10 };
   if (r <= 12) return { lo: 8, hi: 12 };
-  return { lo: 12, hi: 15 };
+  if (r <= 15) return { lo: 10, hi: 15 };
+  return { lo: 12, hi: 20 };
 }
 
 // ---------- aggregates ----------
@@ -553,13 +652,13 @@ export function setText(s, type = 'wr', units = U()) {
 // ---------- starter routines ----------
 const T = (n, sets, lo, hi, rest = 120) => ({ n, sets, lo, hi, rest });
 export const TEMPLATES = [
-  { name: 'Push', ex: [T('Bench Press (Barbell)', 3, 5, 8, 180), T('Seated Shoulder Press (Dumbbell)', 3, 8, 10), T('Incline Bench Press (Dumbbell)', 3, 8, 12), T('Lateral Raise (Dumbbell)', 3, 12, 15, 75), T('Triceps Rope Pushdown', 3, 10, 12, 75)] },
-  { name: 'Pull', ex: [T('Deadlift (Barbell)', 3, 3, 5, 180), T('Pull Up', 3, 6, 10), T('Seated Cable Row', 3, 8, 12), T('Face Pull (Cable)', 3, 12, 15, 75), T('Hammer Curl (Dumbbell)', 3, 10, 12, 75)] },
-  { name: 'Legs', ex: [T('Squat (Barbell)', 3, 5, 8, 180), T('Romanian Deadlift (Barbell)', 3, 8, 10), T('Leg Press (Machine)', 3, 10, 12), T('Lying Leg Curl (Machine)', 3, 10, 12, 75), T('Standing Calf Raise (Machine)', 4, 10, 15, 60)] },
-  { name: 'Upper', ex: [T('Bench Press (Barbell)', 4, 5, 8, 180), T('Bent Over Row (Barbell)', 4, 6, 10), T('Overhead Press (Barbell)', 3, 6, 10), T('Lat Pulldown (Cable)', 3, 8, 12), T('Bicep Curl (Dumbbell)', 2, 10, 12, 60), T('Triceps Pushdown (Cable)', 2, 10, 12, 60)] },
-  { name: 'Lower', ex: [T('Squat (Barbell)', 4, 5, 8, 180), T('Romanian Deadlift (Barbell)', 3, 8, 10), T('Bulgarian Split Squat', 3, 8, 12), T('Seated Leg Curl (Machine)', 3, 10, 12, 75), T('Standing Calf Raise (Machine)', 3, 10, 15, 60), T('Hanging Leg Raise', 3, 10, 15, 60)] },
-  { name: 'Full Body A', ex: [T('Squat (Barbell)', 3, 5, 8, 180), T('Bench Press (Barbell)', 3, 5, 8, 180), T('Bent Over Row (Barbell)', 3, 8, 10), T('Lateral Raise (Dumbbell)', 2, 12, 15, 60), T('Plank', 3, 30, 60, 60)] },
-  { name: 'Full Body B', ex: [T('Deadlift (Barbell)', 3, 3, 5, 180), T('Overhead Press (Barbell)', 3, 6, 8), T('Lat Pulldown (Cable)', 3, 8, 12), T('Bulgarian Split Squat', 2, 8, 12), T('Bicep Curl (Dumbbell)', 2, 10, 12, 60)] },
+  { name: 'Push', ex: [T('Bench Press (Barbell)', 3, 6, 10, 180), T('Seated Shoulder Press (Dumbbell)', 3, 8, 10), T('Incline Bench Press (Dumbbell)', 3, 8, 12), T('Lateral Raise (Dumbbell)', 3, 12, 15, 75), T('Triceps Rope Pushdown', 3, 10, 12, 75)] },
+  { name: 'Pull', ex: [T('Deadlift (Barbell)', 3, 5, 8, 180), T('Pull Up', 3, 6, 10), T('Seated Cable Row', 3, 8, 12), T('Face Pull (Cable)', 3, 12, 15, 75), T('Hammer Curl (Dumbbell)', 3, 10, 12, 75)] },
+  { name: 'Legs', ex: [T('Squat (Barbell)', 3, 6, 10, 180), T('Romanian Deadlift (Barbell)', 3, 8, 10), T('Leg Press (Machine)', 3, 10, 12), T('Lying Leg Curl (Machine)', 3, 10, 12, 75), T('Standing Calf Raise (Machine)', 4, 10, 15, 60)] },
+  { name: 'Upper', ex: [T('Bench Press (Barbell)', 4, 6, 10, 180), T('Bent Over Row (Barbell)', 4, 6, 10), T('Overhead Press (Barbell)', 3, 6, 10), T('Lat Pulldown (Cable)', 3, 8, 12), T('Bicep Curl (Dumbbell)', 2, 10, 12, 60), T('Triceps Pushdown (Cable)', 2, 10, 12, 60)] },
+  { name: 'Lower', ex: [T('Squat (Barbell)', 4, 6, 10, 180), T('Romanian Deadlift (Barbell)', 3, 8, 10), T('Bulgarian Split Squat', 3, 8, 12), T('Seated Leg Curl (Machine)', 3, 10, 12, 75), T('Standing Calf Raise (Machine)', 3, 10, 15, 60), T('Hanging Leg Raise', 3, 10, 15, 60)] },
+  { name: 'Full Body A', ex: [T('Squat (Barbell)', 3, 6, 10, 180), T('Bench Press (Barbell)', 3, 6, 10, 180), T('Bent Over Row (Barbell)', 3, 8, 10), T('Lateral Raise (Dumbbell)', 2, 12, 15, 60), T('Plank', 3, 30, 60, 60)] },
+  { name: 'Full Body B', ex: [T('Deadlift (Barbell)', 3, 5, 8, 180), T('Overhead Press (Barbell)', 3, 6, 8), T('Lat Pulldown (Cable)', 3, 8, 12), T('Bulgarian Split Squat', 2, 8, 12), T('Bicep Curl (Dumbbell)', 2, 10, 12, 60)] },
   { name: 'Strength 5×5', ex: [T('Squat (Barbell)', 5, 5, 5, 180), T('Bench Press (Barbell)', 5, 5, 5, 180), T('Bent Over Row (Barbell)', 5, 5, 5, 150)] },
 ];
 

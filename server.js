@@ -377,6 +377,7 @@ const TIPS_SYSTEM = 'You are a concise, encouraging nutrition and strength coach
 const TIPS_PROMPT = data => `Here is a summary of my last 14 days from my tracking app (JSON):
 ${String(data).slice(0, 5000)}
 Give at most 3 short tips (each under 20 words) that are specific to these numbers and easy to act on this week.
+For lifting, coach for muscle growth: enough hard sets per muscle each week, close to failure, adding reps or weight over time.
 Cover the most important thing first. If something is going well, you may say so in one tip. No greetings, no emojis, no medical advice.`;
 const TIPS_SCHEMA = { type: 'OBJECT', properties: { tips: { type: 'ARRAY', items: { type: 'STRING' } } }, required: ['tips'] };
 const cleanTips = out => ({ tips: (Array.isArray(out?.tips) ? out.tips : []).map(t => String(t).trim().slice(0, 200)).filter(Boolean).slice(0, 3) });
@@ -428,6 +429,7 @@ Level: ${String(b.level || 'intermediate').slice(0, 30)}.
 ${b.recent ? `Muscles trained hard in the last 2 days (avoid repeating heavy work on them unless asked): ${String(b.recent).slice(0, 200)}.` : ''}
 Pick exercise names EXACTLY from this list whenever possible:
 ${(Array.isArray(b.names) ? b.names : []).slice(0, 400).map(n => String(n).slice(0, 60)).join('; ')}
+Unless the request asks for strength, power or endurance, build it for muscle growth: 6–12 reps on compounds, 10–20 on isolation work, sets ending 1–3 reps before failure, 90–180 s rest on compounds and 60–90 s on isolation.
 Order compound lifts first. Give 3–8 exercises. For each: sets (1–5), rep range lo–hi, rest in seconds (45–240). For timed holds, lo/hi are seconds.
 Title: 2–4 words. Notes: one sentence on how to run it (e.g. supersets or pacing).`;
 async function aiWorkout(b) {

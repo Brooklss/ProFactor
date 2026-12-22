@@ -20,7 +20,8 @@ A personal nutrition coach + VO2 max trainer + friend challenges, built as an in
 
 **Strength training**
 - Live workout logger: routines, sets × reps × weight, warm-up/drop/failure sets, previous-session values, rest timer with beep
-- Progressive overload: double-progression suggestions (add weight once every set hits the top of the rep range), plateau/deload detection
+- Progressive overload aimed at muscle growth: reps first, then weight, 1–2 reps short of failure; when stuck it checks weekly sets before suggesting a lighter week
+- Starting weights for exercises you have never done, estimated from your related lifts and corrected by your first set
 - Personal records (est. 1RM, heaviest weight, best set volume, most reps) flagged live and in history; rep-max table per exercise
 - 100+ exercise library with muscle groups, custom exercises, 8 starter templates (Push/Pull/Legs, Upper/Lower, Full Body, 5×5)
 - Stats: consistency heatmap, weekly volume and frequency, muscle split, weekly sets per muscle, strength-progress sparklines

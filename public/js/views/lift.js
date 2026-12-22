@@ -22,7 +22,7 @@ function exPhoto(n) {
   if (!a) return '';
   return `<div class="ex-photo${b ? ' anim' : ''}"><img src="${esc(a)}" alt="${esc(n)} start position" decoding="async">${b ? `<img src="${esc(b)}" alt="${esc(n)} end position" decoding="async">` : ''}</div>`;
 }
-const OC = { add: 'var(--ok)', reps: 'var(--blue)', deload: 'var(--warn)', hold: 'var(--blue)', new: 'var(--faint)' };
+const OC = { add: 'var(--ok)', reps: 'var(--blue)', deload: 'var(--warn)', hold: 'var(--blue)', new: 'var(--blue)', sets: 'var(--blue)' };
 import { openImport } from './import.js';
 import { sound, buzz, prCelebrate } from '../fx.js';
 import { openRecap, shareRecap } from './recap.js';
@@ -285,7 +285,8 @@ export function openExercise(name) {
     const rec = h.rec;
     const tabs = seg([{ v: 'summary', label: 'Summary' }, { v: 'history', label: 'History' }, { v: 'records', label: 'Records' }], st.tab, v => { st.tab = v; s.update(); });
     let body = '';
-    if (!h.length) body = `<div class="empty">No sets logged for this exercise yet.</div>`;
+    if (!h.length) { const sg = suggest(name, null); body = `${sg?.w || sg?.r ? `<div class="overload" style="--oc:${OC.new}"><div class="label">${icon('trend', 15)} Where to start</div>
+        <div style="margin-top:4px"><b>${sg.w ? `${fmtLoad(sg.w)} ${wu} × ${sg.r}` : `${sg.r} reps`}</b></div><div class="muted small" style="margin-top:3px">${esc(sg.msg)}</div></div>` : ''}<div class="empty">No sets logged for this exercise yet.</div>`; }
     else if (st.tab === 'summary') {
       const since = st.range === '3m' ? addDays(today(), -91) : st.range === '1y' ? addDays(today(), -365) : '0000';
       const hh = h.filter(x => x.date >= since);
@@ -296,7 +297,7 @@ export function openExercise(name) {
       const first = hh[0], last = hh[hh.length - 1];
       const chg = first && last && first.best > 0 ? (last.best - first.best) / first.best * 100 : null;
       body = `${sg ? `<div class="overload" style="--oc:${OC[sg.kind] || 'var(--blue)'}"><div class="label">${icon('trend', 15)} Next session</div>
-          <div style="margin-top:4px"><b>${sg.w ? `${fmtLoad(sg.w)} ${wu} × ${sg.r}` : sg.r ? `${sg.r}+ reps` : ''}</b> ${sg.kind === 'add' ? '<span class="pill up">Add weight</span>' : sg.kind === 'deload' ? '<span class="pill" style="color:var(--warn)">Deload</span>' : '<span class="pill" style="color:var(--blue)">Add reps</span>'}</div>
+          <div style="margin-top:4px"><b>${sg.w ? `${fmtLoad(sg.w)} ${wu} × ${sg.r}` : sg.r ? `${sg.r}+ reps` : ''}</b> ${sg.kind === 'add' ? '<span class="pill up">Add weight</span>' : sg.kind === 'deload' ? '<span class="pill" style="color:var(--warn)">Deload</span>' : sg.kind === 'sets' ? '<span class="pill" style="color:var(--blue)">Add a set</span>' : sg.kind === 'hold' ? '<span class="pill" style="color:var(--blue)">Lighter, more reps</span>' : '<span class="pill" style="color:var(--blue)">Add reps</span>'}</div>
           <div class="muted small" style="margin-top:3px">${esc(sg.msg)}</div></div>` : ''}
         <div class="row between mt"><div class="chip-row" style="margin:0">${[['best', '1RM'], ['top', 'Heaviest'], ['vol', 'Volume'], ['reps', 'Reps']].map(([k, l]) => `<button class="chip ${st.metric === k ? 'on' : ''}" data-a="${A(() => { st.metric = k; s.update(); })}">${l}</button>`).join('')}</div></div>
         <div class="card mt"><div class="row between"><div><div class="label">${metric[0]}</div><div class="tile-v">${pts.length ? num(pts[pts.length - 1].y, 1) : '–'}<small> ${st.metric === 'reps' ? 'reps' : wu}</small></div></div>
@@ -554,7 +555,7 @@ function exBlock(L, e, ei, s, u) {
   const barbell = info.equip === 'Barbell' || info.equip === 'Smith';
   const nextW = (e.sets.find(x => !x.done && x.t !== 'w') || {});
   const prev = lastSession(e.n, L.start);
-  const sg = suggest(e.n, e.lo ? { lo: e.lo, hi: e.hi } : null, L.start);
+  const sg = e.fixed && !e.lo ? null : suggest(e.n, e.lo ? { lo: e.lo, hi: e.hi } : null, L.start, e.sets);
   const rec = history(e.n).filter(h => h.start < L.start);
   const bestBefore = rec.length ? Math.max(...rec.map(h => h.best)) : 0;
   let n = 0, wi = 0, wu = 0;
@@ -563,8 +564,8 @@ function exBlock(L, e, ei, s, u) {
     const label = st.t === 'w' ? 'W' : st.t === 'd' ? 'D' : st.t === 'f' ? 'F' : ++n;
     const isW = st.t !== 'w';
     const pw = isW ? prevWork[wi] : prevWarm[wu++];
-    const phW = st.tw ? fmtLoad(st.tw) : isW && sg?.w ? fmtLoad(sg.w) : pw?.w ? fmtLoad(pw.w) : '';
-    const phR = st.tr ? `${st.tr}${st.amrap ? '+' : ''}` : isW && sg?.r ? sg.r : pw?.r || (e.lo ? e.hi : '');
+    const phW = st.tw && !sg?.adj ? fmtLoad(st.tw) : isW && sg?.w ? fmtLoad(sg.w) : pw?.w ? fmtLoad(pw.w) : '';
+    const phR = st.tr && !sg?.adj ? `${st.tr}${st.amrap ? '+' : ''}` : isW && sg?.r ? sg.r : pw?.r || (e.lo ? e.hi : '');
     if (isW) wi++;
     const pr = st.done && isW && bestBefore > 0 && e1rm(st.w, st.r) > bestBefore + 0.01;
     const W = t === 'car' ? 'dist' : 'w', R = t === 'dur' || t === 'car' ? 'sec' : 'r';
@@ -580,7 +581,7 @@ function exBlock(L, e, ei, s, u) {
   }).join('');
   const tog = `data-a="${A(el => el.classList.toggle('open'))}"`;
   const hint = e.fixed ? '' : sg && sg.kind !== 'new' && t !== 'dur' && t !== 'car' ? `<button class="lx-hint" ${tog} style="--oc:${OC[sg.kind]}">${icon('trend', 14)}<span>${sg.w ? `<b>Try ${fmtLoad(sg.w)} ${wUnit(u)} × ${sg.r}</b> · ` : sg.r ? `<b>Try ${sg.r}+ reps</b> · ` : ''}${esc(sg.msg)}</span></button>`
-    : sg?.kind === 'new' ? `<button class="lx-hint" ${tog}>${icon('info', 14)}<span>${esc(sg.msg)}</span></button>` : '';
+    : sg?.kind === 'new' ? `<button class="lx-hint" ${tog} ${sg.w ? `style="--oc:${OC.new}"` : ''}>${icon(sg.w ? 'trend' : 'info', 14)}<span>${sg.w ? `<b>${sg.adj ? 'Next' : 'Start at'} ${fmtLoad(sg.w)} ${wUnit(u)} × ${sg.r}</b> · ` : ''}${esc(sg.msg)}</span></button>` : '';
   const heads = t === 'car' ? [u === 'metric' ? 'km' : 'mi', 'min'] : t === 'dur' ? [wUnit(u), 'sec'] : [t === 'bw' ? '+' + wUnit(u) : wUnit(u), 'reps'];
   return `<div class="lx${e.sup ? ' sup' : ''}${e.sup && !supFirst ? ' sup-cont' : ''}${e.sup && !supLast ? ' sup-mid' : ''}" ${e.sup ? `style="--sc:${SUP_COLORS[e.sup.charCodeAt(0) % SUP_COLORS.length]}"` : ''}>
     ${e.sup && supFirst ? `<div class="sup-tag">${icon('link', 12)} ${grp.length > 2 ? 'Circuit' : 'Superset'} · rest after the round</div>` : ''}

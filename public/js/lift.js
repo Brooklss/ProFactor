@@ -1,8 +1,9 @@
 // Strength training model: exercise library, history index, personal records,
 // estimated 1RM and progressive-overload suggestions. Weights are stored in kg.
 import { S, list, ver, put } from './store.js';
-import { today, addDays, dstr, parseD, kgTo, r1 } from './util.js';
+import { today, addDays, dayDiff, dstr, parseD, kgTo, r1, wUnit } from './util.js';
 import { estimateMax, profileOf, weightFor, midReps, defaultRange, oneDumbbell, bodyShare } from './estimate.js';
+import { AREAS, SEVERITY, injuryName, riskOf, lightLoad, easeSteps, easeStage, weeksInRow, weekPaused } from './injury.js';
 
 // name|muscle|equipment|type   type: wr = weight×reps, bw = bodyweight reps (+ optional load), dur = seconds, car = distance/time
 const LIB = `
@@ -389,7 +390,7 @@ export function index() {
         if (setVol(s) > bestSetVol) bestSetVol = setVol(s);
         if ((s.sec || 0) > maxSec) maxSec = s.sec;
       }
-      const h = { liftId: l.id, ei, date: l.date, start: l.start || 0, title: l.title, sets: e.sets, work, best, top, bestSet, maxReps, bestSetVol, maxSec, vol: exVolume(e), reps: work.reduce((a, s) => a + (s.r || 0), 0) };
+      const h = { liftId: l.id, ei, date: l.date, start: l.start || 0, title: l.title, sets: e.sets, work, best, top, bestSet, maxReps, bestSetVol, maxSec, pain: e.pain, light: e.light, vol: exVolume(e), reps: work.reduce((a, s) => a + (s.r || 0), 0) };
       const prev = byEx.get(key);
       if (prev?.length) {
         const rec = prev.rec;
@@ -459,7 +460,7 @@ const bodyKg = () => { const w = list('weights').filter(x => x.kg > 0).sort((a, 
 function doneLifts(beforeStart) {
   const out = [], bw = bodyKg(), now = beforeStart === Infinity ? Date.now() : beforeStart;
   for (const h of index().byEx.values()) {
-    const past = h.filter(x => x.start < beforeStart);
+    const past = h.filter(x => x.start < beforeStart && !x.light); // sessions held back by an injury say nothing about strength
     const last = past[past.length - 1];
     if (!last) continue;
     const info = exInfo(h.name), share = info.type === 'bw' ? bodyShare(h.name) : 0;
@@ -520,9 +521,31 @@ function firstTime(name, target, beforeStart, todaySets) {
  *  - when stuck, check weekly sets first: 10 or more per muscle grows more (ACSM 2026, PMID 41843416)
  * target: { lo, hi } rep range; null uses the routine's range, then the recent reps.
  * todaySets: sets already done in the running workout (only used the first time on an exercise).
+ * asIs: ignore injuries (the user chose to train it normally).
  * Returns { kind: 'add'|'reps'|'sets'|'hold'|'new'|'deload', w, r, range, msg } with w in kg.
+ * With an injury: 'light' (it hurts), 'near' (it works the sore area another way) or 'ease' (building back up).
  */
-export function suggest(name, target, beforeStart = Infinity, todaySets = null) {
+export function suggest(name, target, beforeStart = Infinity, todaySets = null, { asIs = false } = {}) {
+  if (asIs) return nextStep(name, target, beforeStart, todaySets);
+  const info = exInfo(name), active = activeInjuries();
+  const risk = active.length ? riskOf(info, active) : null;
+  const ease = easeFor(name, beforeStart);
+  if (risk?.level === 'avoid') {
+    const sg = whileHurt(name, info, risk.inj, beforeStart), w = ease && sg.w && easingIn(name, info, ease, target).w;
+    return w && w < sg.w ? { ...sg, w } : sg; // hurt again while building back up: the lower weight counts
+  }
+  if (ease) return easingIn(name, info, ease, target);
+  const sg = nextStep(name, target, beforeStart, todaySets);
+  const last = risk && lastSession(name, beforeStart);
+  if (!sg || !last || sg.kind === 'new') return sg;
+  // trains the sore area without the movements that hurt: no pushing up, no "you're stuck"
+  const step = stepKg(info.equip, S().profile?.units || 'imperial'), sore = last.pain >= 4 && last.top > step && !assisted(name);
+  const w = !(last.top > 0) ? null : assisted(name) ? Math.min(...last.work.map(s => s.w || 0)) : sore ? Math.min(last.top - step, stepDown(last.top * (last.pain >= 6 ? 0.7 : 0.85), step)) : last.top;
+  const reps = last.work.filter(s => s.r > 0 && (s.w || 0) === last.top).map(s => s.r);
+  return { kind: 'near', w, r: reps.length ? Math.min(...reps) : sg.r, range: sg.range, msg: sore ? `Pain was ${last.pain} out of 10 last time, so go lighter. Stop if it hurts.` : `This also works your sore ${injuryName(risk.inj)}. Keep it the same as last time, and stop if it hurts.` };
+}
+/** The usual advice, with no injury in the way. */
+function nextStep(name, target, beforeStart, todaySets) {
   const u = S().profile?.units || 'imperial';
   const hist = history(name).filter(x => x.start < beforeStart);
   const last = hist[hist.length - 1];
@@ -556,7 +579,9 @@ export function suggest(name, target, beforeStart = Infinity, todaySets = null) 
   const need = jump >= 0.15 ? Math.ceil(30 * ((next / topW) * (1 + range.lo / 30) - 1)) : 0;
   const goal = range.hi > range.lo ? Math.max(range.hi, Math.min(20, need)) : range.hi;
   // plateau check: no e1RM progress in the last 4 sessions
-  const recent = hist.slice(-4);
+  // (sessions held back by an injury, or while easing back in, don't count as being stuck)
+  const quiet = injuries().filter(i => i.end && riskOf(info, [i])?.level === 'avoid').map(i => addDays(i.end, easeSteps(dayDiff(i.start, i.end), i.sev).length * 7)).sort().pop() || '';
+  const recent = hist.filter(h => h.date > quiet).slice(-4);
   const stalled = recent.length >= 4 && Math.max(...recent.slice(1).map(h => h.best)) <= recent[0].best * 1.005;
   if (minR >= goal) {
     return { kind: 'add', w: next, r: range.lo, range, msg: `You hit ${goal}+ reps on every set. Add weight and aim for ${range.lo === range.hi ? range.lo : `${range.lo}–${range.hi}`} reps.` };
@@ -575,6 +600,81 @@ export function suggest(name, target, beforeStart = Infinity, todaySets = null) 
       : `Same weight, one more rep. Reach ${goal} on every set before adding weight, and finish with 1–2 reps left.`;
   return { kind: 'reps', w: topW, r, range, msg: msg + tail };
 }
+
+// ---------- injuries (the model is in injury.js) ----------
+/** Every injury marked by the user, newest first. No `end` means it still hurts. */
+export const injuries = () => list('injuries').filter(i => AREAS[i.area] && i.start).sort((a, b) => (a.start < b.start ? 1 : -1));
+export const activeInjuries = () => injuries().filter(i => !i.end);
+/** Sessions before an injury and since. One on the day it started counts as before, unless it was already held back. */
+function aroundInjury(name, inj, beforeStart) {
+  const hist = history(name).filter(x => x.start < beforeStart);
+  const isBefore = h => h.date < inj.start || (h.date === inj.start && h.pain == null && !h.light);
+  return { before: hist.filter(isBefore), since: hist.filter(h => !isBefore(h)) };
+}
+/** A lift that hurts: a share of the usual weight, guided by the pain logged last time. */
+function whileHurt(name, info, inj, beforeStart) {
+  const u = S().profile?.units || 'imperial', step = stepKg(info.equip, u), area = injuryName(inj), share = SEVERITY[inj.sev]?.light || 0.5;
+  const heal = `while your ${area} heals`, stop = 'Stop if pain goes above 3 out of 10.';
+  if (info.type === 'dur' || info.type === 'car') return { kind: 'light', msg: `Go shorter and easier than usual ${heal}. ${stop}` };
+  if (assisted(name)) return { kind: 'light', r: 12, msg: `Use more help than usual ${heal}. ${stop}` };
+  const { before, since } = aroundInjury(name, inj, beforeStart);
+  const b = before[before.length - 1], l = since[since.length - 1], range = { lo: 12, hi: 15 };
+  if (info.type === 'bw' && !(b?.top > 0)) {
+    const r = b?.maxReps ? Math.max(3, Math.round(b.maxReps * share)) : null;
+    return { kind: 'light', r, range, msg: `${r ? `Fewer reps than your usual ${b.maxReps}` : 'Only a few easy reps'} ${heal}. ${stop}` };
+  }
+  const base = b?.top || firstTime(name, range, beforeStart, null).w;
+  if (!(base > 0)) return { kind: 'light', r: 12, range, msg: `Start very light ${heal}. ${stop}` };
+  const full = !!l && l.work.every(s => (s.w || 0) < l.top || s.r >= 12);
+  let w = stepDown(lightLoad({ base, last: l && { w: l.top, pain: l.pain, full }, sev: inj.sev, step }), step);
+  if (base > step) w = Math.min(w, base - step);
+  if (l?.pain >= 4 && l.top > step) w = Math.min(w, l.top - step);
+  const why = !l ? `About ${Math.round(w / base * 100)}% of ${b ? 'your usual' : 'an estimated'} ${fmtLoad(base, u)} ${wUnit(u)} ${heal}.`
+    : l.pain >= 4 ? `Pain was ${l.pain} out of 10 last time, so go lighter today.`
+      : w > l.top ? 'It felt fine last time, so take one small step up.' : `Same as last time ${heal}.`;
+  return { kind: 'light', w, r: 12, range, msg: `${why} Slow, easy reps. ${stop}` };
+}
+/** A lift that hurt before and is being built back up, or null. */
+export function easeFor(name, beforeStart = Infinity) {
+  const healed = injuries().filter(i => i.end && !i.noEase);
+  if (!healed.length) return null;
+  const now = beforeStart === Infinity ? today() : dstr(new Date(beforeStart)), info = exInfo(name);
+  for (const inj of healed) {
+    const gone = dayDiff(inj.end, now);
+    if (gone > 180 || riskOf(info, [inj])?.level !== 'avoid') continue;
+    const { before, since } = aroundInjury(name, inj, beforeStart), base = before[before.length - 1];
+    if (!base || info.type === 'dur' || info.type === 'car' || assisted(name)) continue;
+    const back = since.filter(h => h.date > inj.end || (h.date === inj.end && !h.light));
+    const steps = easeSteps(dayDiff(inj.start, inj.end), inj.sev);
+    const stage = easeStage(back.map(h => ({ day: dayDiff(inj.end, h.date), pain: h.pain })), gone);
+    const val = h => (base.top > 0 ? h.top : h.maxReps);
+    if (stage >= steps.length || back.some(h => val(h) >= val(base) * 0.95 && !(h.pain >= 4))) continue;
+    return { name: base && history(name).name || name, inj, base, since, back, stage, steps, share: steps[stage] };
+  }
+  return null;
+}
+function easingIn(name, info, p, target) {
+  const u = S().profile?.units || 'imperial', step = stepKg(info.equip, u), last = p.back[p.back.length - 1];
+  const range = target?.lo ? { lo: target.lo, hi: target.hi } : routineRange(name) || inferRange(p.base.work.map(s => s.r || 0));
+  const head = `Easing back in, step ${p.stage + 1} of ${p.steps.length}:`, tail = 'Keep pain at 3 or lower and it goes up in about a week.';
+  if (!(p.base.top > 0)) {
+    const r = Math.max(1, Math.round(p.base.maxReps * p.share));
+    return { kind: 'ease', r, range, msg: `${head} about ${r} of the ${p.base.maxReps} reps you did before. ${tail}` };
+  }
+  const base = p.base.top, fine = Math.max(0, ...p.since.filter(h => !(h.pain >= 4)).map(h => h.top));
+  let w = stepDown(Math.max(base * p.share, Math.min(fine, base * 0.95)), step);
+  if (base > step) w = Math.min(w, base - step);
+  if (last?.pain >= 4 && last.top > step) w = Math.min(w, last.top - step);
+  return { kind: 'ease', w, r: range.hi, range, msg: `${head} about ${Math.round(w / base * 100)}% of the ${fmtLoad(base, u)} ${wUnit(u)} you did before. ${tail}` };
+}
+/** Lifts still being built back up after an injury (done in the 3 months before it). */
+export function easingLifts() {
+  if (!injuries().some(i => i.end && !i.noEase && dayDiff(i.end, today()) <= 84)) return [];
+  const out = [], hurt = activeInjuries();
+  for (const h of index().byEx.values()) { const p = easeFor(h.name); if (p && riskOf(exInfo(h.name), hurt)?.level !== 'avoid' && dayDiff(p.inj.end, today()) <= 84 && dayDiff(p.base.date, p.inj.start) <= 90) out.push(p); }
+  return out;
+}
+
 /** Hard sets a week for a muscle, averaged over the last 4 weeks (fewer if you just started). */
 function weeklySets(muscle) {
   const since = addDays(today(), -27), first = index().lifts[0]?.date;
@@ -621,12 +721,10 @@ export function liftDays(since) {
   for (const l of index().lifts) if (!since || l.date >= since) out[l.date] = (out[l.date] || 0) + liftSets(l);
   return out;
 }
+/** Weeks in a row with a workout. A week with an injury in it can't break the run (it only counts if you trained). */
 export function streakWeeks() {
-  const have = new Set(index().lifts.map(l => weekStart(l.date)));
-  let w = weekStart(today()), n = 0;
-  if (!have.has(w)) w = addDays(w, -7);
-  while (have.has(w)) { n++; w = addDays(w, -7); }
-  return n;
+  const have = new Set(index().lifts.map(l => weekStart(l.date))), inj = injuries(), t = today();
+  return weeksInRow(have, weekStart(t), w => addDays(w, -7), w => inj.length > 0 && weekPaused(inj, w, addDays(w, 6), t));
 }
 
 // ---------- display helpers ----------

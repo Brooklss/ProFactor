@@ -2,9 +2,10 @@
 // Shown on the Streak tile in Today's trackers, on your profile, and in the Streaks sheet.
 import { list } from '../store.js';
 import { sheet, sheetHead, toast } from '../ui.js';
-import { today, dayDiff } from '../util.js';
+import { today, dayDiff, esc } from '../util.js';
 import { loggingStreak, isLogged, entriesByDate } from '../calc.js';
-import { streakWeeks, weekStart } from '../lift.js';
+import { streakWeeks, weekStart, activeInjuries } from '../lift.js';
+import { injuryName } from '../injury.js';
 import { buzz } from '../fx.js';
 
 // ---------- colour tiers: the flame (and each chip) changes colour as the count climbs ----------
@@ -74,7 +75,7 @@ export function openStreaks() {
   return sheet(sh => {
     const { gw, gymState, n, logState, lifts } = myStreaks(), best = bestLogging();
     const gymHero = `<div class="st-hero">${flameSVG(gw * 7, gymState, 64)}<div class="grow"><div class="st-big">${gw}<small> week${gw === 1 ? '' : 's'} at the gym</small></div>
-        <div class="muted small">${gymState === 'lit' ? 'Trained this week. Train once next week to keep it.' : gw ? 'Train once this week to keep it alive.' : 'Train this week to start a streak.'}</div>
+        <div class="muted small">${gymState === 'lit' ? 'Trained this week. Train once next week to keep it.' : gw && activeInjuries().length ? `Paused while your ${esc(injuryName(activeInjuries()[0]))} heals. Missed weeks won’t break it, and weeks you train still count.` : gw ? 'Train once this week to keep it alive.' : 'Train this week to start a streak.'}</div>
         ${tierBar(gw * 7, 'week', 7)}</div></div>`;
     const logRow = `<div class="st-row"><div class="st-row-top">${flameSVG(n, logState, 18)}<div class="grow"><b>${n}-day food logging streak</b><div class="muted small">${logState === 'lit' ? 'Logged today' : logState === 'ember' ? 'Log any food today to keep it' : 'Log food today to start one'} · best ${best}</div>${tierBar(n)}</div></div></div>`;
     return `${sheetHead('Streaks', sh)}<div class="pad">

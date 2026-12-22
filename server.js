@@ -599,11 +599,19 @@ function gymWeeks(d) {
   const shift = (s, n) => { const t = new Date(s + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
   const wk = s => { const t = new Date(s + 'T00:00:00Z'); return shift(s, -((t.getUTCDay() + 6) % 7)); };
   const have = new Set(live(d?.lifts).map(l => l.date).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x || '')).map(wk));
-  let w = wk(localNow(d).date), cur = 0;
+  // a week with an injury in it can't break the run (same rule as streakWeeks in the app)
+  const t = localNow(d).date, hurt = live(d?.injuries).filter(i => i.start);
+  const paused = w => hurt.some(i => i.start <= shift(w, 6) && (i.end || t) >= w);
+  const days = [...have].sort();
+  let w = wk(t), cur = 0;
   if (!have.has(w)) w = shift(w, -7);
-  while (have.has(w)) { cur++; w = shift(w, -7); }
+  while (days.length && w >= days[0] && (have.has(w) || paused(w))) { if (have.has(w)) cur++; w = shift(w, -7); }
   let best = 0, run = 0, prev = null;
-  for (const x of [...have].sort()) { run = prev && shift(prev, 7) === x ? run + 1 : 1; best = Math.max(best, run); prev = x; }
+  for (const x of days) {
+    let next = prev && shift(prev, 7);
+    while (next && next < x && paused(next)) next = shift(next, 7);
+    run = next === x ? run + 1 : 1; best = Math.max(best, run); prev = x;
+  }
   return { cur, best };
 }
 const likeInfo = (key, meId) => ({ likes: db.prepare('SELECT COUNT(*) n FROM likes WHERE target = ?').get(key).n, liked: !!db.prepare('SELECT 1 FROM likes WHERE target = ? AND user_id = ?').get(key, meId) });

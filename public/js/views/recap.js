@@ -4,13 +4,10 @@ import { A, sheet, icon, toast } from '../ui.js';
 import { esc, num, prettyDate, wUnit } from '../util.js';
 import { index, prsFor, setPRs, liftVolume, liftSets, liftReps, liftMinutes, exInfo, isWork, e1rm, fmtLoad, setText, U, muscleColor } from '../lift.js';
 import { sound, buzz } from '../fx.js';
+import { levelOf, xpAt, rankOf, levelUpText } from '../ranks.js';
 
-// ---------- XP + levels (just for fun) ----------
+// ---------- XP (levels and what they mean live in ranks.js) ----------
 export const xpFor = l => Math.round(40 + liftSets(l) * 6 + liftVolume(l) / 50 + prsFor(l.id).length * 50);
-const levelOf = xp => Math.floor(Math.sqrt(xp / 120)) + 1;
-const xpAt = lv => 120 * (lv - 1) ** 2;
-const TITLES = ['Rookie', 'Iron Novice', 'Gym Regular', 'Plate Collector', 'Barbell Knight', 'Iron Warrior', 'Strength Hunter', 'Steel Titan', 'Legend', 'Mythic Lifter'];
-const titleOf = lv => TITLES[Math.min(TITLES.length - 1, Math.floor((lv - 1) / 3))];
 
 const THINGS = [[150000, 'blue whale', 'blue whales', '🐋'], [6000, 'elephant', 'elephants', '🐘'], [1500, 'car', 'cars', '🚗'], [500, 'horse', 'horses', '🐎'], [400, 'grand piano', 'grand pianos', '🎹'], [100, 'fridge', 'fridges', '🧊'], [20, 'dog', 'dogs', '🐕']];
 export function funFact(kg) {
@@ -66,10 +63,10 @@ export function openRecap(id, { fresh = false } = {}) {
     </div>
     <div class="recap-fun" style="--d:4">${fact.emoji} ${esc(fact.text)} lifted!</div>
     <div class="recap-xp" style="--d:5">
-      <div class="row between"><b>Level ${lvA} · ${titleOf(lvA)}</b><span class="xp-gain">+${st.gained} XP</span></div>
+      <div class="row between"><b>Level ${lvA} · ${rankOf(lvA).name}</b><span class="xp-gain">+${st.gained} XP</span></div>
       <div class="xp-bar"><div style="--from:${lvA > lvB ? 0 : Math.max(0, pctB)}%;--to:${Math.min(100, pctA)}%"></div></div>
       <div class="muted tiny">${num(st.after - xpAt(lvA))} / ${num(xpAt(lvA + 1) - xpAt(lvA))} XP to level ${lvA + 1}</div>
-      ${lvA > lvB ? `<div class="level-up">⬆️ Level up! You reached <b>level ${lvA}</b>${titleOf(lvA) !== titleOf(lvB) ? ` and the rank of <b>${titleOf(lvA)}</b>` : ''}</div>` : ''}
+      ${lvA > lvB ? `<div class="level-up">⬆️ Level up! You reached <b>level ${lvA}</b>${levelUpText(lvB, lvA)}</div>` : ''}
     </div>
     ${st.prs.length ? `<div class="recap-prs"><div class="section-label">${icon('medal', 14)} ${st.prs.length} personal record${st.prs.length === 1 ? '' : 's'}</div>
       ${st.prs.map((p, i) => `<div class="rpr" style="--d:${6 + i}"><span class="rpr-medal">🥇</span><span class="grow"><b>${esc(p.ex)}</b><div class="tiny muted">${esc(p.kind)}</div></span><b>${p.kind === 'Most reps' ? p.v : p.kind === 'Longest time' ? p.v + 's' : fmtLoad(p.v) + ' ' + wu}</b></div>`).join('')}</div>` : ''}
@@ -127,7 +124,7 @@ export async function recapImage(l) {
   }
   // level + footer
   const fy = H - 128;
-  g.fillStyle = 'rgba(255,255,255,.7)'; g.font = font(700, 30); g.fillText(`Level ${lv} · ${titleOf(lv)}  ·  +${st.gained} XP`, 72, fy);
+  g.fillStyle = 'rgba(255,255,255,.7)'; g.font = font(700, 30); g.fillText(`Level ${lv} · ${rankOf(lv).name}  ·  +${st.gained} XP`, 72, fy);
   roundRect(g, 72, fy + 24, W - 144, 16, 8); g.fillStyle = 'rgba(255,255,255,.12)'; g.fill();
   const pct = Math.min(1, (st.after - xpAt(lv)) / (xpAt(lv + 1) - xpAt(lv)));
   roundRect(g, 72, fy + 24, Math.max(16, (W - 144) * pct), 16, 8); const xg = g.createLinearGradient(72, 0, W - 72, 0); xg.addColorStop(0, '#30d158'); xg.addColorStop(1, '#ffd60a'); g.fillStyle = xg; g.fill();

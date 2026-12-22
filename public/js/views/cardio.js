@@ -1,9 +1,11 @@
 // Cardio: GPS runs (pick a run type, one Start button, live distance/time/pace/calories),
-// cardio machines with an intensity timer, and a shareable finish card with the route.
+// cardio machines with an intensity timer, and a shareable finish card with the route on a street map.
 import { S, get, add } from '../store.js';
-import { A, sheet, sheetHead, toast, icon, seg, confirmBox } from '../ui.js';
+import { A, sheet, sheetHead, toast, icon, iconPath, seg, confirmBox } from '../ui.js';
 import { esc, num, r0, r1, dstr, uid } from '../util.js';
 import { currentWeight } from '../calc.js';
+import { feed, metres, simplify, fitView } from '../geo.js';
+import { drawStreets, drawRoute, drawRouteMap, liveMap, MAP_CREDIT } from '../map.js';
 
 // ---------- units + formatting ----------
 const KM_MI = 1.609344;
@@ -76,46 +78,6 @@ async function fetchWeather(lat, lon) {
   } catch { return null; }
 }
 
-// ---------- geometry ----------
-const RAD = Math.PI / 180;
-function hav(a, b) { // points [t, lat, lon, ...]
-  const dLat = (b[1] - a[1]) * RAD, dLon = (b[2] - a[2]) * RAD;
-  const s = Math.sin(dLat / 2) ** 2 + Math.cos(a[1] * RAD) * Math.cos(b[1] * RAD) * Math.sin(dLon / 2) ** 2;
-  return 2 * 6371000 * Math.asin(Math.sqrt(s));
-}
-/** Douglas–Peucker on [lat, lon, brk] keeping ≤ max points. */
-function simplify(route, max = 500) {
-  if (route.length <= 3) return route;
-  const lat0 = route[0][0] * RAD, k = Math.cos(lat0);
-  const xy = route.map(([la, lo]) => [lo * RAD * k * 6371000, la * RAD * 6371000]);
-  const run = tol => {
-    const keep = new Uint8Array(route.length); keep[0] = keep[route.length - 1] = 1;
-    route.forEach((p, i) => { if (p[2]) { keep[i] = 1; if (i) keep[i - 1] = 1; } });
-    const st = [[0, route.length - 1]];
-    while (st.length) {
-      const [a, b] = st.pop(); let md = 0, mi = -1;
-      const [ax, ay] = xy[a], [bx, by] = xy[b], dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy) || 1e-9;
-      for (let i = a + 1; i < b; i++) { const d = Math.abs(dy * xy[i][0] - dx * xy[i][1] + bx * ay - by * ax) / L; if (d > md) { md = d; mi = i; } }
-      if (md > tol && mi > 0) { keep[mi] = 1; st.push([a, mi], [mi, b]); }
-    }
-    return route.filter((_, i) => keep[i]);
-  };
-  let tol = 2, out = run(tol);
-  while (out.length > max && tol < 200) { tol *= 1.6; out = run(tol); }
-  return out;
-}
-/** Fit a route ([lat, lon, brk]) into a w×h box; returns screen points [x, y, brk]. */
-function project(route, w, h, padX, padY = padX) {
-  if (!route || route.length < 2) return null;
-  const lat0 = route.reduce((a, p) => a + p[0], 0) / route.length, k = Math.cos(lat0 * RAD);
-  const xs = route.map(p => p[1] * k), ys = route.map(p => -p[0]);
-  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
-  const s = Math.min((w - 2 * padX) / (maxX - minX || 1e-9), (h - 2 * padY) / (maxY - minY || 1e-9));
-  const ox = (w - (maxX - minX) * s) / 2, oy = (h - (maxY - minY) * s) / 2;
-  return route.map((p, i) => [ox + (xs[i] - minX) * s, oy + (ys[i] - minY) * s, p[2]]);
-}
-const svgPath = pts => pts.map((p, i) => `${i === 0 || p[2] ? 'M' : 'L'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('');
-
 // ---------- voice ----------
 function say(text) {
   if (S().settings.voice === false || !('speechSynthesis' in window)) return;
@@ -127,7 +89,11 @@ const spokenTime = sec => { const m = Math.floor(sec / 60), s = Math.round(sec %
 let wake = null;
 async function keepAwake() { try { if (!wake || wake.released) wake = await navigator.wakeLock?.request('screen'); } catch { } }
 function letSleep() { try { wake?.release(); } catch { } wake = null; }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (R || M)) keepAwake(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') { saveRun(true); return; }
+  if (R || M) keepAwake();
+  if (activeRun()) { stopGPS(); startGPS(); } // iPhone can leave location asleep after the phone was locked
+});
 
 // =====================================================================
 // GPS RUN
@@ -156,24 +122,16 @@ function onFix(pos) {
   if (!G.weather && !G.wxBusy) { G.wxBusy = true; fetchWeather(c.latitude, c.longitude).then(w => { G.weather = w; G.wxBusy = false; if (R && !R.weather) R.weather = w; refreshRun(); }); }
   if (!R || R.done || R.paused || t < R.start) { refreshRun(); return; }
   if (c.accuracy > 40) { refreshRun(); return; }
-  const p = [t, +c.latitude.toFixed(6), +c.longitude.toFixed(6), c.altitude != null && (c.altitudeAccuracy ?? 99) < 25 ? Math.round(c.altitude * 10) / 10 : null];
-  const last = R.pts[R.pts.length - 1];
-  if (!last || R.brk) { if (last) p[4] = 1; R.brk = false; R.pts.push(p); saveRun(); refreshRun(); return; }
-  const d = hav(last, p), dt = (t - last[0]) / 1000;
-  if (dt <= 0) return;
-  const t0 = runType(R.type), maxV = t0.walk ? 4.5 : 11;
-  if (d / dt > maxV && dt < 30) return;                 // a GPS jump, not you
-  if (d < Math.max(4, c.accuracy * 0.4)) { refreshRun(); return; } // standing still / jitter
-  const dAlt = p[3] != null && last[3] != null ? p[3] - last[3] : 0;
-  // climb with a 3 m dead-band so GPS altitude noise doesn't add up
-  if (p[3] != null) {
-    if (R.altRef == null) R.altRef = p[3];
-    else if (p[3] - R.altRef >= 3) { R.gain += p[3] - R.altRef; R.altRef = p[3]; }
-    else if (R.altRef - p[3] >= 3) R.altRef = p[3];
-  }
-  R.dist += d;
-  R.kcal += segKcal(d, dt, dAlt, kgNow(), t0);
+  const t0 = runType(R.type), last = R.pts[R.pts.length - 1];
+  const step = feed(R, { t, lat: c.latitude, lon: c.longitude, acc: c.accuracy, alt: c.altitude, altAcc: c.altitudeAccuracy }, { walk: !!t0.walk, last, restart: !!R.brk });
+  R.brk = false;
+  if (!step) { refreshRun(); return; } // standing still, or a GPS jump
+  const { p, d, dt } = step;
   R.pts.push(p);
+  if (d && dt) {
+    R.dist += d;
+    R.kcal += segKcal(d, dt, p[3] != null && last[3] != null ? p[3] - last[3] : 0, kgNow(), t0);
+  }
   // splits every km / mile
   while (R.dist >= (R.splits.length + 1) * unitM()) {
     const now = movingSec(t);
@@ -217,7 +175,7 @@ function currentPace() {
   if (!R || R.pts.length < 2) return null;
   const now = R.pts[R.pts.length - 1][0];
   let d = 0, i = R.pts.length - 1;
-  while (i > 0 && now - R.pts[i - 1][0] <= 30000 && !R.pts[i][4]) { d += hav(R.pts[i - 1], R.pts[i]); i--; }
+  while (i > 0 && now - R.pts[i - 1][0] <= 30000 && !R.pts[i][4]) { d += metres(R.pts[i - 1][1], R.pts[i - 1][2], R.pts[i][1], R.pts[i][2]); i--; }
   const dt = (now - R.pts[i][0]) / 1000;
   return dt >= 8 && d > 10 ? dt / (d / 1000) : null; // sec per km
 }
@@ -231,7 +189,7 @@ function paintRun(root) {
   set('.rn-cur', cp ? fmtPace(cp, 1) : '–');
   set('.rn-avg', fmtPace(sec, km));
   set('.rn-kcal', num(liveKcal()));
-  set('.rn-gain', num(metric() ? R.gain : R.gain * 3.281));
+  set('.rn-gain', R.alt ? num(metric() ? R.gain : R.gain * 3.281) : '–');
   const f = G.fix, gEl = root.querySelector('.rn-gps');
   if (gEl) { const ok = f && f.acc <= 25 && Date.now() - f.t < 15000; gEl.className = 'rn-gps gps ' + (G.err ? 'bad' : ok ? 'ok' : 'wait'); gEl.textContent = G.err ? 'GPS off' : ok ? 'GPS' : 'Weak GPS'; }
   const sig = `${R.splits.length}/${R.laps.length}`;
@@ -239,17 +197,17 @@ function paintRun(root) {
   root.dataset.sig = sig;
   const map = root.querySelector('.rn-map');
   if (map) {
-    const n = R.pts.length;
-    if (map.dataset.n !== String(n)) { map.dataset.n = n; map.innerHTML = routeSVG(R.pts.map(p => [p[1], p[2], p[4]]), 340, 220); }
+    live = live || liveMap();
+    // the dot is the smoothed position, so it sits on the line instead of jumping around it
+    const at = R.paused ? null : R.flt && R.pts.length ? [R.flt.lat, R.flt.lon] : f ? [f.lat, f.lon] : null;
+    map.classList.toggle('on', live.paint(map, R.pts.map(p => [p[1], p[2], p[4] || 0]), at, isLight()));
+    set('.rn-empty span', G.err || 'Finding you on the map…');
+    set('.map-note', live.note);
   }
 }
-function routeSVG(route, w, h) {
-  const pts = project(route, w, h, 18);
-  if (!pts) return `<div class="rn-empty">${icon('walk', 22)}<span>Your route draws here as you move</span></div>`;
-  const e = pts[pts.length - 1];
-  return `<svg viewBox="0 0 ${w} ${h}" class="route-svg"><path d="${svgPath(pts)}" class="route-glow"/><path d="${svgPath(pts)}" class="route-line"/>
-    <circle cx="${pts[0][0]}" cy="${pts[0][1]}" r="5" class="route-start"/><circle cx="${e[0]}" cy="${e[1]}" r="6.5" class="route-end"/></svg>`;
-}
+let live = null; // the live map, kept while the run screen redraws around it
+const isLight = () => document.documentElement.dataset.theme === 'light';
+const creditHTML = `<a class="map-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">${MAP_CREDIT}</a>`;
 
 export function openRunLive() {
   if (!R) return;
@@ -271,7 +229,7 @@ export function openRunLive() {
         <div><b class="rn-gain">0</b><span>Climb ${metric() ? 'm' : 'ft'}</span></div>
         <div><b>${R.weather ? tempTxt(R.weather.c) : '–'}</b><span>${R.weather ? esc(WX(R.weather.code)) : 'Temp'}</span></div>
       </div>
-      <div class="rn-map card" data-n="-1"></div>
+      <div class="rn-map card"><div class="rn-empty">${icon('walk', 22)}<span>Finding you on the map…</span></div><span class="map-note"></span>${creditHTML}</div>
       ${lapRows ? `<div class="card">${lapRows}</div>` : ''}
       ${splitRows ? `<div class="card">${splitRows}</div>` : ''}
       ${R.paused ? `<div class="center muted small" style="margin:8px 0">Paused</div>` : ''}
@@ -297,20 +255,22 @@ async function finishRun(sh) {
   }
   const t = runType(R.type);
   const sec = movingSec(), minutes = r1(sec / 60);
-  const route = simplify(R.pts.map(p => [+p[1].toFixed(5), +p[2].toFixed(5), p[4] ? 1 : 0]));
+  const route = simplify(R.pts.map(p => [+p[1].toFixed(5), +p[2].toFixed(5), p[4] || 0]));
   const kcal = r0(liveKcal());
   const rec = {
     id: uid(), date: dstr(new Date(R.start)), name: t.label, kind: t.hiit ? 'hiit' : 'cardio', minutes, modality: t.mod || 'Run',
     distance: Math.round(toU(km) * 100) / 100, distanceKm: Math.round(km * 1000) / 1000, kcal, rpe: null, avgHr: null,
     zoneMin: { [t.zone]: minutes }, runType: t.id,
-    gps: { route, splits: R.splits, laps: R.laps, gain: Math.round(R.gain), weather: R.weather, start: R.start, end: Date.now(), sec: Math.round(sec), unit: distU() },
+    gps: { route, splits: R.splits, laps: R.laps, gain: R.alt ? Math.round(R.gain) : null, weather: R.weather, start: R.start, end: Date.now(), sec: Math.round(sec), unit: distU() },
   };
   add('workouts', rec); const id = rec.id;
   endRun(); sh.close();
   say(`Run complete. ${num(toU(km), 2)} ${metric() ? 'kilometers' : 'miles'} in ${spokenTime(sec)}.`);
   setTimeout(() => openCardioShare(id, { fresh: true }), 250);
 }
-function endRun() { R = null; localStorage.removeItem(RUN_KEY); stopGPS(); letSleep(); clearInterval(runTick); window.dispatchEvent(new Event('pf:render')); }
+function endRun() { R = null; live = null; localStorage.removeItem(RUN_KEY); stopGPS(); letSleep(); clearInterval(runTick); window.dispatchEvent(new Event('pf:render')); }
+// the app was closed or reloaded in the middle of a run: carry on recording without waiting for a tap
+if (activeRun() && !R.paused) { startGPS(); keepAwake(); }
 
 // =====================================================================
 // CARDIO MACHINES
@@ -415,7 +375,7 @@ export function cardioStartHTML() {
   if (r) return `<button class="next-card live" data-a="${A(openRunLive)}"><span class="next-ic">${icon('walk', 22)}</span><span class="grow"><b>${esc(runType(r.type).label)} in progress</b><span class="small muted">${num(toU(r.dist / 1000), 2)} ${distU()} · ${fmtTime(movingSec())}</span></span><span class="pill solid">Resume</span></button>`;
   if (m) return `<button class="next-card live" data-a="${A(openMachineLive)}"><span class="next-ic">${glyph(machine(m.id), 22)}</span><span class="grow"><b>${esc(machine(m.id).label)}</b><span class="small muted">${m.started ? fmtTime(machSec()) : 'Ready to start'}</span></span><span class="pill solid">Resume</span></button>`;
   return `<div class="cardio-start">
-    <button class="cs-btn" data-a="${A(openRunSetup)}"><span class="cs-ic">${icon('walk', 24)}</span><b>Outdoor run</b><span>GPS distance, pace & route</span></button>
+    <button class="cs-btn" data-a="${A(openRunSetup)}"><span class="cs-ic">${icon('walk', 24)}</span><b>Outdoor run</b><span>Run, walk or hike with a live map</span></button>
     <button class="cs-btn" data-a="${A(openMachines)}"><span class="cs-ic">${glyph(MACHINES[0], 24)}</span><b>Cardio machine</b><span>Treadmill, bike, rower…</span></button></div>`;
 }
 
@@ -423,26 +383,61 @@ const STYLES = [{ v: 'dark', label: 'Dark' }, { v: 'light', label: 'Light' }, { 
 /** Finish screen: the share card preview plus Share / Save. */
 export function openCardioShare(id, { fresh = false } = {}) {
   const w = get('workouts', id); if (!w) return;
-  const st = { style: localStorage.getItem('pf:cardStyle') || 'dark', url: '', blob: null };
+  const st = { style: localStorage.getItem('pf:cardStyle') || 'dark', url: '', blob: null, node: null, busy: true, note: '' };
+  let turn = 0;
+  const place = (sh, node) => {
+    st.node = node; node.className = 'share-img'; node.setAttribute('role', 'img'); node.setAttribute('aria-label', shareAlt(w));
+    const box = sh.body.querySelector('.share-prev'); if (box) { box.textContent = ''; box.append(node); }
+  };
   const draw = async sh => {
-    sh.body.querySelector('.share-prev')?.classList.add('busy');
-    st.blob = await cardioImage(w, st.style);
-    sh.body.querySelector('.share-prev')?.classList.remove('busy');
+    const mine = ++turn, stale = () => mine !== turn || sh.closed, mapped = hasRoute(w) && st.style !== 'clear', o = {};
+    st.busy = true; st.note = '';
+    if (mapped) { const quick = await cardCanvas(w, st.style, { streets: false }); if (stale()) return; place(sh, quick); } // the route right away, streets when they arrive
+    const cv = await cardCanvas(w, st.style, o);
+    if (stale()) return;
+    place(sh, cv);
+    const blob = await new Promise(res => cv.toBlob(res, 'image/png')); // the slow part: the picture to share
+    if (stale()) return;
+    const url = URL.createObjectURL(blob), img = new Image(); img.src = url;
+    try { await img.decode(); } catch { }
+    if (stale()) { URL.revokeObjectURL(url); return; }
     if (st.url) URL.revokeObjectURL(st.url);
-    st.url = URL.createObjectURL(st.blob);
-    const img = sh.body.querySelector('.share-img'); if (img) img.src = st.url;
+    st.url = url; st.blob = blob; st.busy = false;
+    if (mapped && !o.full) st.note = 'Part of the map didn’t load. Open this again when you’re online.';
+    place(sh, img); // a real picture, so it can also be saved with a long press
+    sh.update();
   };
   const s = sheet(sh => {
-    const g = w.gps;
+    const g = w.gps, km = w.distanceKm, temp = g?.weather?.c;
     return `${sheetHead(fresh ? 'Nice work!' : w.name, sh)}<div class="pad">
-      <div class="share-prev ${st.style === 'clear' ? 'checker' : ''}"><img class="share-img" alt="Share card" ${st.url ? `src="${st.url}"` : ''}></div>
-      ${seg(STYLES, st.style, v => { st.style = v; localStorage.setItem('pf:cardStyle', v); sh.update(); draw(sh); }, 'mini')}
-      <div class="row gap mt"><button class="btn grow" data-a="${A(() => shareBlob(st.blob, w))}">${icon('upload', 18)} Share</button></div>
+      <div class="share-prev ${st.style === 'clear' ? 'checker' : ''}"></div>
+      ${st.note ? `<p class="muted small center">${st.note}</p>` : ''}
+      ${seg(STYLES, st.style, v => { st.style = v; localStorage.setItem('pf:cardStyle', v); draw(sh); sh.update(); }, 'mini')}
+      <div class="row gap mt"><button class="btn grow" ${st.busy ? 'disabled' : ''} data-a="${A(() => shareBlob(st.blob, w))}">${icon('upload', 18)} ${st.busy ? 'Getting it ready…' : 'Share'}</button></div>
+      ${hasRoute(w) ? `<p class="muted tiny center">${st.style === 'clear' ? 'No streets on this one, just your route.' : 'The map shows where you started and finished. “For photos” leaves the streets out.'}</p>` : ''}
+      ${g ? `<div class="grid3 mt"><div class="stat"><div class="stat-l">Avg pace</div><div class="stat-v">${fmtPace(g.sec, km)}<span class="muted small"> /${distU()}</span></div></div>
+        <div class="stat"><div class="stat-l">Calories</div><div class="stat-v">${num(w.kcal)}</div></div>
+        <div class="stat"><div class="stat-l">${temp != null ? esc(WX(g.weather.code)) : 'Weather'}</div><div class="stat-v">${temp != null ? tempTxt(temp) : '–'}</div></div></div>` : ''}
       ${g?.splits?.length ? `<div class="section-label">Splits</div><div class="card">${g.splits.map((x, i) => `<div class="row between recov-row"><span>${g.unit === 'km' ? 'Km' : 'Mile'} ${i + 1}</span><b>${fmtTime(x - (g.splits[i - 1] || 0))}</b></div>`).join('')}</div>` : ''}
       ${g?.laps?.length ? `<div class="section-label">Laps</div><div class="card">${g.laps.map((l, i) => { const p = g.laps[i - 1] || { t: 0, d: 0 }; return `<div class="row between recov-row"><span>Lap ${i + 1}</span><span class="muted small">${num(toU((l.d - p.d) / 1000), 2)} ${distU()} · ${fmtTime(l.t - p.t)}</span></div>`; }).join('')}</div>` : ''}
       </div>`;
   }, { full: true, onClose: () => { if (st.url) URL.revokeObjectURL(st.url); } });
+  s.afterRender = () => { if (st.node) place(s, st.node); };
   draw(s);
+}
+const hasRoute = w => w.gps?.route?.length > 1;
+/** "1h 30m", or "24m 10s" under an hour */
+const longTime = sec => { const m = Math.floor(sec / 60), h = Math.floor(m / 60); return h ? `${h}h ${m % 60}m` : `${m}m ${Math.round(sec % 60)}s`; };
+const climbTxt = g => (g.gain == null ? '–' : metric() ? `${num(g.gain)} m` : `${num(g.gain * 3.281)} ft`);
+const shareAlt = w => (w.gps ? `${w.name}: ${num(toU(w.distanceKm || 0), 2)} ${distU()} in ${longTime(w.gps.sec)}, elevation gain ${climbTxt(w.gps)}` : `${w.name} share card`);
+/** A small map of a finished route for the history list. It is drawn once the list is on the page. */
+export function routeThumbHTML(w) {
+  if (!hasRoute(w)) return '';
+  setTimeout(() => document.querySelectorAll('canvas[data-route]:not(.drawn)').forEach(cv => {
+    const r = get('workouts', cv.dataset.route)?.gps?.route; if (!r) return;
+    cv.classList.add('drawn'); drawRouteMap(cv, r, { light: isLight() });
+  }), 0);
+  return `<button class="route-thumb" aria-label="Open the route map" data-a="${A(() => openCardioShare(w.id))}"><canvas data-route="${w.id}"></canvas><span class="map-credit">${MAP_CREDIT}</span></button>`;
 }
 async function shareBlob(blob, w) {
   if (!blob) return;
@@ -455,8 +450,9 @@ async function shareBlob(blob, w) {
   } catch (e) { if (e?.name !== 'AbortError') toast('Could not share'); }
 }
 
-/** 1080×1350 (Instagram portrait) PNG of a cardio session. */
-export async function cardioImage(w, style = 'dark') {
+/** The finish card of a cardio session as a 1080×1350 (Instagram portrait) canvas. */
+export async function cardCanvas(w, style = 'dark', opts = {}) {
+  if (hasRoute(w)) return routeCard(w, style, opts);
   const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const x = cv.getContext('2d');
   const clear = style === 'clear', light = style === 'light';
@@ -481,32 +477,18 @@ export async function cardioImage(w, style = 'dark') {
   const head = `${when.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' }).toUpperCase()} · ${when.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
   x.fillText(head.split('').join(String.fromCharCode(8202)), 80, 118);
   x.fillStyle = fg; x.font = F(800, 92); x.fillText(w.name || 'Cardio', 76, 216);
-  // centrepiece: route, or intensity ring for machines
+  // centrepiece: intensity ring
   const top = 270, boxH = 610;
-  if (g?.route?.length > 1) {
-    const pts = project(g.route, W, boxH, 120, 50).map(p => [p[0], p[1] + top, p[2]]);
-    const path = () => { x.beginPath(); pts.forEach((p, i) => (i === 0 || p[2] ? x.moveTo(p[0], p[1]) : x.lineTo(p[0], p[1]))); };
-    x.lineJoin = x.lineCap = 'round';
-    const grad = x.createLinearGradient(pts[0][0], pts[0][1], pts[pts.length - 1][0], pts[pts.length - 1][1]);
-    grad.addColorStop(0, '#30d158'); grad.addColorStop(0.5, '#64d2ff'); grad.addColorStop(1, light ? '#0a84ff' : '#ffffff');
-    if (!light) { x.save(); x.shadowColor = 'rgba(100,210,255,.55)'; x.shadowBlur = 40; x.strokeStyle = grad; x.lineWidth = 16; path(); x.stroke(); x.restore(); }
-    x.strokeStyle = grad; x.lineWidth = 12; path(); x.stroke();
-    const s0 = pts[0], e = pts[pts.length - 1];
-    x.fillStyle = '#30d158'; x.beginPath(); x.arc(s0[0], s0[1], 15, 0, 7); x.fill();
-    x.fillStyle = light ? '#0b0b0c' : '#fff'; x.beginPath(); x.arc(e[0], e[1], 17, 0, 7); x.fill();
-    x.fillStyle = light ? '#fff' : '#0b0b0c'; x.beginPath(); x.arc(e[0], e[1], 7, 0, 7); x.fill();
-  } else {
-    const cx = W / 2, cy = top + boxH / 2, rad = 230, lw = 44;
-    const lv = mc?.lvlSec || [0, sec, 0], tot = lv.reduce((a, b) => a + b, 0) || 1;
-    x.lineWidth = lw; x.lineCap = 'round';
-    x.strokeStyle = light ? 'rgba(0,0,0,.08)' : 'rgba(255,255,255,.08)'; x.beginPath(); x.arc(cx, cy, rad, 0, Math.PI * 2); x.stroke();
-    let a0 = -Math.PI / 2;
-    lv.forEach((v, i) => { if (!v) return; const a1 = a0 + v / tot * Math.PI * 2; x.strokeStyle = LEVEL_HEX[i]; x.beginPath(); x.arc(cx, cy, rad, a0 + 0.04, Math.max(a0 + 0.05, a1 - 0.04)); x.stroke(); a0 = a1; });
-    x.textAlign = 'center'; x.fillStyle = fg; x.font = F(800, 120); x.fillText(fmtTime(sec), cx, cy + 30);
-    x.fillStyle = mute; x.font = F(700, 30); x.fillText(M0 ? M0.label.toUpperCase() : 'CARDIO', cx, cy + 86);
-    if (mc) { x.font = F(600, 26); const legend = LEVELS.map((l, i) => lv[i] ? `${l} ${Math.round(lv[i] / 60)}m` : '').filter(Boolean).join('   '); x.fillText(legend, cx, cy + 128); }
-    x.textAlign = 'left';
-  }
+  const cx = W / 2, cy = top + boxH / 2, rad = 230, lw = 44;
+  const lv = mc?.lvlSec || [0, sec, 0], tot = lv.reduce((a, b) => a + b, 0) || 1;
+  x.lineWidth = lw; x.lineCap = 'round';
+  x.strokeStyle = light ? 'rgba(0,0,0,.08)' : 'rgba(255,255,255,.08)'; x.beginPath(); x.arc(cx, cy, rad, 0, Math.PI * 2); x.stroke();
+  let a0 = -Math.PI / 2;
+  lv.forEach((v, i) => { if (!v) return; const a1 = a0 + v / tot * Math.PI * 2; x.strokeStyle = LEVEL_HEX[i]; x.beginPath(); x.arc(cx, cy, rad, a0 + 0.04, Math.max(a0 + 0.05, a1 - 0.04)); x.stroke(); a0 = a1; });
+  x.textAlign = 'center'; x.fillStyle = fg; x.font = F(800, 120); x.fillText(fmtTime(sec), cx, cy + 30);
+  x.fillStyle = mute; x.font = F(700, 30); x.fillText(M0 ? M0.label.toUpperCase() : 'CARDIO', cx, cy + 86);
+  if (mc) { x.font = F(600, 26); const legend = LEVELS.map((l, i) => lv[i] ? `${l} ${Math.round(lv[i] / 60)}m` : '').filter(Boolean).join('   '); x.fillText(legend, cx, cy + 128); }
+  x.textAlign = 'left';
   // stats
   const temp = g?.weather?.c;
   const cells = g ? [
@@ -531,5 +513,43 @@ export async function cardioImage(w, style = 'dark') {
   x.fillStyle = fg; x.font = F(900, 34); x.fillText('ProFactor', 80, H - 64);
   x.fillStyle = mute; x.font = F(600, 26); x.textAlign = 'right';
   x.fillText(g ? `${g.splits?.length ? `${g.splits.length} split${g.splits.length === 1 ? '' : 's'} · ` : ''}${w.kind === 'hiit' ? 'HIIT' : 'Cardio'}` : 'Cardio machine', W - 80, H - 66); x.textAlign = 'left';
-  return new Promise(res => cv.toBlob(res, 'image/png'));
+  return cv;
+}
+
+/** The finish card for GPS cardio: your route over the street map, fading into distance, time and climb. */
+async function routeCard(w, style, opts) {
+  const W = 1080, H = 1350, scale = 3, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const x = cv.getContext('2d'), clear = style === 'clear', light = style === 'light', g = w.gps;
+  const fg = light ? '#000' : '#fff', mute = light ? 'rgba(0,0,0,.55)' : 'rgba(255,255,255,.66)', back = light ? '255,255,255' : '0,0,0';
+  const F = (wt, px) => `${wt} ${px}px -apple-system, "SF Pro Display", "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
+  // the route stays in the top part, clear of the text
+  const v = fitView(g.route, W / scale, H / scale, { t: 34, r: 34, b: 176, l: 34 });
+  if (!clear) {
+    x.fillStyle = light ? '#e9e9ed' : '#0f0f11'; x.fillRect(0, 0, W, H);
+    if (opts.streets !== false) opts.full = await drawStreets(x, v, { light, scale, labelsTo: 262 });
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    const f = x.createLinearGradient(0, 560, 0, H);
+    f.addColorStop(0, `rgba(${back},0)`); f.addColorStop(0.36, `rgba(${back},.72)`); f.addColorStop(0.62, `rgba(${back},.93)`); f.addColorStop(1, `rgba(${back},1)`);
+    x.fillStyle = f; x.fillRect(0, 560, W, H - 560);
+  } else { x.shadowColor = 'rgba(0,0,0,.45)'; x.shadowBlur = 18; }
+  drawRoute(x, v, g.route, { light, scale, width: 4.2, outline: !clear });
+  // name and date
+  const start = new Date(g.start || Date.parse(w.date + 'T12:00:00')), hr = start.getHours();
+  const part = hr < 5 ? 'Night' : hr < 12 ? 'Morning' : hr < 17 ? 'Afternoon' : hr < 21 ? 'Evening' : 'Night';
+  const own = !RUN_TYPES.some(t => t.label === w.name), title = own ? w.name : `${part} ${w.name.charAt(0).toLowerCase()}${w.name.slice(1)}`;
+  x.textBaseline = 'alphabetic'; x.textAlign = 'left';
+  x.save(); x.translate(74, 850); x.scale(2.6, 2.6); x.strokeStyle = fg; x.lineWidth = 2; x.lineCap = x.lineJoin = 'round'; x.stroke(new Path2D(iconPath('walk'))); x.restore();
+  x.fillStyle = fg; x.textAlign = 'right'; x.font = F(900, 40); x.fillText('ProFactor', W - 80, 900); x.textAlign = 'left';
+  let size = 76; x.font = F(800, size); while (x.measureText(title).width > W - 160 && size > 40) x.font = F(800, size -= 4);
+  x.fillText(title, 77, 1004);
+  x.fillStyle = mute; x.font = F(600, 30);
+  x.fillText(`${start.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })} · ${start.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`, 80, 1056);
+  // summary
+  [['Distance', `${num(toU(w.distanceKm || 0), 2)} ${distU()}`], ['Time', longTime(g.sec)], ['Elev gain', climbTxt(g)]].forEach(([l, val], i) => {
+    const cx = [80, 432, 760][i];
+    x.fillStyle = mute; x.font = F(600, 32); x.fillText(l, cx, 1160);
+    x.fillStyle = fg; x.font = F(800, val.length > 8 ? 56 : 66); x.fillText(val, cx, 1232);
+  });
+  if (!clear) { x.fillStyle = mute; x.font = F(500, 19); x.fillText(MAP_CREDIT, 80, H - 40); }
+  return cv;
 }

@@ -30,6 +30,7 @@ A personal nutrition coach + VO2 max trainer + friend challenges, built as an in
 
 **VO2 max training**
 - 17 workouts: Norwegian 4×4 (3/4/5 reps), 30/30s, 10×1 min, Tabata, 10-20-30, pyramid, 5×5, sprint intervals, threshold, hills, bodyweight HIIT circuit, Zone 2 (30/45/60), Cooper test
+- Outdoor runs, walks and hikes: GPS route drawn live over a street map, smoothed distance and climb, splits, and a finish card with distance, time and elevation gain. Map data © OpenStreetMap contributors, tiles from OpenFreeMap / OpenMapTiles
 - 5 multi-week programs (VO2 Max Builder, Norwegian 4×4, HIIT Starter, Time-Crunched, Polarized Base) with schedule + progress
 - Full-screen interval timer: voice cues, beeps, zone-colored screen, target heart-rate range, keeps screen awake
 - VO2 max tests: Cooper 12-min, 1.5-mile, Rockport walk, race result (VDOT), resting HR, watch/lab value

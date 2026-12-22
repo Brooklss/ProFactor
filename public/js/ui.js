@@ -226,6 +226,7 @@ const P = {
   bandage: 'M10 10h.01M10 14h.01M14 10h.01M14 14h.01M6 6v12M18 6v12M4 6h16a2 2 0 012 2v8a2 2 0 01-2 2H4a2 2 0 01-2-2V8a2 2 0 012-2z',
   layers: 'M12 2l10 5-10 5L2 7l10-5zM2 17l10 5 10-5M2 12l10 5 10-5',
 };
+export const iconPath = name => P[name] || P.dots;
 export function icon(name, size = 22, cls = '') {
   return `<svg class="ic ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${P[name] || P.dots}"/></svg>`;
 }

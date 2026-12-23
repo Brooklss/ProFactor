@@ -256,12 +256,14 @@ export function heatmap(days, { weeks = 17, start, end, color = 'var(--ok)', lab
     const i = inRange.findIndex(x => x >= v); const q = (i < 0 ? inRange.length - 1 : i) / (inRange.length - 1);
     return q < 0.25 ? 1 : q < 0.5 ? 2 : q < 0.75 ? 3 : 4;
   };
-  const cols = []; let active = 0;
+  const cols = []; let active = 0, shown = -1;
   for (const d = new Date(s0); d <= lastCol;) {
+    // a month is named over its first Monday, so the day right under a name always belongs to that month
     let cells = '', mLabel = '';
+    const next = new Date(d); next.setDate(next.getDate() + 7);
+    if (d.getMonth() !== shown && !(cols.length === 0 && next.getMonth() !== d.getMonth() && next <= lastCol)) { mLabel = d.toLocaleDateString(undefined, { month: 'short' }); shown = d.getMonth(); }
     for (let r = 0; r < 7; r++, d.setDate(d.getDate() + 1)) {
       const k = ds(d), v = days[k] || 0, fut = k > ds(endD);
-      if (d.getDate() === 1 || (cols.length === 0 && r === 0)) mLabel = d.toLocaleDateString(undefined, { month: 'short' });
       if (v > 0 && !fut) active++;
       const txt = fut ? '' : (detail ? detail(k, v) : label ? label(k, v) : `${k}: ${v}`);
       cells += fut ? '<i class="hm-c fut"></i>' : `<button class="hm-c l${lvlOf(v)}${k === todayS ? ' today' : ''}" data-t="${esc(txt)}" aria-label="${esc(txt)}"></button>`;

@@ -132,6 +132,7 @@ input[type=date].input { min-height: 46px; }
 .seg.scroll { overflow-x: auto; scrollbar-width: none; } .seg.scroll::-webkit-scrollbar { display: none; }
 .seg.under { background: none; padding: 0; gap: 18px; border-bottom: 1px solid var(--line); border-radius: 0; margin-bottom: 16px; }
 .seg.under button { flex: 0 0 auto; padding: 10px 0; border-radius: 0; background: none; border-bottom: 2px solid transparent; margin-bottom: -1px; font-size: 15px; }
+.seg.under button:first-child { margin-left: auto; } .seg.under button:last-child { margin-right: auto; }
 .seg.under button.on { background: none; color: var(--text); border-bottom-color: var(--text); }
 .row-btn .seg.mini { margin: 0; }
 
@@ -501,11 +502,14 @@ input[type=date].input { min-height: 46px; }
 /* heatmap v2: tappable grid, follows the selected range, long ranges scroll sideways */
 .heatmap2 { container-type: inline-size; }
 .heatmap2 { --cs: clamp(14px, calc((100cqi - 22px) / var(--w) - 4px), 30px); }
-.hm-wrap { display: flex; gap: 4px; }
+.hm-wrap { display: flex; gap: 4px; justify-content: center; }
+.hm-wrap::after { content: ''; flex: 0 9999 14px; } /* balances the day letters, so the squares sit in the middle; gives way when space is tight */
 .hm-days, .hm-col { display: flex; flex-direction: column; gap: 4px; flex: none; }
 .hm-days i { height: var(--cs); width: 14px; font-style: normal; font-size: 10px; font-weight: 600; color: var(--muted); display: flex; align-items: center; }
 .hm-m { height: 14px; font-size: 10px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: visible; width: var(--cs); }
-.hm-scroll { overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; display: flex; flex-direction: row-reverse; }
+.hm-days .hm-m { width: 14px; }
+.hm-col:last-child .hm-m { margin-left: min(0px, calc(var(--cs) - 22px)); }
+.hm-scroll { overflow-x: auto; scrollbar-width: none; flex: 0 1 auto; min-width: 0; display: flex; flex-direction: row-reverse; padding: 0 2px 2px; margin: 0 -2px -2px; } /* 2px of room so the ring around a tapped day isn't cut off */
 .hm-scroll::-webkit-scrollbar { display: none; }
 .hm-cols { display: flex; gap: 4px; flex: none; margin-right: auto; }
 .hm-c { width: var(--cs); height: var(--cs); border-radius: calc(var(--cs) / 4); background: var(--track); display: block; padding: 0; border: 0; }
@@ -516,7 +520,7 @@ input[type=date].input { min-height: 46px; }
 .hm-c.l4 { background: var(--hc); }
 .hm-c.today { box-shadow: inset 0 0 0 2px var(--text); }
 .hm-c.sel { box-shadow: 0 0 0 2px var(--text); }
-.hm-detail { margin-top: 10px; min-height: 18px; font-weight: 600; }
+.hm-detail { margin-top: 10px; min-height: 18px; font-weight: 600; text-align: center; }
 .heatmap2 .hm-legend i.l1 { background: color-mix(in srgb, var(--hc) 30%, var(--track)); } .heatmap2 .hm-legend i.l2 { background: color-mix(in srgb, var(--hc) 55%, var(--track)); }
 .heatmap2 .hm-legend i.l3 { background: color-mix(in srgb, var(--hc) 78%, var(--track)); } .heatmap2 .hm-legend i.l4 { background: var(--hc); }
 /* weekly summary rows */
@@ -910,7 +914,7 @@ input[type=date].input { min-height: 46px; }
   .d-narrow { max-width: 520px; }
   .card { margin-bottom: 16px; }
   .tiles { gap: 12px; }
-  .seg.under, .seg.tabs { max-width: 640px; }
+  .seg.tabs { max-width: 640px; }
   .d-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
   .d-kpis .card { margin: 0; }
   .d-kpi .tile-v { font-size: 28px; }

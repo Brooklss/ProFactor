@@ -1,8 +1,10 @@
 // Settings: profile, goal & program, targets, preferences, account, data.
 import { S, setSingle, getAuth, apiFetch, exportJSON, replaceAll, merge, resetAll, list, add, sync, syncStatus } from '../store.js';
 import { A, sheet, sheetHead, toast, icon, seg, confirmBox, promptBox } from '../ui.js';
-import { esc, num, r0, r1, today, kgTo, toKg, wUnit, fmtHeight, cmTo, toCm, mlTo, toMl, waterUnit, DOW_LONG, DOW, ago } from '../util.js';
-import { ACTIVITY, DIETS, PROTEIN_LEVELS, recommendTargets, targetsOn, currentWeight, ageOf, buildCheckin, tdeeOn } from '../calc.js';
+import { esc, num, r0, r1, today, fmtHeight, cmTo, toCm, mlTo, toMl, waterUnit, DOW_LONG, DOW, ago } from '../util.js';
+import { ACTIVITY, DIETS, PROTEIN_LEVELS, recommendTargets, targetsOn, ageOf, buildCheckin, tdeeOn } from '../calc.js';
+import { goalLabel } from '../goals.js';
+import { openGoal } from './goal.js';
 import { authHTML, signOut, showRecovery, startGoogle } from './friends.js';
 import { openImport } from './import.js';
 import { openHealth, usesHealth } from './health.js';
@@ -19,7 +21,7 @@ export function openSettings() {
     const row = (ic, label, val, fn) => `<button class="row-btn" data-a="${A(fn)}">${icon(ic, 18)}<span class="grow">${label}</span><span class="muted small">${val}</span>${icon('chevR', 16)}</button>`;
     return `${sheetHead('Settings', sh)}<div class="pad">
       <div class="section-label">Plan</div>
-      ${row('target', 'Goal', plan.goal === 'maintain' ? 'Maintain' : `${plan.goal === 'lose' ? 'Lose' : 'Gain'} ${plan.ratePct}%/wk`, () => openGoal(sh))}
+      ${row('target', 'Goal', goalLabel(plan), () => openGoal(sh))}
       ${row('book', 'Program', plan.program === 'manual' ? 'Manual' : 'Coached', () => openProgramSettings(sh))}
       ${row('chart', 'Diet & protein', `${DIETS[plan.diet]?.label || 'Balanced'} · ${PROTEIN_LEVELS[plan.protein]?.label || 'Moderate'}`, () => openProgramSettings(sh))}
       ${row('clock', 'Calorie shifting', plan.shift?.days?.length ? `+${plan.shift.kcal} on ${plan.shift.days.map(d => DOW[d]).join(', ')}` : 'Off', () => openShift(sh))}
@@ -68,31 +70,6 @@ export function openSettings() {
       <p class="muted tiny center mt">ProFactor · personal nutrition & fitness coach</p>
     </div>`;
   }, { full: true });
-}
-
-function openGoal(parent) {
-  const p = S().profile, plan = { ...S().plan };
-  const u = p.units || 'imperial';
-  const st = { goal: plan.goal, rate: plan.ratePct ?? 0.5, target: plan.targetWeightKg ? r1(kgTo(plan.targetWeightKg, u)) : '' };
-  sheet(sh => {
-    const kg = currentWeight() || p.weightKg;
-    const perWk = st.rate / 100 * kg;
-    return `${sheetHead('Goal', sh)}<div class="pad">
-      ${seg([{ v: 'lose', label: 'Lose' }, { v: 'maintain', label: 'Maintain' }, { v: 'gain', label: 'Gain' }], st.goal, v => { st.goal = v; st.rate = v === 'gain' ? 0.25 : v === 'lose' ? 0.5 : 0; sh.update(); })}
-      ${st.goal !== 'maintain' ? `<label class="field"><span>Target weight (${wUnit(u)})</span><input class="input" type="number" inputmode="decimal" value="${esc(st.target)}" data-in="${A(el => { st.target = el.value; })}"></label>
-      <label class="field"><span>Rate: ${num(st.rate, 2)}% of body weight / week ≈ ${num(kgTo(perWk, u), 2)} ${wUnit(u)}/wk</span>
-        <input type="range" min="${st.goal === 'gain' ? 0.1 : 0.2}" max="${st.goal === 'gain' ? 0.75 : 1.25}" step="0.05" value="${st.rate}" data-ch="${A(el => { st.rate = Number(el.value); sh.update(); })}"></label>
-      <p class="muted small">${rateAdvice(st.goal, st.rate)}</p>` : '<p class="muted">Your targets will match your expenditure to keep your weight stable.</p>'}
-      <button class="btn block mt" data-a="${A(() => {
-        const np = { ...S().plan, goal: st.goal, ratePct: st.goal === 'maintain' ? 0 : st.rate, targetWeightKg: st.target ? toKg(Number(st.target), u) : null };
-        setSingle('plan', np); add('checkins', buildCheckin()); toast('Goal updated · new targets set'); sh.close(); parent.update();
-      })}">Save goal</button></div>`;
-  });
-}
-export function rateAdvice(goal, rate) {
-  if (goal === 'lose') return rate <= 0.4 ? 'Gentle: easiest to sustain, best muscle retention.' : rate <= 0.75 ? 'Moderate: a solid balance of speed and comfort.' : 'Aggressive: faster, but expect more hunger. Keep protein high and lift weights.';
-  if (goal === 'gain') return rate <= 0.25 ? 'Lean gain: minimizes fat gain. Ideal for experienced lifters.' : 'Faster gain: good for beginners or those who struggle to eat enough.';
-  return '';
 }
 
 function openProgramSettings(parent) {

@@ -7,7 +7,7 @@ const AUTH = 'pf:auth';
 // Keyed collections: each record carries `u` (updated ms) and optional `del` tombstone.
 export const COLLECTIONS = ['entries', 'weights', 'bodyfat', 'measurements', 'water', 'steps', 'notes', 'foods', 'recipes',
   'savedMeals', 'workouts', 'vo2tests', 'checkins', 'dayflags', 'fasts', 'favorites', 'photosMeta', 'achievements',
-  'lifts', 'routines', 'exercises', 'exphotos', 'health', 'waterEvents', 'injuries'];
+  'lifts', 'routines', 'exercises', 'exphotos', 'health', 'waterEvents', 'injuries', 'blocks'];
 // Collections that used to exist and are deleted wherever they're found (the habit tracker was removed).
 const REMOVED = ['habits', 'habitLog'];
 // Whole-object last-write-wins singletons.

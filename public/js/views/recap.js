@@ -2,7 +2,8 @@
 import { S, get, getAuth } from '../store.js';
 import { A, sheet, icon, toast } from '../ui.js';
 import { esc, num, prettyDate, wUnit } from '../util.js';
-import { index, prsFor, setPRs, liftVolume, liftSets, liftReps, liftMinutes, exInfo, isWork, e1rm, fmtLoad, setText, U, muscleColor } from '../lift.js';
+import { index, prsFor, setPRs, liftVolume, liftSets, liftReps, liftMinutes, exInfo, isWork, bestSetOf, fmtLoad, setText, U, muscleColor } from '../lift.js';
+import { hardSets, fmtSets } from '../intensity.js';
 import { sound, buzz } from '../fx.js';
 import { levelOf, xpAt, rankOf, levelUpText } from '../ranks.js';
 
@@ -23,7 +24,7 @@ function stats(l) {
   const gained = xpFor(l);
   const prs = prsFor(l.id);
   const muscles = {};
-  for (const e of l.ex || []) { const m = exInfo(e.n).muscle; muscles[m] = (muscles[m] || 0) + e.sets.filter(isWork).length; }
+  for (const e of l.ex || []) { const m = exInfo(e.n).muscle; muscles[m] = (muscles[m] || 0) + hardSets(e.sets); }
   return { nth: i + 1, before, gained, after: before + gained, prs, muscles: Object.entries(muscles).sort((a, b) => b[1] - a[1]), vol: liftVolume(l), sets: liftSets(l), reps: liftReps(l), min: liftMinutes(l) };
 }
 
@@ -71,7 +72,7 @@ export function openRecap(id, { fresh = false } = {}) {
     ${st.prs.length ? `<div class="recap-prs"><div class="section-label">${icon('medal', 14)} ${st.prs.length} personal record${st.prs.length === 1 ? '' : 's'}</div>
       ${st.prs.map((p, i) => `<div class="rpr" style="--d:${6 + i}"><span class="rpr-medal">🥇</span><span class="grow"><b>${esc(p.ex)}</b><div class="tiny muted">${esc(p.kind)}</div></span><b>${p.kind === 'Most reps' ? p.v : p.kind === 'Longest time' ? p.v + 's' : fmtLoad(p.v) + ' ' + wu}</b></div>`).join('')}</div>` : ''}
     <div class="section-label">Muscles worked</div>
-    <div class="chip-row">${st.muscles.map(([m, n]) => `<span class="chip mini"><i class="zdot" style="background:${muscleColor(m)}"></i> ${esc(m)} · ${n}</span>`).join('')}</div>
+    <div class="chip-row">${st.muscles.map(([m, n]) => `<span class="chip mini"><i class="zdot" style="background:${muscleColor(m)}"></i> ${esc(m)} · ${fmtSets(n)}</span>`).join('')}</div>
     <div class="recap-actions">
       <button class="btn block" data-a="${A(() => shareRecap(l))}">${icon('upload', 16)} Share recap</button>
       <button class="btn ghost block" data-a="${A(() => sh.close())}">Done</button>
@@ -111,7 +112,7 @@ export async function recapImage(l) {
   let y = 748;
   // PRs or top exercises
   const rows = st.prs.length ? st.prs.slice(0, 4).map(p => ['🥇', p.ex, `${p.kind === 'Most reps' ? p.v + ' reps' : p.kind === 'Longest time' ? p.v + 's' : fmtLoad(p.v) + ' ' + wu}`, p.kind])
-    : (l.ex || []).slice(0, 4).map(e => { const w = e.sets.filter(isWork); const b = w.reduce((m, s) => (e1rm(s.w, s.r) > e1rm(m?.w, m?.r) ? s : m), w[0]); return ['•', e.n, b ? setText(b, exInfo(e.n).type, u) : '', `${w.length} sets`]; });
+    : (l.ex || []).slice(0, 4).map(e => { const w = e.sets.filter(isWork), b = bestSetOf(e.sets); return ['•', e.n, b ? setText(b, exInfo(e.n).type, u) : '', `${w.length} sets`]; });
   g.fillStyle = st.prs.length ? '#ffd60a' : 'rgba(255,255,255,.6)'; g.font = font(800, 30);
   g.fillText(st.prs.length ? `${st.prs.length} PERSONAL RECORD${st.prs.length === 1 ? '' : 'S'}` : 'TOP EXERCISES', 72, y); y += 30;
   for (const [ic, name, val, sub] of rows) {

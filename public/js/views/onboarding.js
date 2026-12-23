@@ -1,14 +1,15 @@
 // First-run setup.
 import { S, setSingle, put, add, batch, getAuth, sync, isOnboarded } from '../store.js';
 import { A, seg, toast, icon } from '../ui.js';
-import { esc, num, r0, r1, today, toKg, kgTo, wUnit } from '../util.js';
+import { esc, num, r0, r1, today, toKg, wUnit } from '../util.js';
 import { ACTIVITY, DIETS, PROTEIN_LEVELS, initialTdee, macrosFor, goalDelta, calorieFloor, ageOf } from '../calc.js';
 import { authHTML } from './friends.js';
-import { rateAdvice } from './settings.js';
+import { phasePlan, proteinFor } from '../goals.js';
+import { goalPickerHTML } from './goal.js';
 
 const o = {
   step: 0, units: 'imperial', name: '', sex: 'male', birthDate: '', ft: 5, inch: 9, cm: 175, weight: '', bf: '', activity: 'moderate',
-  goal: 'lose', rate: 0.5, target: '', diet: 'balanced', protein: 'moderate',
+  phase: 'keep', rate: 0.5, target: '', diet: 'balanced', protein: 'high',
 };
 const rerender = () => window.dispatchEvent(new Event('pf:render'));
 const next = () => { o.step++; rerender(); window.scrollTo(0, 0); };
@@ -55,12 +56,8 @@ function body() {
 function goal() {
   const kg = toKg(Number(o.weight), o.units);
   return `<h1 class="ob-title">Your goal</h1>
-    ${seg([{ v: 'lose', label: 'Lose fat' }, { v: 'maintain', label: 'Maintain' }, { v: 'gain', label: 'Build muscle' }], o.goal, v => { o.goal = v; o.rate = v === 'gain' ? 0.25 : 0.5; rerender(); })}
-    ${o.goal !== 'maintain' ? `<label class="field mt"><span>Goal weight (${wUnit(o.units)})</span><input class="input" type="number" inputmode="decimal" value="${esc(o.target)}" data-in="${A(el => { o.target = el.value; })}"></label>
-      <label class="field"><span>Rate: <b>${num(o.rate, 2)}%</b> of body weight per week ≈ <b>${num(kgTo(o.rate / 100 * kg, o.units), 2)} ${wUnit(o.units)}/wk</b></span>
-      <input type="range" min="${o.goal === 'gain' ? 0.1 : 0.2}" max="${o.goal === 'gain' ? 0.75 : 1.25}" step="0.05" value="${o.rate}" data-ch="${A(el => { o.rate = Number(el.value); rerender(); })}"></label>
-      <p class="muted small">${rateAdvice(o.goal, o.rate)}</p>` : '<p class="muted mt">Targets will track your expenditure to keep your weight steady while you improve body composition and fitness.</p>'}
-    <button class="btn block big mt" data-a="${A(next)}">Continue</button>`;
+    ${goalPickerHTML(o, { kg, u: o.units, update: rerender, labels: [{ v: 'lose', label: 'Lose fat' }, { v: 'maintain', label: 'Same weight' }, { v: 'gain', label: 'Build muscle' }] })}
+    <button class="btn block big mt" data-a="${A(() => { o.protein = proteinFor(o.phase, 'moderate') || 'moderate'; next(); })}">Continue</button>`;
 }
 function diet() {
   return `<h1 class="ob-title">How you like to eat</h1>
@@ -74,14 +71,14 @@ function summary() {
   const kg = p.weightKg;
   const bf = Number(o.bf) || null;
   const tdee = initialTdee({ ...p }, kg);
-  const plan = { goal: o.goal, ratePct: o.goal === 'maintain' ? 0 : o.rate, diet: o.diet, protein: o.protein };
+  const plan = { ...phasePlan(o.phase, o.rate), phaseStart: today(), diet: o.diet, protein: o.protein };
   const cal = Math.max(calorieFloor(p), tdee + goalDelta(plan, kg));
   const m = macrosFor(cal, kg, plan, p);
   return `<h1 class="ob-title">Your starting plan</h1>
     <div class="card pad center"><div class="muted small">Daily calories</div><div class="vo2-big">${num(m.cal)}</div>
     <div class="macro-split mt"><div><div class="mval p">${m.p} g</div><div class="mlab">Protein</div></div><div><div class="mval c">${m.c} g</div><div class="mlab">Carbs</div></div><div><div class="mval f">${m.f} g</div><div class="mlab">Fat</div></div></div></div>
     <div class="card pad"><div class="row between"><span>Estimated expenditure</span><b>${num(tdee)} kcal</b></div>
-    <div class="row between"><span>Daily ${cal < tdee ? 'deficit' : 'surplus'}</span><b>${num(Math.abs(cal - tdee))} kcal</b></div></div>
+    ${Math.abs(cal - tdee) < 1 ? '' : `<div class="row between"><span>Daily ${cal < tdee ? 'deficit' : 'surplus'}</span><b>${num(Math.abs(cal - tdee))} kcal</b></div>`}</div>
     <p class="muted small">Log your food and weigh in most mornings. Each week your check-in recalculates expenditure from real results and adjusts these numbers.</p>
     <button class="btn block big mt" data-a="${A(() => {
       batch(() => {

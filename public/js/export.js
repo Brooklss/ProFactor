@@ -12,7 +12,7 @@ const n0 = v => (v == null || v === '' || !isFinite(+v) ? '' : Math.round(+v));
 const pad = x => String(x).padStart(2, '0');
 const stamp = ms => { if (!ms) return ''; const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const byDate = arr => [...arr].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || (a.t || a.start || 0) - (b.t || b.start || 0));
-const SET_TYPE = { w: 'Warm-up', n: 'Normal', d: 'Drop set', f: 'Failure' };
+const SET_TYPE = { w: 'Warm-up', n: 'Normal', d: 'Drop set', f: 'Failure', l: 'Lengthened partials' };
 
 export function buildWorkbook() {
   const st = S();
@@ -63,10 +63,10 @@ export function buildWorkbook() {
   if (lifts.length) {
     sheets.push({ name: 'Workouts', rows: [['Date', 'Workout', 'Started', 'Finished', 'Minutes', 'Exercises', 'Work sets', 'Reps', 'Volume (kg)', 'Volume (lb)', 'Notes'],
       ...lifts.map(l => [l.date, l.title || 'Workout', stamp(l.start), stamp(l.end), n0(liftMinutes(l)), (l.ex || []).length, liftSets(l), liftReps(l), n0(liftVolume(l)), n0(liftVolume(l) * LB), l.notes || ''])] });
-    const rows = [['Date', 'Workout', 'Exercise', 'Muscle', 'Equipment', 'Set', 'Set type', 'Weight (kg)', 'Weight (lb)', 'Reps', 'Seconds', 'Distance (m)', 'RPE', 'Est. 1RM (kg)', 'Exercise note']];
+    const rows = [['Date', 'Workout', 'Exercise', 'Muscle', 'Equipment', 'Set', 'Set type', 'Weight (kg)', 'Weight (lb)', 'Reps', 'Partials after', 'Seconds', 'Distance (m)', 'RPE', 'Est. 1RM (kg)', 'Exercise note']];
     for (const l of lifts) for (const e of l.ex || []) {
       const info = exInfo(e.n); let k = 0;
-      for (const s of e.sets || []) rows.push([l.date, l.title || 'Workout', e.n, info.muscle, info.equip, isWork(s) ? ++k : 'W', SET_TYPE[s.t] || 'Normal', n1(s.w), s.w ? n1(s.w * LB) : '', n0(s.r), n0(s.sec), n0(s.dist), s.rpe || '', s.w > 0 && s.r > 0 ? n1(e1rm(s.w, s.r)) : '', e.note || '']);
+      for (const s of e.sets || []) rows.push([l.date, l.title || 'Workout', e.n, info.muscle, info.equip, isWork(s) ? ++k : 'W', SET_TYPE[s.t] || 'Normal', n1(s.w), s.w ? n1(s.w * LB) : '', n0(s.r), s.p || '', n0(s.sec), n0(s.dist), s.rpe || '', s.w > 0 && s.r > 0 && s.t !== 'l' ? n1(e1rm(s.w, s.r)) : '', e.note || '']);
     }
     sheets.push({ name: 'Sets', rows });
   }

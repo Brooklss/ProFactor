@@ -152,6 +152,7 @@ export function openBarSettings() {
       <div class="field"><span>Plates your gym has (${wu(u)})</span><div class="chip-row">${all.map(p => `<button class="chip ${gs.plates.includes(p) ? 'on' : ''}" data-a="${A(() => { const cur = gymSettings(u).plates; const next = cur.includes(p) ? cur.filter(x => x !== p) : [...cur, p].sort((a, b) => b - a); if (!next.length) return toast('Keep at least one plate'); saveU({ plates: next }); s.update(); })}">${p}</button>`).join('')}</div></div>
       <div class="section-label">Logging</div>
       <div class="row-btn">${icon('chart', 18)}<span class="grow">Rate each set (RPE / RIR)<div class="muted tiny">Adds an RPE column to every exercise. You can also turn it on per exercise.</div></span><input type="checkbox" class="toggle" ${gs.rpe ? 'checked' : ''} data-ch="${A(el => save({ rpe: el.checked }))}"></div>
+      <div class="row-btn">${icon('bolt', 18)}<span class="grow">Suggest drops and partials<div class="muted tiny">Ways to go past failure on the last set, when they’d help.</div></span><input type="checkbox" class="toggle" ${gs.push ? 'checked' : ''} data-ch="${A(el => save({ push: el.checked }))}"></div>
     </div>`;
   });
 }

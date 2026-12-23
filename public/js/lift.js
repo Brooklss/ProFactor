@@ -3,6 +3,9 @@
 import { S, list, ver, put } from './store.js';
 import { today, addDays, dayDiff, dstr, parseD, kgTo, r1, wUnit } from './util.js';
 import { estimateMax, profileOf, weightFor, midReps, defaultRange, oneDumbbell, bodyShare } from './estimate.js';
+import { setLoad, hardSets, freshSets, isPushed, suits, nextFinisher } from './intensity.js';
+import { blockWeek, ramp, FOCUS_MUSCLES } from './blocks.js';
+import { phaseOf } from './goals.js';
 import { AREAS, SEVERITY, injuryName, riskOf, lightLoad, easeSteps, easeStage, weeksInRow, weekPaused } from './injury.js';
 
 // name|muscle|equipment|type   type: wr = weight×reps, bw = bodyweight reps (+ optional load), dur = seconds, car = distance/time
@@ -360,7 +363,15 @@ export function e1rm(w, r) {
   return w * (1 + Math.min(r, 20) / 30);
 }
 export const isWork = s => s.t !== 'w';
-export const setVol = s => (s.w > 0 && s.r > 0 ? s.w * s.r : 0);
+/** Full-range working sets: the ones that count for records and strength. Sets of only partials are kept apart. */
+export const isFull = s => s.t !== 'w' && s.t !== 'l';
+const fullVol = s => (s.w > 0 && s.r > 0 ? s.w * s.r : 0);
+export const setVol = setLoad;
+/** The set to show for an exercise: its best full set by estimated max, or its best set of partials when there was nothing else. */
+export function bestSetOf(sets) {
+  const work = sets.filter(isFull), from = work.length ? work : sets.filter(isWork);
+  return from.reduce((b, s) => (e1rm(s.w, s.r) > e1rm(b?.w, b?.r) ? s : b), from[0]);
+}
 export function exVolume(ex) { return ex.sets.filter(isWork).reduce((a, s) => a + setVol(s), 0); }
 export function liftVolume(l) { return (l.ex || []).reduce((a, e) => a + exVolume(e), 0); }
 export function liftSets(l) { return (l.ex || []).reduce((a, e) => a + e.sets.filter(isWork).length, 0); }
@@ -379,20 +390,20 @@ export function index() {
     const found = [];
     for (const [ei, e] of (l.ex || []).entries()) {
       const key = norm(e.n);
-      const work = e.sets.filter(s => isWork(s) && (s.w > 0 || s.r > 0 || s.sec > 0));
-      if (!work.length) continue;
+      const work = e.sets.filter(s => isFull(s) && (s.w > 0 || s.r > 0 || s.sec > 0)), lp = e.sets.filter(s => s.t === 'l' && s.r > 0);
+      if (!work.length && !lp.length) continue;
       let best = 0, top = 0, bestSet = null, maxReps = 0, bestSetVol = 0, maxSec = 0;
       for (const s of work) {
         const v = e1rm(s.w, s.r);
         if (v > best) { best = v; bestSet = s; }
         if ((s.w || 0) > top) top = s.w;
         if ((s.r || 0) > maxReps) maxReps = s.r;
-        if (setVol(s) > bestSetVol) bestSetVol = setVol(s);
+        if (fullVol(s) > bestSetVol) bestSetVol = fullVol(s);
         if ((s.sec || 0) > maxSec) maxSec = s.sec;
       }
-      const h = { liftId: l.id, ei, date: l.date, start: l.start || 0, title: l.title, sets: e.sets, work, best, top, bestSet, maxReps, bestSetVol, maxSec, pain: e.pain, light: e.light, vol: exVolume(e), reps: work.reduce((a, s) => a + (s.r || 0), 0) };
+      const h = { liftId: l.id, ei, date: l.date, start: l.start || 0, title: l.title, sets: e.sets, work, lp, best, top, bestSet, maxReps, bestSetVol, maxSec, pain: e.pain, light: e.light, vol: exVolume(e), reps: work.concat(lp).reduce((a, s) => a + (s.r || 0) + (s.p || 0), 0) };
       const prev = byEx.get(key);
-      if (prev?.length) {
+      if (prev?.some(x => x.work.length)) {
         const rec = prev.rec;
         if (best > rec.best + 0.01) found.push({ ex: e.n, kind: 'Est. 1RM', v: best });
         if (top > rec.top + 0.01) found.push({ ex: e.n, kind: 'Heaviest weight', v: top });
@@ -403,7 +414,7 @@ export function index() {
         const mark = (st, k) => { if (!st) return; const key = `${l.id}|${ei}|${e.sets.indexOf(st)}`; if (!setPR.has(key)) setPR.set(key, []); setPR.get(key).push(k); };
         if (best > rec.best + 0.01) mark(bestSet, '1RM');
         if (top > rec.top + 0.01) mark(work.find(st => st.w === top), 'Weight');
-        if (bestSetVol > rec.bestSetVol + 0.01) mark(work.find(st => setVol(st) === bestSetVol), 'Volume');
+        if (bestSetVol > rec.bestSetVol + 0.01) mark(work.find(st => fullVol(st) === bestSetVol), 'Volume');
         if (!top && maxReps > rec.maxReps) mark(work.find(st => st.r === maxReps), 'Reps');
         if (maxSec > rec.maxSec && rec.maxSec > 0) mark(work.find(st => st.sec === maxSec), 'Time');
       }
@@ -423,6 +434,8 @@ export const history = name => index().byEx.get(norm(name)) || [];
 export const prsFor = liftId => index().prs.get(liftId) || [];
 /** Which records a logged set broke (empty if none): e.g. ['1RM', 'Weight']. */
 export const setPRs = (liftId, ei, si) => index().setPR.get(`${liftId}|${ei}|${si}`) || [];
+/** The latest session with full-range sets in it. */
+export const lastFull = (name, beforeStart = Infinity) => { const h = history(name).filter(x => x.start < beforeStart && x.work.length); return h[h.length - 1] || null; };
 export const lastSession = (name, beforeStart = Infinity) => { const h = history(name).filter(x => x.start < beforeStart); return h[h.length - 1] || null; };
 
 /** Best weight lifted for each rep count 1–12 (rep-max table). */
@@ -460,7 +473,7 @@ const bodyKg = () => { const w = list('weights').filter(x => x.kg > 0).sort((a, 
 function doneLifts(beforeStart) {
   const out = [], bw = bodyKg(), now = beforeStart === Infinity ? Date.now() : beforeStart;
   for (const h of index().byEx.values()) {
-    const past = h.filter(x => x.start < beforeStart && !x.light); // sessions held back by an injury say nothing about strength
+    const past = h.filter(x => x.start < beforeStart && !x.light && x.work.length); // sessions held back by an injury say nothing about strength
     const last = past[past.length - 1];
     if (!last) continue;
     const info = exInfo(h.name), share = info.type === 'bw' ? bodyShare(h.name) : 0;
@@ -495,7 +508,7 @@ function firstTime(name, target, beforeStart, todaySets) {
     return { kind: 'new', r: Math.min(can, 20), range, from: est.from, msg: `First time. Estimated from your ${from}. Stop 1–2 reps before you would fail.` };
   }
   // a set already done today says more than any estimate
-  const did = (todaySets || []).filter(s => isWork(s) && s.done && s.w > 0 && s.r > 0);
+  const did = (todaySets || []).filter(s => (!s.t || s.t === 'n' || s.t === 'f') && s.done && s.w > 0 && s.r > 0);
   const set = did[did.length - 1];
   if (set) {
     if (set.r >= range.lo && set.r <= range.hi) return { kind: 'new', w: set.w, r: set.r, range, adj: true, msg: `Good starting weight. Stay here and stop 1–2 reps before you would fail.` };
@@ -522,7 +535,7 @@ function firstTime(name, target, beforeStart, todaySets) {
  * target: { lo, hi } rep range; null uses the routine's range, then the recent reps.
  * todaySets: sets already done in the running workout (only used the first time on an exercise).
  * asIs: ignore injuries (the user chose to train it normally).
- * Returns { kind: 'add'|'reps'|'sets'|'hold'|'new'|'deload', w, r, range, msg } with w in kg.
+ * Returns { kind: 'add'|'reps'|'sets'|'hold'|'same'|'new'|'deload', w, r, range, msg } with w in kg ('same': matching last time is the goal).
  * With an injury: 'light' (it hurts), 'near' (it works the sore area another way) or 'ease' (building back up).
  */
 export function suggest(name, target, beforeStart = Infinity, todaySets = null, { asIs = false } = {}) {
@@ -536,7 +549,7 @@ export function suggest(name, target, beforeStart = Infinity, todaySets = null, 
   }
   if (ease) return easingIn(name, info, ease, target);
   const sg = nextStep(name, target, beforeStart, todaySets);
-  const last = risk && lastSession(name, beforeStart);
+  const last = risk && lastFull(name, beforeStart);
   if (!sg || !last || sg.kind === 'new') return sg;
   // trains the sore area without the movements that hurt: no pushing up, no "you're stuck"
   const step = stepKg(info.equip, S().profile?.units || 'imperial'), sore = last.pain >= 4 && last.top > step && !assisted(name);
@@ -547,11 +560,11 @@ export function suggest(name, target, beforeStart = Infinity, todaySets = null, 
 /** The usual advice, with no injury in the way. */
 function nextStep(name, target, beforeStart, todaySets) {
   const u = S().profile?.units || 'imperial';
-  const hist = history(name).filter(x => x.start < beforeStart);
+  const all = history(name).filter(x => x.start < beforeStart), hist = all.filter(x => x.work.length);
   const last = hist[hist.length - 1];
   if (!target?.lo) target = routineRange(name);
-  if (!last) return firstTime(name, target, beforeStart, todaySets);
-  const info = exInfo(name);
+  if (!last) return all.length ? nextPartials(name, target, all[all.length - 1]) : firstTime(name, target, beforeStart, todaySets);
+  const info = exInfo(name), blk = blockOn(beforeStart), focus = !!blk?.b.focus.includes(info.muscle);
   const work = last.work.filter(s => s.r > 0);
   if (!work.length) return null;
   if (info.type === 'bw' && !work.some(s => s.w > 0)) {
@@ -560,7 +573,9 @@ function nextStep(name, target, beforeStart, todaySets) {
     return { kind: 'reps', r: best + 1, msg: `Beat last time: aim for ${best + 1}+ reps on your top set, stopping 1–2 before you would fail.` };
   }
   const topW = Math.max(...work.map(s => s.w || 0));
-  const topSets = work.filter(s => (s.w || 0) === topW);
+  // sets done after going past failure are tired ones: they don't decide whether you're ready for more weight
+  const fresh = freshSets(last.sets).filter(s => s.r > 0 && (s.w || 0) === topW);
+  const topSets = fresh.length ? fresh : work.filter(s => (s.w || 0) === topW);
   const lastReps = topSets.map(s => s.r), minR = Math.min(...lastReps);
   const range = target?.lo ? { lo: target.lo, hi: target.hi } : inferRange(lastReps);
   const step = stepKg(info.equip, u);
@@ -574,6 +589,8 @@ function nextStep(name, target, beforeStart, todaySets) {
     const w = stepDown(weightFor(last.best, 8, 1), step);
     if (w < topW) return { kind: 'hold', w, r: 8, range, msg: `Sets of ${Math.max(...lastReps)} mostly train strength. For muscle growth, go lighter and do ${range.lo}–${range.hi} hard reps.` };
   }
+  // the last week of a specialization block is an easy one for the muscle that got the extra work
+  if (focus && blk.easy && topW > 0) return { kind: 'deload', w: roundLoad(topW * 0.9, u), r: range.lo, range, msg: `Easy week to finish your ${info.muscle.toLowerCase()} block: 10% lighter, half the sets, and stop well short of failure.` };
   // a small weight makes the next step a big jump, so earn it with extra reps first
   const next = roundLoad(topW + step, u), jump = topW > 0 ? next / topW - 1 : 0;
   const need = jump >= 0.15 ? Math.ceil(30 * ((next / topW) * (1 + range.lo / 30) - 1)) : 0;
@@ -587,9 +604,17 @@ function nextStep(name, target, beforeStart, todaySets) {
     return { kind: 'add', w: next, r: range.lo, range, msg: `You hit ${goal}+ reps on every set. Add weight and aim for ${range.lo === range.hi ? range.lo : `${range.lo}–${range.hi}`} reps.` };
   }
   const rpes = topSets.map(s => +s.rpe).filter(x => x > 0);
-  const easy = rpes.length > 0 && rpes.reduce((a, b) => a + b, 0) / rpes.length <= 7;
+  const failed = topSets.some(s => s.t === 'f' || isPushed(last.sets, last.sets.indexOf(s)));
+  const easy = !failed && rpes.length > 0 && rpes.reduce((a, b) => a + b, 0) / rpes.length <= 7;
   if (stalled && !easy) {
+    // holding strength is the win while another muscle gets the work, or while you're losing weight
+    if (blk && !focus) return { kind: 'same', w: topW, r: minR, range, msg: `Your ${blk.b.focus.join(' and ').toLowerCase()} come${blk.b.focus.length > 1 || /s$/.test(blk.b.focus[0]) ? '' : 's'} first right now. Matching last time is enough here.` };
+    if (S().plan?.goal === 'lose' && !focus) {
+      const drop = Math.round((1 - last.best / recent[0].best) * 100);
+      return { kind: 'same', w: topW, r: drop >= 5 ? minR : Math.min(goal, minR + 1), range, msg: drop >= 5 ? `Down about ${drop}% in 4 sessions while you’re losing weight. Keep the weight heavy and do one set less. If other lifts drop too, slow the cut.` : 'Holding this while you lose weight is a good sign you’re keeping muscle. Keep it heavy, and don’t add sets.' };
+    }
     const n = weeklySets(info.muscle);
+    if (n < 10 && focus) return { kind: 'reps', w: topW, r: Math.min(goal, minR + 1), range, msg: `Your ${info.muscle.toLowerCase()} block is adding the sets. Keep this weight and chase one more rep.` };
     if (n < 10 && work.length < 5) return { kind: 'sets', w: topW, r: Math.min(goal, minR + 1), range, msg: `No progress in 4 sessions, and ${info.muscle.toLowerCase()} gets about ${n} set${n === 1 ? '' : 's'} a week. Add a set here: 10 or more a week grows more muscle.` };
     return { kind: 'deload', w: roundLoad(topW * 0.9, u), r: range.hi, range, msg: 'No progress in 4 sessions. Go 10% lighter for higher reps this week, then build back up.' };
   }
@@ -599,6 +624,84 @@ function nextStep(name, target, beforeStart, todaySets) {
     : goal > range.hi ? `Same weight, more reps. The next step up is a big jump (+${Math.round(jump * 100)}%), so build to ${goal} reps first.`
       : `Same weight, one more rep. Reach ${goal} on every set before adding weight, and finish with 1–2 reps left.`;
   return { kind: 'reps', w: topW, r, range, msg: msg + tail };
+}
+
+/** Exercise done only as lengthened partials so far: same idea, reps first and then weight. */
+function nextPartials(name, target, last) {
+  const u = S().profile?.units || 'imperial', step = stepKg(exInfo(name).equip, u), top = Math.max(...last.lp.map(s => s.w || 0));
+  const low = Math.min(...last.lp.filter(s => (s.w || 0) === top).map(s => s.r)), range = target?.lo ? { lo: target.lo, hi: target.hi } : inferRange([low]);
+  if (top > 0 && low >= range.hi) return { kind: 'add', w: roundLoad(top + step, u), r: range.lo, range, lp: true, msg: `Partials: you hit ${range.hi}+ on every set. Add weight and aim for ${range.lo}–${range.hi}.` };
+  return { kind: 'reps', w: top || null, r: low + 1, range, lp: true, msg: `Partials: same weight, one more rep than last time.` };
+}
+
+// ---------- drop sets and partials (the model is in intensity.js) ----------
+/** Suggestions for going past failure can be turned off in the gym settings. */
+export const pushOn = () => S().settings?.gym?.push !== false;
+/**
+ * What to do past failure on the last set of an exercise, or null: { kind: 'drop' | 'partials' | 'less', w, r, p, msg }.
+ * sg: what suggest() said. lastOfMuscle: this is the last lift for its muscle in the workout, the place to start something new.
+ */
+export function finisher(name, sg, { beforeStart = Infinity, lastOfMuscle = true } = {}) {
+  if (!pushOn() || !sg || sg.lp || ['new', 'light', 'near', 'ease', 'stop', 'deload'].includes(sg.kind)) return null;
+  const info = exInfo(name), hist = history(name).filter(x => x.start < beforeStart && x.work.length), last = hist[hist.length - 1];
+  if (!last || (info.type !== 'wr' && info.type !== 'bw')) return null;
+  const blk = blockOn(beforeStart), losing = S().plan?.goal === 'lose', focus = blk && !blk.easy && blk.b.focus.includes(info.muscle);
+  if (blk && !focus) return null; // the muscles being held don't need pushing, and neither does the easy week
+  // while cutting, keep what already works but don't start anything that costs more recovery
+  const why = losing || !lastOfMuscle ? null : focus && blk.week >= 2 ? 'focus' : sg.kind === 'sets' ? 'stuck' : null;
+  const u = U(), top = sg.w ?? last.top;
+  return nextFinisher({ fit: suits(info), last, prev: hist[hist.length - 2] || null, top, step: stepKg(info.equip, u), why, fmt: w => `${fmtLoad(w, u)} ${wUnit(u)}` });
+}
+
+// ---------- specialization blocks (the model is in blocks.js) ----------
+export const blocks = () => list('blocks').filter(b => b.start && b.focus?.length).sort((a, b) => (a.start < b.start ? 1 : -1));
+/** The block running at a moment: { b, week, easy, targets } or null. */
+export function blockOn(at = Infinity) {
+  const d = at === Infinity ? today() : dstr(new Date(at));
+  for (const b of blocks()) {
+    if (d < b.start || (b.end && d >= b.end)) continue;
+    const w = blockWeek(dayDiff(b.start, d), b.weeks);
+    if (!w.over) return { b, ...w, from: addDays(b.start, (w.week - 1) * 7), to: addDays(b.start, w.week * 7 - 1), targets: Object.fromEntries(b.focus.map(m => [m, ramp(b.base?.[m] || 0, b.weeks)[w.week - 1]])) };
+  }
+  return null;
+}
+/** A block whose weeks are up but whose results haven't been closed yet. */
+export const blockToClose = () => { const b = blocks()[0]; return b && !b.end && blockWeek(dayDiff(b.start, today()), b.weeks).over ? b : null; };
+/** Change in estimated max since a date (%), averaged over the lifts done both around then and lately. muscle: only its lifts. */
+export function strengthSince(date, muscle = null) {
+  const from = addDays(date, -28), upTo = addDays(date, 7), now = addDays(today(), -21), out = [];
+  if (dayDiff(date, today()) < 14) return null;
+  for (const h of index().byEx.values()) {
+    const info = exInfo(h.name);
+    if (info.type !== 'wr' || assisted(h.name) || (muscle && info.muscle !== muscle)) continue;
+    const ok = h.filter(x => x.best > 0 && !x.light), a = ok.filter(x => x.date >= from && x.date <= upTo), b = ok.filter(x => x.date > upTo && x.date >= now).slice(-3);
+    if (a.length && b.length) out.push({ n: h.name, pct: (Math.max(...b.map(x => x.best)) / Math.max(...a.map(x => x.best)) - 1) * 100, k: a.length + b.length });
+  }
+  if (!out.length) return null;
+  const use = out.sort((x, y) => y.k - x.k).slice(0, 8);
+  return { pct: Math.round(use.reduce((s, x) => s + x.pct, 0) / use.length * 10) / 10, lifts: use };
+}
+/** How strength has held since a cut began, for the goal types that should keep muscle. Null when not cutting or too early. */
+export function cutCheck() {
+  const p = S().plan;
+  const s = p?.goal === 'lose' && p.phaseStart && phaseOf(p) ? strengthSince(p.phaseStart) : null;
+  // a big jump on one small lift must not hide the others falling, so each lift adds 5% at most
+  return s && { ...s, pct: Math.round(s.lifts.reduce((a, x) => a + Math.min(5, x.pct), 0) / s.lifts.length * 10) / 10 };
+}
+/** What the log says about each muscle: weekly hard sets, strength against the other lifts, and progress over 12 weeks. */
+export function muscleStats() {
+  const done = doneLifts(Infinity), out = {};
+  for (const m of FOCUS_MUSCLES) {
+    const other = done.filter(d => d.muscle !== m), ratios = [];
+    for (const d of done) {
+      if (d.muscle !== m || d.days > 42) continue;
+      const est = estimateMax(d, other);
+      if (est?.raw > 0 && est.rel >= 0.3) ratios.push({ v: d.best / est.raw, far: est.rel < 0.5 }); // chest against back is a loose comparison, so it needs a bigger gap
+    }
+    ratios.sort((a, b) => b.v - a.v); // go by the best lift, so one neglected exercise doesn't mark the whole muscle
+    out[m] = { sets: weeklyHard(m), ratio: ratios[0]?.v ?? null, far: ratios[0]?.far, trend: strengthSince(addDays(today(), -84), m)?.pct ?? null };
+  }
+  return out;
 }
 
 // ---------- injuries (the model is in injury.js) ----------
@@ -618,7 +721,7 @@ function whileHurt(name, info, inj, beforeStart) {
   if (info.type === 'dur' || info.type === 'car') return { kind: 'light', msg: `Go shorter and easier than usual ${heal}. ${stop}` };
   if (assisted(name)) return { kind: 'light', r: 12, msg: `Use more help than usual ${heal}. ${stop}` };
   const { before, since } = aroundInjury(name, inj, beforeStart);
-  const b = before[before.length - 1], l = since[since.length - 1], range = { lo: 12, hi: 15 };
+  const b = before.filter(h => h.work.length).pop(), l = since.filter(h => h.work.length).pop(), range = { lo: 12, hi: 15 };
   if (info.type === 'bw' && !(b?.top > 0)) {
     const r = b?.maxReps ? Math.max(3, Math.round(b.maxReps * share)) : null;
     return { kind: 'light', r, range, msg: `${r ? `Fewer reps than your usual ${b.maxReps}` : 'Only a few easy reps'} ${heal}. ${stop}` };
@@ -642,7 +745,7 @@ export function easeFor(name, beforeStart = Infinity) {
   for (const inj of healed) {
     const gone = dayDiff(inj.end, now);
     if (gone > 180 || riskOf(info, [inj])?.level !== 'avoid') continue;
-    const { before, since } = aroundInjury(name, inj, beforeStart), base = before[before.length - 1];
+    const { before, since } = aroundInjury(name, inj, beforeStart), base = before.filter(h => h.work.length).pop();
     if (!base || info.type === 'dur' || info.type === 'car' || assisted(name)) continue;
     const back = since.filter(h => h.date > inj.end || (h.date === inj.end && !h.light));
     const steps = easeSteps(dayDiff(inj.start, inj.end), inj.sev);
@@ -676,11 +779,12 @@ export function easingLifts() {
 }
 
 /** Hard sets a week for a muscle, averaged over the last 4 weeks (fewer if you just started). */
-function weeklySets(muscle) {
+export function weeklyHard(muscle) {
   const since = addDays(today(), -27), first = index().lifts[0]?.date;
   const weeks = first && first > since ? Math.max(1, (parseD(today()) - parseD(first)) / 864e5 / 7) : 4;
-  return Math.round((setsByMuscle(since)[muscle] || 0) / weeks);
+  return Math.round((setsByMuscle(since)[muscle] || 0) / weeks * 10) / 10;
 }
+const weeklySets = muscle => Math.round(weeklyHard(muscle));
 /** Rep range when none is set: close to what you do, kept in the range that suits muscle growth. */
 function inferRange(reps) {
   const r = Math.max(...reps);
@@ -704,14 +808,14 @@ export function weekly(weeks = 12) {
   }
   return out;
 }
-/** Working sets per muscle group since a date. */
-export function setsByMuscle(since) {
+/** Hard sets per muscle group since a date (up to another): a drop is half a set, partials after a set add a little. */
+export function setsByMuscle(since, until = '9999') {
   const out = {};
   for (const l of index().lifts) {
-    if (l.date < since) continue;
+    if (l.date < since || l.date > until) continue;
     for (const e of l.ex || []) {
       const m = exInfo(e.n).muscle;
-      out[m] = (out[m] || 0) + e.sets.filter(isWork).length;
+      out[m] = Math.round(((out[m] || 0) + hardSets(e.sets)) * 10) / 10;
     }
   }
   return out;
@@ -738,13 +842,13 @@ export function fmtVol(kg, units = U()) {
   const v = kgTo(kg, units);
   return v >= 100000 ? `${Math.round(v / 1000)}k` : v >= 10000 ? `${r1(v / 1000)}k` : Math.round(v).toLocaleString();
 }
-export function setText(s, type = 'wr', units = U()) {
+export function setText(s, type = 'wr', units = U(), short = false) {
   const wu = units === 'metric' ? 'kg' : 'lb';
   if (type === 'dur') return `${s.w > 0 ? fmtLoad(s.w, units) + ' ' + wu + ' · ' : ''}${s.sec || 0}s`;
   if (type === 'car') return `${s.dist ? (units === 'metric' ? r1(s.dist / 1000) + ' km' : r1(s.dist / 1609.34) + ' mi') : ''}${s.sec ? ' · ' + Math.round(s.sec / 60) + ' min' : ''}`;
-  const rpe = s.rpe ? ` @${s.rpe}` : '';
-  if (s.w > 0) return `${fmtLoad(s.w, units)} ${wu} × ${s.r || 0}${rpe}`;
-  return `${s.r || 0} reps${rpe}`;
+  const rpe = s.rpe ? ` @${s.rpe}` : '', more = s.p > 0 ? (short ? `+${s.p}` : ` + ${s.p} partial${s.p === 1 ? '' : 's'}`) : '', lp = s.t === 'l' ? (short ? 'p' : ' partials') : '';
+  if (s.w > 0) return `${fmtLoad(s.w, units)} ${wu} × ${s.r || 0}${lp}${more}${rpe}`;
+  return `${s.r || 0}${lp || ' reps'}${more}${rpe}`;
 }
 
 // ---------- starter routines ----------

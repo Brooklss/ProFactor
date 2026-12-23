@@ -14,7 +14,7 @@ export const PLATE_COLORS = { 25: '#e5484d', 20: '#3e63dd', 15: '#f5d90a', 10: '
 export function gymSettings(u = U()) {
   const g = S().settings?.gym || {};
   const own = g[u] || {};
-  return { bar: own.bar ?? (u === 'metric' ? 20 : 45), plates: own.plates?.length ? own.plates : PLATE_SETS[u], pairs: own.pairs || {}, rpe: !!g.rpe };
+  return { bar: own.bar ?? (u === 'metric' ? 20 : 45), plates: own.plates?.length ? own.plates : PLATE_SETS[u], pairs: own.pairs || {}, rpe: !!g.rpe, push: g.push !== false };
 }
 /** Plates per side for a total (display units). Greedy works for standard plate sets. */
 export function platesFor(total, gs = gymSettings()) {
@@ -191,7 +191,7 @@ export function programPos(p) {
 }
 /** Next weight on a linear program: +step after a clean session, -10% after 3 misses at the same weight. */
 function linearNext(name, reps, u) {
-  const hist = history(name);
+  const hist = history(name).filter(h => h.work.length);
   const last = hist[hist.length - 1];
   if (!last) return null;
   const work = last.work.filter(s => s.w > 0);

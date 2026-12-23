@@ -7,6 +7,7 @@ A personal nutrition coach + VO2 max trainer + friend challenges, built as an in
 **Nutrition coaching**
 - Adaptive expenditure: estimates your real daily burn from logged intake and trend-weight change (14-day window, updated daily)
 - Weekly check-ins that recalculate calorie and macro targets for your goal rate (% of body weight per week)
+- Nine goal types: cut and keep muscle (deficit capped, strength watched), cut, mini cut, recomp, maintain, maingain, lean bulk, bulk and dirty bulk, each with its own pace and protein
 - Coached or manual programs, 5 diet styles, 4 protein levels, calorie shifting (eat more on chosen days), per-weekday manual macros
 - Trend weight (smoothed) vs scale weight, goal projection date, data-quality score
 - Mark days complete/incomplete so partial logging doesn't skew the coach
@@ -22,6 +23,8 @@ A personal nutrition coach + VO2 max trainer + friend challenges, built as an in
 - Live workout logger: routines, sets × reps × weight, warm-up/drop/failure sets, previous-session values, rest timer with beep
 - Progressive overload aimed at muscle growth: reps first, then weight, 1–2 reps short of failure; when stuck it checks weekly sets before suggesting a lighter week
 - Starting weights for exercises you have never done, estimated from your related lifts and corrected by your first set
+- Drop sets and lengthened partials: logged per set, counted as hard sets (half per drop, 0.1 per extra partial, full for an all-partials set), and turned into a target to beat next session
+- Specialization blocks: 4, 6 or 8 weeks of rising sets for one or two lagging muscles (the log points them out), the rest held at about half, then an easy week and a before/after result
 - Injury mode: mark what hurts and workouts offer a swap, a lighter weight or a skip; a 0–10 pain check guides the next set; the gym streak pauses; after healing, weights build back up over a few weeks
 - Personal records (est. 1RM, heaviest weight, best set volume, most reps) flagged live and in history; rep-max table per exercise
 - 100+ exercise library with muscle groups, custom exercises, 8 starter templates (Push/Pull/Legs, Upper/Lower, Full Body, 5×5)

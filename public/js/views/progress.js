@@ -8,11 +8,13 @@ import { index, liftVolume, liftSets, fmtVol } from '../lift.js';
 import { openLiftDetail } from './lift.js';
 import { diaryUI } from './diary.js';
 import { go } from '../app.js';
-import { trendSeries, weightMap, expenditureSeries, dayTotals, targetsOn, isLogged, goalProjection, trendRate, currentWeight, latestCheckin, dataQuality, NUTRIENTS, nutrientGoal, dayEntries, checkinDue, firstDataDate, waterEvents, algoTrendSeries } from '../calc.js';
+import { trendSeries, weightMap, expenditureSeries, dayTotals, targetsOn, isLogged, goalProjection, goalPerWeek, trendRate, currentWeight, latestCheckin, dataQuality, NUTRIENTS, nutrientGoal, dayEntries, checkinDue, firstDataDate, waterEvents, algoTrendSeries } from '../calc.js';
 import { openWeight, openMeasurements, MEASURES, openCheckin, openWaterEvents, waterRowHTML } from './logs.js';
 import { openNutrients } from './diary.js';
 import { shrinkImage, IMAGE_ACCEPT } from './add.js';
 import { healthOn } from './health.js';
+import { openGoal, goalNoteHTML } from './goal.js';
+import { goalLabel } from '../goals.js';
 
 export const progUI = { sec: 'overview', pk: 'month', poff: 0, day: null };
 const rerender = () => window.dispatchEvent(new Event('pf:render'));
@@ -177,7 +179,7 @@ function weightHTML() {
   const tDays = days.filter(d => tr[d] != null);
   const rate = tDays.length > 1 && dayDiff(tDays[0], tDays[tDays.length - 1]) >= 6 ? (tr[tDays[tDays.length - 1]] - tr[tDays[0]]) / dayDiff(tDays[0], tDays[tDays.length - 1]) * 7 : null;
   const goalW = plan?.targetWeightKg ? kgTo(plan.targetWeightKg, u) : null;
-  const expected = plan && plan.goal !== 'maintain' ? (plan.goal === 'lose' ? -1 : 1) * (plan.ratePct || 0.5) / 100 * (currentWeight() || 0) : 0;
+  const expected = plan ? goalPerWeek(plan, currentWeight() || 0) : 0;
   return `<div class="card">
     ${lineChart([
       { points: scale, color: 'var(--muted)', line: false, dots: true, r: 2.2, dotOpacity: 0.6, label: 'Scale' },
@@ -189,10 +191,12 @@ function weightHTML() {
       <div class="stat"><div class="stat-l">Change</div><div class="stat-v">${first != null ? `${last - first >= 0 ? '+' : ''}${num(last - first, 1)}` : '–'}</div></div>
       <div class="stat"><div class="stat-l">Rate</div><div class="stat-v">${rate != null ? `${rate >= 0 ? '+' : ''}${num(kgTo(rate, u), 2)}` : '–'}<small> /wk</small></div></div>
     </div>
+    ${plan ? `<div class="row between small" style="padding:8px 0 0"><span class="muted">Goal</span><button class="link small" data-a="${A(() => openGoal())}">${goalLabel(plan)}</button></div>` : ''}
     ${plan && plan.goal !== 'maintain' ? `<p class="small muted">Goal rate ${expected >= 0 ? '+' : ''}${num(kgTo(expected, u), 2)} ${wUnit(u)}/wk. ${proj ? (proj.reached ? 'Goal reached! Update your goal in Settings.' : proj.stalled ? 'At your current pace the goal isn’t getting closer.' : `Projected to reach ${num(goalW, 1)} ${wUnit(u)} around <b>${prettyDate(proj.date, { full: true })}</b>.`) : ''}</p>` : ''}
     <button class="btn block mt" data-a="${A(() => openWeight())}">${icon('plus', 16)} Log weight</button>
     ${waterRowHTML(u, () => openWaterEvents(() => window.dispatchEvent(new Event('pf:render'))))}
   </div>
+  ${goalNoteHTML()}
   ${weeklyChangeHTML(u, start, tr, end)}
   <div class="card"><h3>Weigh-ins</h3>
     ${list('weights').filter(w => w.date >= start && w.date <= end).sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 40).map(w => `<div class="list-row" data-a="${A(() => openWeight(w.date))}"><span>${prettyDate(w.date)}</span><span class="grow"></span><b>${num(kgTo(w.kg, u), 1)}</b><span class="muted small">trend ${num(kgTo(tr[w.date], u), 1)}</span></div>`).join('') || '<div class="empty">No weigh-ins in this range</div>'}

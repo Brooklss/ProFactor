@@ -3,7 +3,8 @@ import { S, getAuth, apiFetch } from '../store.js';
 import { A, icon, toast } from '../ui.js';
 import { esc, today, addDays, dateRange, avg, r0, r1 } from '../util.js';
 import { dayTotals, targetsOn, trendSeries, isLogged, stepsOn } from '../calc.js';
-import { index, liftSets, liftVolume, prsFor, weekStart } from '../lift.js';
+import { index, liftSets, liftVolume, prsFor, weekStart, blockOn } from '../lift.js';
+import { PHASES, phaseOf } from '../goals.js';
 
 const KEY = 'pf:tips';
 const st = { busy: false };
@@ -23,7 +24,7 @@ export function tipsSummary() {
   const prevLifts = index().lifts.filter(l => l.date >= addDays(d, -28) && l.date < days[0]);
   const cardio = (s.workouts ? Object.values(s.workouts) : []).filter(w => !w.del && w.date >= days[0]);
   return {
-    goal: s.plan?.goal, goalRatePctPerWeek: s.plan?.ratePct, sex: s.profile?.sex, units: s.profile?.units,
+    goal: s.plan?.goal, goalType: PHASES[phaseOf(s.plan)]?.label, specializing: blockOn()?.b.focus, goalRatePctPerWeek: s.plan?.ratePct, sex: s.profile?.sex, units: s.profile?.units,
     dailyTargets: { kcal: tg.cal, protein_g: tg.p, carbs_g: tg.c, fat_g: tg.f },
     daysLogged: `${logged.length} of 14`,
     avgIntake: tot.length ? { kcal: r0(avg(tot.map(t => t.cal))), protein_g: r0(avg(tot.map(t => t.p))), carbs_g: r0(avg(tot.map(t => t.c))), fat_g: r0(avg(tot.map(t => t.f))), fiber_g: r0(avg(tot.map(t => t.fiber || 0))) } : null,
@@ -75,7 +76,7 @@ function weekNums(a, b) {
 }
 export function reviewSummary() {
   const d = today(), tg = targetsOn(d);
-  return { goal: S().plan?.goal, dailyTargets: { kcal: tg.cal, protein_g: tg.p }, last7Days: weekNums(addDays(d, -7), addDays(d, -1)), previous7Days: weekNums(addDays(d, -14), addDays(d, -8)) };
+  return { goal: S().plan?.goal, goalType: PHASES[phaseOf(S().plan)]?.label, dailyTargets: { kcal: tg.cal, protein_g: tg.p }, last7Days: weekNums(addDays(d, -7), addDays(d, -1)), previous7Days: weekNums(addDays(d, -14), addDays(d, -8)) };
 }
 export function reviewHTML() {
   if (!aiOn() || !getAuth()) return '';

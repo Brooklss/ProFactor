@@ -1,6 +1,7 @@
 // Nutrition engine: trend weight, adaptive expenditure, coached targets, nutrient goals,
 // daily summaries. Memoized on the store version.
 import { S, list, ver } from './store.js';
+import { PHASES, phaseOf } from './goals.js';
 import { today, addDays, dayDiff, dateRange, weekday, avg, sum, clamp, r0, parseD } from './util.js';
 
 export const KCAL_PER_KG = 7700;
@@ -300,11 +301,12 @@ export const PROTEIN_LEVELS = {
   high: { label: 'High', gPerLb: 1.0 },
   extra: { label: 'Extra high', gPerLb: 1.15 },
 };
+/** Calories a day above (or below) what you burn for a plan. A cut that should keep muscle never goes past its cap. */
 export function goalDelta(plan, kg) {
   if (!plan || plan.goal === 'maintain') return 0;
   const rate = (plan.ratePct ?? 0.5) / 100; // % body weight per week
   const perDay = rate * kg * KCAL_PER_KG / 7;
-  return plan.goal === 'lose' ? -perDay : perDay;
+  return plan.goal === 'lose' ? -Math.min(perDay, PHASES[phaseOf(plan)]?.cap || Infinity) : perDay;
 }
 export function macrosFor(cal, kg, plan, profile) {
   const heightM = (profile?.heightCm || 170) / 100;
@@ -326,12 +328,14 @@ export function macrosFor(cal, kg, plan, profile) {
   return { cal: r0(cal), p: r0(p), c: r0(c), f: r0(f) };
 }
 export function calorieFloor(profile) { return profile?.sex === 'female' ? 1200 : 1500; }
-export function recommendTargets(date = today()) {
+/** The weekly weight change a plan aims for (kg), after its calorie cap. */
+export const goalPerWeek = (plan, kg) => goalDelta(plan, kg) * 7 / KCAL_PER_KG;
+export function recommendTargets(date = today(), plan = S().plan) {
   const st = S();
   const kg = algoTrendOn(date) || st.profile.weightKg;
   const tdee = tdeeOn(date);
-  const cal = Math.max(calorieFloor(st.profile), tdee + goalDelta(st.plan, kg));
-  return { tdee, kg, ...macrosFor(cal, kg, st.plan, st.profile) };
+  const cal = Math.max(calorieFloor(st.profile), tdee + goalDelta(plan, kg));
+  return { tdee, kg, ...macrosFor(cal, kg, plan, st.profile) };
 }
 // Spread a weekly calorie budget unevenly (e.g. more on weekends) while keeping the weekly average.
 function shiftFor(base, plan, wd) {
@@ -425,7 +429,7 @@ export function goalProjection() {
   const remaining = plan.targetWeightKg - kg;
   if ((plan.goal === 'lose' && remaining >= 0) || (plan.goal === 'gain' && remaining <= 0)) return { reached: true, remaining: 0 };
   const eb = energyBalance();
-  const perWeek = eb ? eb.perWeek : (plan.ratePct ?? 0.5) / 100 * kg * Math.sign(remaining);
+  const perWeek = eb ? eb.perWeek : Math.abs(goalPerWeek(plan, kg)) * Math.sign(remaining);
   const basis = eb?.fromLogs ? 'logs' : 'plan';
   if (Math.sign(perWeek) !== Math.sign(remaining) || Math.abs(perWeek) < 0.03) return { remaining, stalled: true, perWeek, basis, eb };
   const weeks = Math.abs(remaining / perWeek);

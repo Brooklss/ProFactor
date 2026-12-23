@@ -2,7 +2,8 @@
 // Built from your workout history: each working set adds fatigue to its muscle, fading over ~72 hours.
 import { A, sheet, sheetHead, icon } from '../ui.js';
 import { esc } from '../util.js';
-import { index, exInfo, isWork } from '../lift.js';
+import { index, exInfo } from '../lift.js';
+import { hardSets } from '../intensity.js';
 
 const RECOVER_H = 72;
 const MAP = ['Chest', 'Shoulders', 'Biceps', 'Triceps', 'Forearms', 'Abs', 'Traps', 'Back', 'Glutes', 'Quads', 'Hamstrings', 'Calves'];
@@ -24,7 +25,7 @@ export function recovery(now = Date.now()) {
     const h = (now - t) / 36e5;
     if (h < 0 || h > 24 * 7) continue;
     for (const e of l.ex || []) {
-      const n = (e.sets || []).filter(isWork).length;
+      const n = hardSets(e.sets);
       if (!n) continue;
       const add = (m, f) => {
         if (m === 'Full body') { ['Quads', 'Back', 'Chest', 'Shoulders'].forEach(x => add(x, f * 0.5)); return; }

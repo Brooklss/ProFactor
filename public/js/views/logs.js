@@ -2,6 +2,7 @@
 import { S, list, get, put, del, setSingle, add } from '../store.js';
 import { A, sheet, sheetHead, toast, icon, confirmBox, seg } from '../ui.js';
 import { esc, num, r0, r1, today, prettyDate, kgTo, toKg, wUnit, mlTo, toMl, waterUnit, lenUnit, cmTo, toCm, mmss, timeStr, dayDiff, addDays } from '../util.js';
+import { goalNoteHTML } from './goal.js';
 import { buildCheckin, trendOn, latestCheckin, NKEYS, WATER_EVENTS, waterEvents, waterShiftKg, pauseEnd, waterNote } from '../calc.js';
 
 const units = () => S().profile?.units || 'imperial';
@@ -104,6 +105,7 @@ export function openCheckin() {
       </div>
       ${ck.water ? `<p class="small mt">${icon('drop', 14)} ${Math.abs(ck.water.kg) >= 0.05 ? `Trend weight leaves out about <b>${ck.water.kg > 0 ? '+' : ''}${num(kgTo(ck.water.kg, u), 1)} ${wUnit(u)}</b> of water (${esc(ck.water.labels.join(', '))}).` : ''} ${ck.water.holding ? 'Your expenditure is held steady while the water settles, so this week’s scale jump doesn’t change your targets.' : ''}</p>` : ''}
       ${ck.quality < 50 ? '<p class="warn-text small mt">Not much data this week, so changes are small. Log every day and weigh in most mornings for sharper estimates.</p>' : ''}
+      ${goalNoteHTML()}
       <button class="btn block mt" data-a="${A(() => { add('checkins', ck); toast('Plan updated'); sh.close(); })}">Apply new targets</button>
     </div>`;
   });

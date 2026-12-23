@@ -98,7 +98,7 @@ const varies = eq => eq === 'Machine' || eq === 'Cable' || eq === 'Smith';
 /**
  * Estimated one-rep max for an exercise never done before.
  * target: { name, equip, muscle }; done: [{ name, equip, muscle, best (recent e1RM, kg), days (since last done) }].
- * Returns { best, rel (0–1, closeness of the lifts used), from: [names], f } or null when nothing related was logged.
+ * Returns { best, raw (before the cut below), rel (0–1, closeness of the lifts used), from: [names], f } or null when nothing related was logged.
  * `best` is already cut for uncertainty: 5% from close relatives, up to 25% from distant or old ones.
  */
 export function estimateMax(target, done) {
@@ -122,7 +122,7 @@ export function estimateMax(target, done) {
   const raw = Math.exp(use.reduce((a, x) => a + x.w * Math.log(x.v), 0) / sum);
   const rel = use[0].rel;
   const cut = (rel >= 1 ? 0.05 : rel >= 0.5 ? 0.1 : 0.15) + (varies(target.equip) ? 0.05 : 0) + (t.sure ? 0 : 0.05);
-  return { best: raw * (1 - cut), rel, from: use.map(x => x.name), f: t.f };
+  return { best: raw * (1 - cut), raw, rel, from: use.map(x => x.name), f: t.f };
 }
 
 /** Weight that gives `reps` reps with `left` reps still in the tank (Epley). */

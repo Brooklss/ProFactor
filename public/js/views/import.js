@@ -64,7 +64,7 @@ function durationMin(s) {
   const c = s.match(/^(\d+):(\d{2})(?::(\d{2}))?$/); if (c) return c[3] ? +c[1] * 60 + +c[2] : +c[1];
   return 0;
 }
-const setType = v => { v = String(v || '').toLowerCase(); return /warm|^w$/.test(v) ? 'w' : /drop|^d$/.test(v) ? 'd' : /fail|^f$/.test(v) ? 'f' : 'n'; };
+const setType = v => { v = String(v || '').toLowerCase(); return /warm|^w$/.test(v) ? 'w' : /drop|^d$/.test(v) ? 'd' : /partial/.test(v) ? 'l' : /fail|^f$/.test(v) ? 'f' : 'n'; };
 
 // ---------- detection ----------
 export function detect({ head }) {

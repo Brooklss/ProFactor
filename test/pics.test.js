@@ -9,7 +9,7 @@ globalThis.CustomEvent ??= Event;
 // the photo library as it is online: [name, id, number of photos]
 const DB = JSON.parse(readFileSync(new URL('./photo-library.json', import.meta.url), 'utf8'));
 globalThis.fetch = async () => ({ ok: true, json: async () => DB.map(([name, id, n]) => ({ id, name, category: 'strength', images: Array.from({ length: n }, (_, i) => `${id}/${i}.jpg`) })) });
-const { LIBRARY, exPic, loadExtLibrary, exerciseMap } = await import('../public/js/lift.js');
+const { LIBRARY, exPic, exGuide, loadExtLibrary, exerciseMap } = await import('../public/js/lift.js');
 const { CHOSEN, COMMONS, sources, libPhoto, isLibPhoto } = await import('../public/js/pics.js');
 const count = new Map(DB.map(([, id, n]) => [id, n]));
 const okPic = u => { // does this address point to a picture that exists?
@@ -41,6 +41,29 @@ test('your own names find the same photo in any word order', () => {
   assert.equal(exPic('dumbbell bench press').thumb, exPic('Bench Press (Dumbbell)').thumb);
   assert.equal(exPic('Press Z').note, 'Shown with a kettlebell');
   assert.equal(exPic('Something I made up'), null);
+});
+test('every exercise name Hevy uses finds a picture, so an imported workout has no blanks', () => {
+  const names = readFileSync(new URL('./hevy-names.txt', import.meta.url), 'utf8').trim().split(/\r?\n/);
+  assert.ok(names.length > 400);
+  for (const n of names) { const p = exPic(n); assert.ok(p?.imgs.length && [p.thumb, ...p.imgs].every(okPic), n); }
+});
+test('other names lead to an exercise in the app, each to its own', async () => {
+  const { ALIASES, aliasOf } = await import('../public/js/aliases.js');
+  for (const a of ALIASES) {
+    assert.equal(aliasOf(a.name), a, a.name);
+    assert.ok(!exerciseMap().has(a.name.toLowerCase()), `${a.name}: the app has this one itself`);
+    if (a.to) assert.ok(exerciseMap().has(a.to.toLowerCase()), `${a.name}: ${a.to}`);
+  }
+  assert.notEqual(exPic('Cable Twist (Up to down)').thumb, exPic('Cable Twist (Down to up)').thumb);
+  assert.equal(exPic('Chest Dip (Weighted)').thumb, exPic('Chest Dip').thumb);
+  assert.equal(exPic('Bulgarian Split Squat (Weighted)').note, 'Shown without weight');
+  assert.equal(exPic('Bird Dog').by, 'PTPioneer (ptpioneer.com)');
+});
+test('how-to steps only come along when they fit the exercise', () => {
+  const step = n => exGuide(n)?.xid;
+  assert.equal(step('Chest Dip (Weighted)'), step('Chest Dip'));
+  assert.ok(step('Triceps Pressdown'));
+  for (const n of ['Kettlebell Curl', 'Wall Sit', 'Jump Shrug', 'Something I made up']) assert.equal(step(n), undefined, n);
 });
 test('a library photo has several places to load from, whichever host it was saved with', () => {
   const u = libPhoto('Pushups', 0), s = sources(u, true);

@@ -12,6 +12,7 @@ import { picImg, keepPics } from '../pics.js';
 /** Round exercise thumbnail: a photo (or drawing) when we have one, otherwise initials. */
 export function exAva(n, extra = '') {
   const pic = exPic(n);
+  if (!pic && !extLoaded()) loadExtLibrary(); // it may be one of the 880, which redraws this once they're here
   if (!pic) return `<span class="ex-ava">${extra || esc(initials(n))}</span>`;
   return `<span class="ex-ava img ${pic.kind}" data-ini="${esc(initials(n))}">${extra}${picImg(pic.thumb, { small: true, last: pic.art?.thumb })}</span>`;
 }

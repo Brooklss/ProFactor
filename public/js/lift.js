@@ -7,6 +7,7 @@ import { setLoad, repsOf, partialsOnly, oldPartials, hardSets, freshSets, isPush
 import { blockWeek, ramp, FOCUS_MUSCLES } from './blocks.js';
 import { artFor } from './art.js';
 import { EXT_BASE, RAW_BASE, libPhoto, isLibPhoto, chosenPic, wordKey } from './pics.js';
+import { aliasOf, sameSteps } from './aliases.js';
 import { phaseOf } from './goals.js';
 import { AREAS, SEVERITY, injuryName, riskOf, lightLoad, easeSteps, easeStage, weeksInRow, weekPaused } from './injury.js';
 
@@ -314,8 +315,14 @@ export const photoKey = name => norm(name).slice(0, 80);
 /** A photo the user picked for this exercise (synced), or null. */
 export function customPhoto(name) { const r = S().exphotos?.[photoKey(name)]; return r && !r.del && (r.img || r.url || r.imgs?.length) ? r : null; }
 /** The picture of an exercise: { kind: 'own' | 'photo' | 'art', thumb, imgs } (start to end position), or null.
- *  Your own photo, then the one chosen in pics.js, then the library's, then a drawing. */
+ *  Your own photo, then the one chosen in pics.js, then the library's, then a drawing. A name it doesn't know may be another name for one it does (aliases.js). */
 export function exPic(name) {
+  const own = picOf(name);
+  if (own) return own;
+  const a = aliasOf(name), p = a && (a.to ? picOf(a.to) : { ...a, kind: 'photo' });
+  return p ? { ...p, note: a.note || p.note } : null;
+}
+function picOf(name) {
   const c = customPhoto(name);
   if (c) { const imgs = c.imgs?.length ? c.imgs : [c.img || c.url]; return { kind: isLibPhoto(imgs[0]) ? 'photo' : 'own', thumb: imgs[0], imgs }; }
   const a = artFor(name), art = a && { kind: 'art', ...a }, pick = chosenPic(name);
@@ -328,8 +335,7 @@ export function exPic(name) {
 }
 /** How-to details (steps, muscles, level) once the library has loaded. */
 export function exGuide(name) {
-  const e = exerciseMap().get(norm(name));
-  const id = e?.xid || imgIdFor.get(norm(name));
+  const idOf = n => exerciseMap().get(norm(n))?.xid || imgIdFor.get(norm(n)), a = aliasOf(name), id = idOf(name) || (a?.to && sameSteps(a) && idOf(a.to));
   return id ? extById.get(id) || null : null;
 }
 

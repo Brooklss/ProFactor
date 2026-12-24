@@ -79,6 +79,13 @@ export const COMMONS = {
   breast: ['e/ee/40._Schwimmzonen-_und_Mastersmeeting_Enns_2017_100m_Brust_Damen-9834.jpg', 3301, 'Isiwal', 'CC BY-SA 4.0', '51 48 1.15'],
   fly: ['1/1f/2018_Speedo_meeting_Wels_100m_Butterfly_Gruber_Denise-1938.jpg', 4001, 'Isiwal', 'CC BY-SA 4.0'],
   free: ['8/82/FrontCrawlSwimming.JPG', 1024, 'Chris 73', PD],
+  birddog: ['8/82/Bird_dog_exercise.jpg', 6000, 'PTPioneer (ptpioneer.com)', 'CC BY 2.0', '48 52 1'],
+  revplank: ['e/e2/Putvottanasana_-_Upward_Plank_Pose_1_-_Diagonal_View.jpg', 4500, 'lululemon athletica', 'CC BY 2.0', '41 48 1'],
+  lever: ['4/43/Donauinsel_Hangwaage.jpg', 1200, 'Simon Höger', 'CC BY 4.0', '58 50 1.2 .75'],
+  wallball: ['6/61/Soldier_tosses_a_medicine_ball_while_working_out_DVIDS462753.jpg', 2576, 'Sgt. Justin A. Naylor, U.S. Army', PD, '48 38 1 .62'],
+  climb: ['4/47/2008-08-05_Climber_at_Vertical_Edge.jpg', 2592, 'Ildar Sagdejev', 'CC BY-SA 4.0', '45 50 1 .67'],
+  snow: ['8/85/272-foto-de-snowboard.jpg', 800, '73.santi', PD, '46 50 1.7 1.42'],
+  ski: ['c/ca/Declan_McCormack_Slalom_race.jpg', 1040, 'Alpine Ontario', 'CC BY-SA 4.0', '44 54 1.3 1.41'],
 };
 // The round thumbnail is cropped around the person automatically. These are the ones it got wrong:
 // photo, then where the middle of the person is (% from the left, % from the top), how close, and the shape if not 1.5 wide
@@ -148,17 +155,20 @@ const norm = s => String(s || '').trim().toLowerCase();
 /** The words of a name in any order, so "Dumbbell Bench Press" also finds "Bench Press (Dumbbell)". */
 export const wordKey = s => (norm(s).match(/[a-z0-9]+/g) || []).sort().join(' ');
 const aims = new Map(AIM.trim().split('\n').map(l => { const i = l.indexOf(' '); return [libPhoto(...l.slice(0, i).split('/')), l.slice(i + 1)]; }));
-/** Every chosen picture: { name, draw } or { name, imgs, thumb, note, by, lic, page }. */
-export const CHOSEN = PICKS.trim().split('\n').map(l => {
-  const [name, pics, note] = l.split('|');
-  if (pics === '-') return { name, draw: true };
+/** The pictures a line names, "@water" (Wikimedia) or "Photo_Id/0 Photo_Id/1" (library): { imgs, thumb, by, lic, page }. */
+export function picsFrom(pics) {
   if (pics[0] === '@') {
     const [file, width, by, lic, aim] = COMMONS[pics.slice(1)], thumb = wikiURL(file, width, aim && +aim.split(' ')[2] > 1.25 ? 500 : 250);
     if (aim) aims.set(thumb, aim);
-    return { name, note, by, lic, imgs: [wikiURL(file, width, 960)], thumb, page: `https://commons.wikimedia.org/wiki/File:${file.slice(5)}` };
+    return { by, lic, imgs: [wikiURL(file, width, 960)], thumb, page: `https://commons.wikimedia.org/wiki/File:${file.slice(5)}` };
   }
   const imgs = pics.split(' ').map(p => libPhoto(...p.split('/')));
-  return { name, note, imgs, thumb: imgs[0] };
+  return { imgs, thumb: imgs[0] };
+}
+/** Every chosen picture: { name, draw } or { name, imgs, thumb, note, by, lic, page }. */
+export const CHOSEN = PICKS.trim().split('\n').map(l => {
+  const [name, pics, note] = l.split('|');
+  return pics === '-' ? { name, draw: true } : { name, note, ...picsFrom(pics) };
 });
 const chosen = new Map(CHOSEN.map(c => [wordKey(c.name), c]));
 export const chosenPic = name => chosen.get(wordKey(name)) || null;

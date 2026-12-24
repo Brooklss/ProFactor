@@ -25,6 +25,13 @@ and white, cropped to a circle in lists.
 - Swimming, Breaststroke: [photo](https://commons.wikimedia.org/wiki/File:40._Schwimmzonen-_und_Mastersmeeting_Enns_2017_100m_Brust_Damen-9834.jpg) by Isiwal, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - Swimming, Butterfly: [photo](https://commons.wikimedia.org/wiki/File:2018_Speedo_meeting_Wels_100m_Butterfly_Gruber_Denise-1938.jpg) by Isiwal, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - Swimming, Freestyle: [photo](https://commons.wikimedia.org/wiki/File:FrontCrawlSwimming.JPG) by Chris 73, public domain
+- Bird Dog: [photo](https://commons.wikimedia.org/wiki/File:Bird_dog_exercise.jpg) by PTPioneer (ptpioneer.com), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)
+- Reverse Plank: [photo](https://commons.wikimedia.org/wiki/File:Putvottanasana_-_Upward_Plank_Pose_1_-_Diagonal_View.jpg) by lululemon athletica, [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)
+- Front Lever Hold, Front Lever Raise: [photo](https://commons.wikimedia.org/wiki/File:Donauinsel_Hangwaage.jpg) by Simon Höger, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Wall Ball: [photo](https://commons.wikimedia.org/wiki/File:Soldier_tosses_a_medicine_ball_while_working_out_DVIDS462753.jpg) by Sgt. Justin A. Naylor, U.S. Army, public domain
+- Climbing: [photo](https://commons.wikimedia.org/wiki/File:2008-08-05_Climber_at_Vertical_Edge.jpg) by Ildar Sagdejev, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- Snowboarding: [photo](https://commons.wikimedia.org/wiki/File:272-foto-de-snowboard.jpg) by 73.santi, public domain
+- Skiing: [photo](https://commons.wikimedia.org/wiki/File:Declan_McCormack_Slalom_race.jpg) by Alpine Ontario, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 
 ## Drawings
 

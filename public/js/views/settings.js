@@ -68,6 +68,7 @@ export function openSettings() {
       ${row('info', 'Add to iPhone home screen', '', openInstallHelp)}
       <button class="row-btn danger-text" data-a="${A(async () => { if (await confirmBox('Erase ALL data on this device? Synced data stays on the server.', { ok: 'Erase', danger: true })) { resetAll(); location.reload(); } })}">${icon('trash', 18)}<span class="grow">Erase data on this device</span></button>
       <p class="muted tiny center mt">ProFactor · personal nutrition & fitness coach</p>
+      <p class="muted tiny center credits">Exercise drawings: <a href="https://github.com/bryllim/workout-guide" target="_blank" rel="noopener">Workout Guide</a> by Bryl Lim, based on <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic</a>, and <a href="https://github.com/AlexMollard/Open-Exercise-Art" target="_blank" rel="noopener">Open Exercise Art</a> by Alex Mollard. <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, cropped and recoloured.</p>
     </div>`;
   }, { full: true });
 }

@@ -27,7 +27,7 @@ A personal nutrition coach + VO2 max trainer + friend challenges, built as an in
 - Specialization blocks: 4, 6 or 8 weeks of rising sets for one or two lagging muscles (the log points them out), the rest held at about half, then an easy week and a before/after result
 - Injury mode: mark what hurts and workouts offer a swap, a lighter weight or a skip; a 0–10 pain check guides the next set; the gym streak pauses; after healing, weights build back up over a few weeks
 - Personal records (est. 1RM, heaviest weight, best set volume, most reps) flagged live and in history; rep-max table per exercise
-- 100+ exercise library with muscle groups, custom exercises, 8 starter templates (Push/Pull/Legs, Upper/Lower, Full Body, 5×5)
+- 180+ exercise library with muscle groups, custom exercises, and animated line drawings in one style that also work offline (from Workout Guide and Open Exercise Art, CC BY-SA 4.0, see [credits](public/ex/CREDITS.md)), 8 starter templates (Push/Pull/Legs, Upper/Lower, Full Body, 5×5)
 - Stats: consistency heatmap, weekly volume and frequency, muscle split, weekly sets per muscle, strength-progress sparklines
 - CSV import: Hevy, Strong, Fitbod, generic workout logs, MyFitnessPal / generic nutrition, weight logs (re-importing updates, never duplicates)
 

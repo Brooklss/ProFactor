@@ -1275,7 +1275,7 @@ async function api(req, res, url) {
   return json(res, 404, { error: 'Not found' });
 }
 
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.mp3': 'audio/mpeg', '.wav': 'audio/wav' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon', '.mp3': 'audio/mpeg', '.wav': 'audio/wav' };
 const GZ = new Map(); // file -> { mtime, buf }: text files are gzipped once and kept in memory
 const ZIPPABLE = new Set(['.html', '.js', '.css', '.json', '.webmanifest', '.svg']);
 function serveFile(res, file, cacheCtl = 'no-cache', req = null) {
@@ -1303,7 +1303,8 @@ const server = http.createServer(async (req, res) => {
     if (rel === '/' || !path.extname(rel)) rel = '/index.html';
     const file = path.normalize(path.join(PUBLIC, rel));
     if (!file.startsWith(PUBLIC)) { res.writeHead(403); return res.end(); }
-    serveFile(res, file, 'no-cache', req);
+    // exercise drawings never change under the same address (js/art.js adds a version)
+    serveFile(res, file, rel.startsWith('/ex/') ? 'public, max-age=31536000, immutable' : 'no-cache', req);
   } catch (e) {
     console.error(e);
     if (!res.headersSent) json(res, e.status || 500, { error: e.status ? e.message : 'Server error' });

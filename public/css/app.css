@@ -565,17 +565,28 @@ input[type=date].input { min-height: 46px; }
 .nut-in .input { padding: 6px 7px; min-height: 0; font-size: 13.5px; width: 100%; }
 .nut-in.p span { color: var(--p); } .nut-in.c span { color: var(--c); } .nut-in.f span { color: var(--f); }
 
-/* exercise photos */
-.ex-ava.img { padding: 0; overflow: hidden; background: #fff !important; position: relative; }
+/* exercise pictures: line drawings (black files, flipped to white in dark mode), black-and-white library photos, or the user's own */
+.ex-ava.img { padding: 0; overflow: hidden; position: relative; }
+.ex-ava.photo, .ex-ava.own { background: #fff !important; }
+.ex-ava.art img, .ex-photo.art img { filter: invert(1); }
+[data-theme="light"] .ex-ava.art img, [data-theme="light"] .ex-photo.art img { filter: none; }
+.ex-ava.photo img, .ex-photo.photo img { filter: grayscale(1); }
 .ex-ava.img img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ex-ava .ex-check { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.55); color: #fff; z-index: 1; font-style: normal; }
 .ex-row .ex-thumb { flex-shrink: 0; padding: 0; border-radius: 50%; }
 .ex-row .ex-pick { text-align: left; min-width: 0; padding: 0; }
 .ex-photo { position: relative; width: 100%; aspect-ratio: 4 / 3; border-radius: 16px; overflow: hidden; background: #fff; margin-bottom: 12px; }
 .ex-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.ex-photo.art { background: var(--card2); } [data-theme="light"] .ex-photo.art { background: var(--card); }
+.ex-photo.art img { padding: 14px; }
 .ex-photo.anim img:nth-child(2) { animation: exflip 2.4s steps(1, end) infinite; }
+/* drawings are see-through, so each frame fades out as the next one comes in */
+.ex-photo.art.n2 img { animation: exart2 2.8s linear infinite; } .ex-photo.art.n2 img:nth-child(2) { animation-delay: -1.4s; }
+.ex-photo.art.n3 img { animation: exart3 3s linear infinite; } .ex-photo.art.n3 img:nth-child(2) { animation-delay: -2s; } .ex-photo.art.n3 img:nth-child(3) { animation-delay: -1s; }
+@keyframes exart2 { 0%, 43% { opacity: 1; } 50%, 93% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes exart3 { 0%, 28% { opacity: 1; } 33%, 95% { opacity: 0; } 100% { opacity: 1; } }
 @keyframes exflip { 0% { opacity: 0; } 50% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .ex-photo.anim img:nth-child(2) { animation: none; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ex-photo.anim img, .ex-photo.art.anim img { animation: none; } .ex-photo.anim img:nth-child(n+2) { opacity: 0; } }
 .how-to { margin-top: 12px; }
 .how-to summary { display: flex; justify-content: space-between; align-items: center; cursor: pointer; list-style: none; }
 .how-to summary::-webkit-details-marker { display: none; }
@@ -724,6 +735,7 @@ input[type=date].input { min-height: 46px; }
 .pp-thumb { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: #fff; padding: 0; }
 .pp-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .pp-thumb span { position: absolute; left: 0; right: 0; bottom: 0; font-size: 10px; line-height: 1.2; padding: 3px 4px; background: rgba(0,0,0,.6); color: #fff; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.credits a { color: inherit; text-decoration: underline; }
 .photo-change { text-align: right; margin: -6px 0 8px; }
 .streaks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; text-align: left; }
 .streaks > div { background: var(--card2); border-radius: 14px; padding: 10px 12px; display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; }

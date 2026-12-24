@@ -5,6 +5,7 @@ import { today, addDays, dayDiff, dstr, parseD, kgTo, r1, wUnit } from './util.j
 import { estimateMax, profileOf, weightFor, midReps, defaultRange, oneDumbbell, bodyShare } from './estimate.js';
 import { setLoad, hardSets, freshSets, isPushed, suits, nextFinisher } from './intensity.js';
 import { blockWeek, ramp, FOCUS_MUSCLES } from './blocks.js';
+import { artFor } from './art.js';
 import { phaseOf } from './goals.js';
 import { AREAS, SEVERITY, injuryName, riskOf, lightLoad, easeSteps, easeStage, weeksInRow, weekPaused } from './injury.js';
 
@@ -227,7 +228,9 @@ const KEYWORDS = [
 ];
 const norm = s => String(s || '').trim().toLowerCase();
 
-// Photos come from the public-domain Free Exercise DB (github.com/yuhonas/free-exercise-db), loaded on demand.
+// Pictures are the drawings in art.js. Exercises without one use a photo from the public-domain Free Exercise DB
+// (github.com/yuhonas/free-exercise-db), loaded on demand; its how-to steps are used for all of these.
+// Only list an entry that shows the same movement with the same equipment: no picture beats a wrong one.
 const IMG = {
   'Bench Press (Barbell)': 'Barbell_Bench_Press_-_Medium_Grip', 'Incline Bench Press (Barbell)': 'Barbell_Incline_Bench_Press_-_Medium_Grip',
   'Decline Bench Press (Barbell)': 'Decline_Barbell_Bench_Press', 'Bench Press (Dumbbell)': 'Dumbbell_Bench_Press', 'Incline Bench Press (Dumbbell)': 'Incline_Dumbbell_Press',
@@ -236,10 +239,10 @@ const IMG = {
   'Romanian Deadlift (Dumbbell)': 'Stiff-Legged_Dumbbell_Deadlift', 'Bent Over Row (Barbell)': 'Bent_Over_Barbell_Row', 'Pendlay Row (Barbell)': 'Bent_Over_Barbell_Row',
   'Dumbbell Row': 'One-Arm_Dumbbell_Row', 'Seated Cable Row': 'Seated_Cable_Rows', 'T-Bar Row': 'T-Bar_Row_with_Handle', 'Chest Supported Row (Machine)': 'Leverage_Iso_Row',
   'Lat Pulldown (Cable)': 'Wide-Grip_Lat_Pulldown', 'Close Grip Lat Pulldown': 'Close-Grip_Front_Lat_Pulldown', 'Pull Up': 'Pullups', 'Chin Up': 'Chin-Up',
-  'Assisted Pull Up (Machine)': 'Band_Assisted_Pull-Up', 'Straight Arm Pulldown': 'Straight-Arm_Pulldown', 'Back Extension': 'Hyperextensions_Back_Extensions',
+  'Straight Arm Pulldown': 'Straight-Arm_Pulldown', 'Back Extension': 'Hyperextensions_Back_Extensions',
   'Shrug (Barbell)': 'Barbell_Shrug', 'Shrug (Dumbbell)': 'Dumbbell_Shrug', 'Overhead Press (Barbell)': 'Standing_Military_Press', 'Seated Shoulder Press (Dumbbell)': 'Seated_Dumbbell_Press',
   'Shoulder Press (Machine)': 'Machine_Shoulder_Military_Press', 'Arnold Press (Dumbbell)': 'Arnold_Dumbbell_Press', 'Lateral Raise (Dumbbell)': 'Side_Lateral_Raise',
-  'Lateral Raise (Cable)': 'Standing_Low-Pulley_Deltoid_Raise', 'Lateral Raise (Machine)': 'Cable_Seated_Lateral_Raise', 'Front Raise (Dumbbell)': 'Front_Dumbbell_Raise',
+  'Lateral Raise (Cable)': 'Standing_Low-Pulley_Deltoid_Raise', 'Front Raise (Dumbbell)': 'Front_Dumbbell_Raise',
   'Rear Delt Fly (Dumbbell)': 'Seated_Bent-Over_Rear_Delt_Raise', 'Reverse Fly (Machine)': 'Reverse_Machine_Flyes', 'Face Pull (Cable)': 'Face_Pull', 'Upright Row (Barbell)': 'Upright_Barbell_Row',
   'Bicep Curl (Barbell)': 'Barbell_Curl', 'Bicep Curl (Dumbbell)': 'Dumbbell_Bicep_Curl', 'EZ Bar Curl': 'EZ-Bar_Curl', 'Hammer Curl (Dumbbell)': 'Hammer_Curls',
   'Preacher Curl (Machine)': 'Machine_Preacher_Curls', 'Preacher Curl (EZ Bar)': 'Preacher_Curl', 'Incline Curl (Dumbbell)': 'Incline_Dumbbell_Curl', 'Bicep Curl (Cable)': 'Standing_Biceps_Cable_Curl',
@@ -249,26 +252,26 @@ const IMG = {
   'Squat (Barbell)': 'Barbell_Squat', 'Front Squat (Barbell)': 'Front_Barbell_Squat', 'Goblet Squat': 'Goblet_Squat', 'Hack Squat (Machine)': 'Hack_Squat', 'Leg Press (Machine)': 'Leg_Press',
   'Bulgarian Split Squat': 'Split_Squat_with_Dumbbells', 'Lunge (Dumbbell)': 'Dumbbell_Lunges', 'Walking Lunge': 'Bodyweight_Walking_Lunge', 'Leg Extension (Machine)': 'Leg_Extensions',
   'Smith Machine Squat': 'Smith_Machine_Squat', 'Lying Leg Curl (Machine)': 'Lying_Leg_Curls', 'Seated Leg Curl (Machine)': 'Seated_Leg_Curl', 'Good Morning (Barbell)': 'Good_Morning',
-  'Hip Thrust (Barbell)': 'Barbell_Hip_Thrust', 'Hip Thrust (Machine)': 'Smith_Machine_Hip_Raise', 'Glute Bridge': 'Butt_Lift_Bridge', 'Cable Kickback': 'One-Legged_Cable_Kickback',
+  'Hip Thrust (Barbell)': 'Barbell_Hip_Thrust', 'Hip Thrust (Machine)': 'Barbell_Hip_Thrust', 'Glute Bridge': 'Butt_Lift_Bridge', 'Cable Kickback': 'One-Legged_Cable_Kickback',
   'Hip Abduction (Machine)': 'Thigh_Abductor', 'Hip Adduction (Machine)': 'Thigh_Adductor', 'Sumo Deadlift (Barbell)': 'Sumo_Deadlift', 'Standing Calf Raise (Machine)': 'Standing_Calf_Raises',
   'Seated Calf Raise (Machine)': 'Seated_Calf_Raise', 'Calf Press (Leg Press)': 'Calf_Press_On_The_Leg_Press_Machine', 'Crunch': 'Crunches', 'Cable Crunch': 'Cable_Crunch',
   'Hanging Leg Raise': 'Hanging_Leg_Raise', 'Ab Wheel Rollout': 'Ab_Roller', 'Russian Twist': 'Russian_Twist', 'Plank': 'Plank', 'Side Plank': 'Side_Bridge', 'Farmers Walk': 'Farmers_Walk',
   'Wrist Curl (Dumbbell)': 'Seated_Dumbbell_Palms-Up_Wrist_Curl', 'Kettlebell Swing': 'One-Arm_Kettlebell_Swings', 'Clean and Press': 'Clean_and_Press', 'Power Clean': 'Power_Clean',
-  'Thruster (Barbell)': 'Kettlebell_Thruster', 'Burpee': 'Burpees', 'Treadmill Run': 'Running_Treadmill', 'Rowing Machine': 'Rowing_Stationary', 'Stationary Bike': 'Bicycling_Stationary',
+  'Burpee': 'Burpees', 'Treadmill Run': 'Running_Treadmill', 'Rowing Machine': 'Rowing_Stationary', 'Stationary Bike': 'Bicycling_Stationary',
   'Stair Climber': 'Stairmaster', 'Jump Rope': 'Rope_Jumping',
   'Zercher Squat': 'Zercher_Squats', 'Box Squat (Barbell)': 'Box_Squat', 'Pause Squat (Barbell)': 'Barbell_Full_Squat', 'Overhead Squat': 'Overhead_Squat', 'Sissy Squat': 'Weighted_Sissy_Squat',
   'Pistol Squat': 'Kettlebell_Pistol_Squat', 'Step Up (Dumbbell)': 'Dumbbell_Step_Ups', 'Nordic Hamstring Curl': 'Natural_Glute_Ham_Raise', 'Glute Ham Raise': 'Glute_Ham_Raise',
   'Single Leg RDL (Dumbbell)': 'Kettlebell_One-Legged_Deadlift', 'Stiff Leg Deadlift (Barbell)': 'Stiff-Legged_Barbell_Deadlift', 'Deficit Deadlift': 'Deficit_Deadlift', 'Rack Pull': 'Rack_Pulls',
   'Trap Bar Deadlift': 'Trap_Bar_Deadlift', 'Snatch Grip Deadlift': 'Snatch_Deadlift', 'Reverse Hyperextension': 'Reverse_Hyperextension', 'Cable Pull Through': 'Pull_Through',
   'Meadows Row': 'One-Arm_Long_Bar_Row', 'Seal Row': 'Lying_Cambered_Barbell_Row', 'Kroc Row': 'One-Arm_Dumbbell_Row', 'Inverted Row': 'Inverted_Row', 'Pullover (Dumbbell)': 'Straight-Arm_Dumbbell_Pullover',
-  'Muscle Up': 'Muscle_Up', 'Weighted Pull Up': 'Weighted_Pull_Ups', 'Rope Climb': 'Rope_Climb', 'Push Press': 'Push_Press', 'Z Press': 'Seated_Barbell_Military_Press',
+  'Muscle Up': 'Muscle_Up', 'Weighted Pull Up': 'Weighted_Pull_Ups', 'Rope Climb': 'Rope_Climb', 'Push Press': 'Push_Press',
   'Handstand Push Up': 'Handstand_Push-Ups', 'Cuban Press': 'Cuban_Press', 'Band Pull Apart': 'Band_Pull_Apart', 'External Rotation (Cable)': 'External_Rotation_with_Cable',
   'Spider Curl': 'Spider_Curl', 'Drag Curl': 'Drag_Curl', 'Zottman Curl': 'Zottman_Curl', 'Reverse Curl (Barbell)': 'Reverse_Barbell_Curl', 'JM Press': 'JM_Press', 'Tate Press': 'Tate_Press',
   'Ring Dip': 'Ring_Dips', 'Diamond Push Up': 'Push-Ups_-_Close_Triceps_Position', 'Floor Press (Barbell)': 'Floor_Press', 'Svend Press': 'Svend_Press', 'Spoto Press': 'Barbell_Bench_Press_-_Medium_Grip',
   'Wrist Roller': 'Wrist_Roller', 'Plate Pinch': 'Plate_Pinch', 'Donkey Calf Raise': 'Donkey_Calf_Raises', 'Pallof Press': 'Pallof_Press', 'Dead Bug': 'Dead_Bug',
   'Cable Woodchop': 'Standing_Cable_Wood_Chop', 'Neck Curl (Plate)': 'Lying_Face_Up_Plate_Neck_Resistance', 'Turkish Get Up': 'Kettlebell_Turkish_Get-Up_Squat_style',
   'Snatch (Barbell)': 'Snatch', 'Clean and Jerk': 'Clean_and_Jerk', 'Hang Clean': 'Hang_Clean', 'Box Jump': 'Front_Box_Jump', 'Medicine Ball Slam': 'Overhead_Slam',
-  'Sled Push': 'Sled_Push', 'Yoke Walk': 'Yoke_Walk', 'Atlas Stone': 'Atlas_Stones', 'Tire Flip': 'Tire_Flip', 'Battle Ropes': 'Battling_Ropes', 'Assault Bike': 'Air_Bike',
+  'Sled Push': 'Sled_Push', 'Yoke Walk': 'Yoke_Walk', 'Atlas Stone': 'Atlas_Stones', 'Tire Flip': 'Tire_Flip', 'Battle Ropes': 'Battling_Ropes', 'Assault Bike': 'Fan_Bike',
   'Elliptical': 'Elliptical_Trainer', 'Landmine Press': 'Landmine_Linear_Jammer',
 };
 const EXT_BASE = 'https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@main/';
@@ -304,17 +307,18 @@ export function loadExtLibrary() {
   return extLoading;
 }
 export const extLoaded = () => !!EXT;
-/** Photo URLs (start and end position) for an exercise, or [] if there is none. */
 export const photoKey = name => norm(name).slice(0, 80);
 /** A photo the user picked for this exercise (synced), or null. */
 export function customPhoto(name) { const r = S().exphotos?.[photoKey(name)]; return r && !r.del && (r.img || r.url || r.imgs?.length) ? r : null; }
-export function exImages(name) {
+/** The picture of an exercise: { kind: 'own' | 'art' | 'photo', thumb, imgs } (start and end position), or null. */
+export function exPic(name) {
   const c = customPhoto(name);
-  if (c) return c.imgs?.length ? c.imgs : [c.img || c.url];
-  const e = exerciseMap().get(norm(name));
-  if (e?.imgs?.length) return e.imgs;
-  const id = e?.xid || imgIdFor.get(norm(name));
-  return id ? [EXT_BASE + `exercises/${id}/0.jpg`, EXT_BASE + `exercises/${id}/1.jpg`] : [];
+  if (c) { const imgs = c.imgs?.length ? c.imgs : [c.img || c.url]; return { kind: 'own', thumb: imgs[0], imgs }; }
+  const a = artFor(name);
+  if (a) return { kind: 'art', ...a };
+  const e = exerciseMap().get(norm(name)), id = imgIdFor.get(norm(name));
+  const imgs = e?.ext ? e.imgs : id ? [EXT_BASE + `exercises/${id}/0.jpg`, EXT_BASE + `exercises/${id}/1.jpg`] : [];
+  return imgs.length ? { kind: 'photo', thumb: imgs[0], imgs } : null;
 }
 /** How-to details (steps, muscles, level) once the library has loaded. */
 export function exGuide(name) {

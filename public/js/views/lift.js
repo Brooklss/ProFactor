@@ -6,24 +6,26 @@ import { weekRows, dayShort } from './period.js';
 import { lineChart, barChart, donut, heatmap, sparkline } from '../charts.js';
 import {
   LIBRARY, MUSCLES, EQUIPMENT, TEMPLATES, exInfo, guessMuscle, exerciseMap, initials, history, prsFor, setPRs, lastSession, lastFull, repMaxes, suggest, finisher, index, stepKg, roundLoad,
-  e1rm, isWork, isFull, bestSetOf, exImages, exGuide, loadExtLibrary, extLoaded, liftVolume, liftSets, liftMinutes, weekly, setsByMuscle, liftDays, streakWeeks, fmtLoad, fmtVol, setText, U, weekStart, muscleColor,
+  e1rm, isWork, isFull, bestSetOf, exPic, exGuide, loadExtLibrary, extLoaded, liftVolume, liftSets, liftMinutes, weekly, setsByMuscle, liftDays, streakWeeks, fmtLoad, fmtVol, setText, U, weekStart, muscleColor,
 } from '../lift.js';
-/** Round exercise thumbnail: the photo when we have one, otherwise initials. */
+/** Round exercise thumbnail: a drawing or photo when we have one, otherwise initials. */
 export function exAva(n, extra = '') {
-  const im = exImages(n)[0];
+  const pic = exPic(n), im = pic?.thumb;
   // small 96px thumbnails from a free resizing service (~3 KB instead of ~60 KB); falls back to the full photo, then initials
   const th = /^https:\/\/cdn\.jsdelivr\.net\//.test(im || '') ? `https://wsrv.nl/?url=${encodeURIComponent(im.slice(8))}&w=96&h=96&fit=cover&output=webp&q=70` : im;
-  return im ? `<span class="ex-ava img">${extra}<img src="${esc(th)}" data-full="${esc(im)}" alt="" loading="lazy" decoding="async" onerror="if(this.dataset.full&&this.src!==this.dataset.full){this.src=this.dataset.full}else{this.parentNode.classList.remove('img');this.parentNode.textContent='${esc(initials(n)).replace(/'/g, '')}'}"></span>`
+  return im ? `<span class="ex-ava img ${pic.kind}">${extra}<img src="${esc(th)}" ${th === im ? '' : `data-full="${esc(im)}" `}alt="" loading="lazy" decoding="async" onerror="if(this.dataset.full&&this.src!==this.dataset.full){this.src=this.dataset.full}else{this.parentNode.classList.remove('img','art','photo','own');this.parentNode.textContent='${esc(initials(n)).replace(/'/g, '')}'}"></span>`
     : `<span class="ex-ava">${extra || esc(initials(n))}</span>`;
 }
-/** Start/end position photos that alternate, like a slow animation. */
+/** Start and end position that alternate, like a slow animation. */
 function exPhoto(n) {
-  const [a, b] = exImages(n);
-  if (!a) return '';
-  return `<div class="ex-photo${b ? ' anim' : ''}"><img src="${esc(a)}" alt="${esc(n)} start position" decoding="async">${b ? `<img src="${esc(b)}" alt="${esc(n)} end position" decoding="async">` : ''}</div>`;
+  const pic = exPic(n);
+  if (!pic) return '';
+  const im = pic.kind === 'art' ? pic.imgs : pic.imgs.slice(0, 2);
+  return `<div class="ex-photo ${pic.kind}${im.length > 1 ? ` anim n${im.length}` : ''}">${im.map((u, i) => `<img src="${esc(u)}" alt="${i ? '' : esc(n)}" decoding="async">`).join('')}</div>`;
 }
 const OC = { add: 'var(--ok)', reps: 'var(--blue)', deload: 'var(--warn)', hold: 'var(--blue)', new: 'var(--blue)', sets: 'var(--blue)', light: 'var(--warn)', near: 'var(--warn)', same: 'var(--blue)', ease: 'var(--ok)', stop: 'var(--danger)' };
 import { openImport } from './import.js';
+import { keepArt } from '../art.js';
 import { setLoad, dropWeight, matchPrev, suits, fmtSets, hardSets } from '../intensity.js';
 import { setLetter, openPartials, partialsTarget, addDrop, finisherHTML, openSetInfo } from './intensity.js';
 import { focusCardHTML, focusRowHTML, applyFocus, focusLiveHTML, focusTag } from './focus.js';
@@ -62,6 +64,7 @@ function workoutHTML() {
   const cur = wk[wk.length - 1];
   const routines = list('routines').sort((a, b) => (a.order ?? a.u) - (b.order ?? b.u));
   const n = index().lifts.length;
+  setTimeout(() => keepArt([...new Set([...routines.flatMap(r => (r.ex || []).map(e => e.n)), ...index().lifts.slice(-20).flatMap(l => (l.ex || []).map(e => e.n))])]), 4000);
   return `
   ${L ? `<button class="banner" data-a="${A(openLive)}">${icon('dumbbell', 22)}<div class="grow"><b>${esc(L.title)}</b><div class="small">In progress · <span class="live-elapsed">${elapsed(L.start)}</span></div></div><span class="pill solid" style="background:var(--bg);color:var(--text)">Resume</span></button>`
     : ''}
@@ -506,7 +509,7 @@ export function openPicker(onPick, { multi = true } = {}) {
       <div class="pad" style="padding-top:4px"><div class="searchbar">${icon('search', 18)}<input class="search-in" id="pk-q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Search ${num(allNames().names.length)} exercises" value="${esc(st.q)}" data-in="${A(debounce(el => { if (st.q === el.value) return; st.q = el.value; st.more = false; renderList(); }, 120))}" data-enter="${A(el => el.blur())}"></div>
       <div class="chip-row scroll">${chips('m', ['All', ...MUSCLES], '', m => m)}</div>
       <div class="chip-row scroll" style="margin-top:-4px">${chips('eq', ['All', ...EQUIPMENT], 'mini', m => m === 'All' ? 'Any equipment' : m)}</div>
-      <p class="muted small" style="margin:0 2px 6px">Tap a picture for photos and how-to steps.</p>
+      <p class="muted small" style="margin:0 2px 6px">Tap a picture to see the movement and how-to steps.</p>
       <div class="pk-list"></div><div class="pk-foot"></div></div>`, { full: true });
   s.afterRender = () => { renderList(); renderFoot(); };
   s.onClose = () => { for (const sel of ['.pk-list', '.pk-foot']) { const el = s.body.querySelector(sel); if (el) mount(el, () => ''); } };

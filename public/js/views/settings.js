@@ -8,6 +8,7 @@ import { openGoal } from './goal.js';
 import { authHTML, signOut, showRecovery, startGoogle } from './friends.js';
 import { openImport } from './import.js';
 import { openHealth, usesHealth } from './health.js';
+import { openSounds, soundsLabel } from './sounds.js';
 import { pushStatus, enablePush, disablePush, testPush, syncTz } from '../push.js';
 
 const acct = { me: null, at: 0 };
@@ -39,10 +40,8 @@ export function openSettings() {
       ${row('drop', 'Water goal', `${num(mlTo(set.waterGoalMl, u))} ${waterUnit(u)}`, async () => { const v = await promptBox(`Daily water goal (${waterUnit(u)})`, { type: 'number', value: r0(mlTo(set.waterGoalMl, u)) }); if (v) { setSingle('settings', { ...S().settings, waterGoalMl: toMl(Number(v), u) }); sh.update(); } })}
       ${row('walk', 'Step goal', num(set.stepGoal), async () => { const v = await promptBox('Daily step goal', { type: 'number', value: set.stepGoal }); if (v) { setSingle('settings', { ...S().settings, stepGoal: Number(v) }); sh.update(); } })}
       ${row('book', 'Meal names', (S().meals?.list || []).join(', '), () => openMeals(sh))}
-      <div class="row-btn">${icon('heart', 18)}<span class="grow">Workout sounds</span><input type="checkbox" class="toggle" ${set.sounds ? 'checked' : ''} data-ch="${A(el => setSingle('settings', { ...S().settings, sounds: el.checked }))}"></div>
-      <div class="row-btn">${icon('spark', 18)}<span class="grow">Workout haptics</span><input type="checkbox" class="toggle" ${set.haptics !== false ? 'checked' : ''} data-ch="${A(el => setSingle('settings', { ...S().settings, haptics: el.checked }))}"></div>
+      ${row('volume', 'Sounds and voice', soundsLabel(), () => openSounds(() => sh.update()))}
       ${row('bell', 'Notifications', set.notify ? 'On' : 'Off', () => openNotifications(sh))}
-      <div class="row-btn">${icon('chat', 18)}<span class="grow">Voice coaching</span><input type="checkbox" class="toggle" ${set.voice ? 'checked' : ''} data-ch="${A(el => setSingle('settings', { ...S().settings, voice: el.checked }))}"></div>
 
       <div class="section-label">Account & sync</div>
       ${a ? `<div class="row-btn">${icon('users', 18)}<span class="grow">@${esc(a.user.username)}</span><span class="muted small">${syncStatus.at ? 'synced ' + ago(syncStatus.at) : ''}</span></div>
@@ -68,7 +67,7 @@ export function openSettings() {
       ${row('info', 'Add to iPhone home screen', '', openInstallHelp)}
       <button class="row-btn danger-text" data-a="${A(async () => { if (await confirmBox('Erase ALL data on this device? Synced data stays on the server.', { ok: 'Erase', danger: true })) { resetAll(); location.reload(); } })}">${icon('trash', 18)}<span class="grow">Erase data on this device</span></button>
       <p class="muted tiny center mt">ProFactor · personal nutrition & fitness coach</p>
-      <p class="muted tiny center credits">Exercise drawings: <a href="https://github.com/bryllim/workout-guide" target="_blank" rel="noopener">Workout Guide</a> by Bryl Lim, based on <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic</a>, and <a href="https://github.com/AlexMollard/Open-Exercise-Art" target="_blank" rel="noopener">Open Exercise Art</a> by Alex Mollard. <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, cropped and recoloured.</p>
+      <p class="muted tiny center credits">Exercise photos: <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener">Free Exercise DB</a> (public domain) and <a href="https://github.com/Brooklss/ProFactor/blob/master/public/ex/CREDITS.md" target="_blank" rel="noopener">Wikimedia Commons</a>, shown in black and white. Drawings: <a href="https://github.com/bryllim/workout-guide" target="_blank" rel="noopener">Workout Guide</a> by Bryl Lim, based on <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic</a>, and <a href="https://github.com/AlexMollard/Open-Exercise-Art" target="_blank" rel="noopener">Open Exercise Art</a> by Alex Mollard. <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, cropped and recoloured.</p>
     </div>`;
   }, { full: true });
 }

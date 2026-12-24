@@ -3,6 +3,7 @@
 import { S, get, add } from '../store.js';
 import { A, sheet, sheetHead, toast, icon, iconPath, seg, confirmBox } from '../ui.js';
 import { esc, num, r0, r1, dstr, uid } from '../util.js';
+import { say, cue, holdScreen } from '../fx.js';
 import { currentWeight } from '../calc.js';
 import { feed, metres, simplify, fitView } from '../geo.js';
 import { drawStreets, drawRoute, drawRouteMap, liveMap, MAP_CREDIT } from '../map.js';
@@ -79,16 +80,10 @@ async function fetchWeather(lat, lon) {
 }
 
 // ---------- voice ----------
-function say(text) {
-  if (S().settings.voice === false || !('speechSynthesis' in window)) return;
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = 1.05; speechSynthesis.speak(u); } catch { }
-}
 const spokenTime = sec => { const m = Math.floor(sec / 60), s = Math.round(sec % 60); return `${m ? `${m} minute${m === 1 ? '' : 's'}` : ''} ${s} second${s === 1 ? '' : 's'}`; };
 
 // ---------- screen stays on during a session ----------
-let wake = null;
-async function keepAwake() { try { if (!wake || wake.released) wake = await navigator.wakeLock?.request('screen'); } catch { } }
-function letSleep() { try { wake?.release(); } catch { } wake = null; }
+const keepAwake = () => holdScreen('cardio', true), letSleep = () => holdScreen('cardio', false);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') { saveRun(true); return; }
   if (R || M) keepAwake();
@@ -138,7 +133,7 @@ function onFix(pos) {
     const prev = R.splits[R.splits.length - 1] || 0;
     R.splits.push(Math.round(now));
     buzz();
-    say(`${R.splits.length} ${metric() ? 'kilometer' : 'mile'}${R.splits.length === 1 ? '' : 's'}. Time ${spokenTime(now)}. Last split ${spokenTime(now - prev)}.`);
+    cue('mark', `${R.splits.length} ${metric() ? 'kilometer' : 'mile'}${R.splits.length === 1 ? '' : 's'}. Time ${spokenTime(now)}. Last split ${spokenTime(now - prev)}.`);
   }
   saveRun(); refreshRun();
 }
@@ -300,6 +295,14 @@ const glyph = (m, size = 26) => `<svg viewBox="0 0 24 24" width="${size}" height
 const MACH_KEY = 'pf:machine';
 let M = (() => { try { return JSON.parse(localStorage.getItem(MACH_KEY)); } catch { return null; } })();
 let machSheet = null, machTick = null;
+/** Every five minutes on a machine: a chime with the time and calories, whether or not its screen is open. */
+setInterval(() => {
+  if (!M || !M.started || M.paused) return;
+  const sec = machSec(), n = Math.floor(sec / 300);
+  if (n <= (M.said || 0)) return;
+  M.said = n; saveMach();
+  if (sec - n * 300 < 10) cue('mark', `${n * 5} minutes. About ${num(machKcal(machine(M.id), M.lvlSec))} calories.`);
+}, 1000);
 const saveMach = () => { if (M) localStorage.setItem(MACH_KEY, JSON.stringify(M)); else localStorage.removeItem(MACH_KEY); };
 export const activeMachine = () => M;
 function machAccrue(now = Date.now()) { if (!M || !M.started || M.paused) return; const dt = (now - M.lastT) / 1000; if (dt > 0) M.lvlSec[M.level] += dt; M.lastT = now; }

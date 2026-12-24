@@ -5,8 +5,8 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 globalThis.window = globalThis; globalThis.addEventListener ??= () => {}; globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {} });
 globalThis.document ??= { addEventListener() {}, documentElement: { dataset: {}, style: {} }, querySelector: () => null };
 globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
-const { ART, artFor, artKey } = await import('../public/js/art.js');
-const { LIBRARY, exPic } = await import('../public/js/lift.js');
+const { ART, artFor } = await import('../public/js/art.js');
+const { wordKey } = await import('../public/js/pics.js');
 const dir = new URL('../public/ex/', import.meta.url);
 
 test('every drawing in the list has its files, and no file is left over', () => {
@@ -24,16 +24,7 @@ test('drawings are small, plain pictures that line up frame to frame', () => {
   }
 });
 test('names find their drawing in any word order, and never someone else’s', () => {
-  assert.equal(new Set(ART.map(a => artKey(a.name))).size, ART.length);
+  assert.equal(new Set(ART.map(a => wordKey(a.name))).size, ART.length);
   assert.equal(artFor('dumbbell bench press').imgs[0], artFor('Bench Press (Dumbbell)').imgs[0]);
   assert.equal(artFor('Bench'), null); assert.equal(artFor(''), null);
-});
-test('built-in exercises: a drawing, else a matching photo, else none', () => {
-  const kinds = { art: [], photo: [], none: [] };
-  for (const e of LIBRARY) kinds[exPic(e.name)?.kind || 'none'].push(e.name);
-  assert.ok(kinds.art.length >= 146, `${kinds.art.length} drawings`);
-  // photos that showed another movement or other equipment must not come back
-  for (const n of ['Thruster (Barbell)', 'Z Press']) assert.ok(kinds.none.includes(n), n);
-  for (const n of ['Assault Bike', 'Burpee', 'Hip Thrust (Machine)', 'Assisted Pull Up (Machine)', 'Lateral Raise (Machine)']) assert.ok(kinds.art.includes(n), n);
-  assert.ok(kinds.none.length <= 16, kinds.none.join(', '));
 });

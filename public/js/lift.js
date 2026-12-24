@@ -6,6 +6,7 @@ import { estimateMax, profileOf, weightFor, midReps, defaultRange, oneDumbbell, 
 import { setLoad, hardSets, freshSets, isPushed, suits, nextFinisher } from './intensity.js';
 import { blockWeek, ramp, FOCUS_MUSCLES } from './blocks.js';
 import { artFor } from './art.js';
+import { EXT_BASE, RAW_BASE, libPhoto, isLibPhoto, chosenPic, wordKey } from './pics.js';
 import { phaseOf } from './goals.js';
 import { AREAS, SEVERITY, injuryName, riskOf, lightLoad, easeSteps, easeStage, weeksInRow, weekPaused } from './injury.js';
 
@@ -228,9 +229,8 @@ const KEYWORDS = [
 ];
 const norm = s => String(s || '').trim().toLowerCase();
 
-// Pictures are the drawings in art.js. Exercises without one use a photo from the public-domain Free Exercise DB
-// (github.com/yuhonas/free-exercise-db), loaded on demand; its how-to steps are used for all of these.
-// Only list an entry that shows the same movement with the same equipment: no picture beats a wrong one.
+// The matching entry in the public-domain Free Exercise DB (github.com/yuhonas/free-exercise-db), loaded on demand:
+// its photos and how-to steps. Where the steps fit but the photo is missing or wrong, js/pics.js picks another picture.
 const IMG = {
   'Bench Press (Barbell)': 'Barbell_Bench_Press_-_Medium_Grip', 'Incline Bench Press (Barbell)': 'Barbell_Incline_Bench_Press_-_Medium_Grip',
   'Decline Bench Press (Barbell)': 'Decline_Barbell_Bench_Press', 'Bench Press (Dumbbell)': 'Dumbbell_Bench_Press', 'Incline Bench Press (Dumbbell)': 'Incline_Dumbbell_Press',
@@ -274,21 +274,23 @@ const IMG = {
   'Sled Push': 'Sled_Push', 'Yoke Walk': 'Yoke_Walk', 'Atlas Stone': 'Atlas_Stones', 'Tire Flip': 'Tire_Flip', 'Battle Ropes': 'Battling_Ropes', 'Assault Bike': 'Fan_Bike',
   'Elliptical': 'Elliptical_Trainer', 'Landmine Press': 'Landmine_Linear_Jammer',
 };
-const EXT_BASE = 'https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@main/';
 const MUSCLE_MAP = { abdominals: 'Abs', hamstrings: 'Hamstrings', adductors: 'Quads', abductors: 'Glutes', quadriceps: 'Quads', biceps: 'Biceps', shoulders: 'Shoulders', chest: 'Chest',
   'middle back': 'Back', lats: 'Back', 'lower back': 'Back', calves: 'Calves', glutes: 'Glutes', triceps: 'Triceps', traps: 'Traps', forearms: 'Forearms', neck: 'Traps' };
 const EQUIP_MAP = { barbell: 'Barbell', 'e-z curl bar': 'Barbell', dumbbell: 'Dumbbell', machine: 'Machine', cable: 'Cable', 'body only': 'Bodyweight', kettlebells: 'Kettlebell', bands: 'Band' };
 let EXT = null, extById = new Map(), extLoading = null, extVer = 0;
 const imgIdFor = new Map(Object.entries(IMG).map(([k, v]) => [k.toLowerCase(), v]));
+const imgIdByWords = new Map(Object.entries(IMG).map(([k, v]) => [wordKey(k), v]));
+let extByWords = new Map();
 const usedIds = new Set(Object.values(IMG));
 /** Loads the big exercise library (880 exercises with photos and how-to steps). Cached for offline use. */
 export function loadExtLibrary() {
   if (EXT || extLoading) return extLoading || Promise.resolve(EXT);
   extLoading = (async () => {
-    const url = EXT_BASE + 'dist/exercises.json';
     let res = null;
-    try { res = await fetch(url); } catch { }
-    if (!res?.ok && 'caches' in self) res = await caches.match(url);
+    for (const base of [EXT_BASE, RAW_BASE]) { // two hosts: either one can be down
+      try { res = await fetch(base + 'dist/exercises.json'); } catch { }
+      if (res?.ok) break;
+    }
     if (!res?.ok) { extLoading = null; return null; }
     const arr = await res.json();
     EXT = arr.map(e => {
@@ -297,9 +299,10 @@ export function loadExtLibrary() {
       const equip = EQUIP_MAP[e.equipment] || 'Other';
       const type = cat === 'cardio' ? 'car' : cat === 'stretching' ? 'dur' : (equip === 'Bodyweight' || (!e.equipment && cat === 'plyometrics')) ? 'bw' : 'wr';
       return { name: e.name.replace(/\s+/g, ' ').trim(), muscle, equip, type, ext: true, xid: e.id, cat, level: e.level, steps: e.instructions || [],
-        prim: e.primaryMuscles || [], sec: e.secondaryMuscles || [], imgs: (e.images || []).map(p => EXT_BASE + 'exercises/' + p) };
+        prim: e.primaryMuscles || [], sec: e.secondaryMuscles || [], imgs: (e.images || []).map((_, i) => libPhoto(e.id, i)) };
     });
     extById = new Map(EXT.map(e => [e.xid, e]));
+    extByWords = new Map(EXT.map(e => [wordKey(e.name), e]));
     extVer++; memo = null;
     window.dispatchEvent(new Event('pf:render'));
     return EXT;
@@ -310,15 +313,18 @@ export const extLoaded = () => !!EXT;
 export const photoKey = name => norm(name).slice(0, 80);
 /** A photo the user picked for this exercise (synced), or null. */
 export function customPhoto(name) { const r = S().exphotos?.[photoKey(name)]; return r && !r.del && (r.img || r.url || r.imgs?.length) ? r : null; }
-/** The picture of an exercise: { kind: 'own' | 'art' | 'photo', thumb, imgs } (start and end position), or null. */
+/** The picture of an exercise: { kind: 'own' | 'photo' | 'art', thumb, imgs } (start to end position), or null.
+ *  Your own photo, then the one chosen in pics.js, then the library's, then a drawing. */
 export function exPic(name) {
   const c = customPhoto(name);
-  if (c) { const imgs = c.imgs?.length ? c.imgs : [c.img || c.url]; return { kind: 'own', thumb: imgs[0], imgs }; }
-  const a = artFor(name);
-  if (a) return { kind: 'art', ...a };
-  const e = exerciseMap().get(norm(name)), id = imgIdFor.get(norm(name));
-  const imgs = e?.ext ? e.imgs : id ? [EXT_BASE + `exercises/${id}/0.jpg`, EXT_BASE + `exercises/${id}/1.jpg`] : [];
-  return imgs.length ? { kind: 'photo', thumb: imgs[0], imgs } : null;
+  if (c) { const imgs = c.imgs?.length ? c.imgs : [c.img || c.url]; return { kind: isLibPhoto(imgs[0]) ? 'photo' : 'own', thumb: imgs[0], imgs }; }
+  const a = artFor(name), art = a && { kind: 'art', ...a }, pick = chosenPic(name);
+  if (pick?.draw && art) return art;
+  if (pick?.imgs) return { kind: 'photo', art, ...pick };
+  const known = exerciseMap().get(norm(name));
+  const e = known?.ext ? known : null, id = imgIdFor.get(norm(name)) || (e ? null : imgIdByWords.get(wordKey(name)));
+  const imgs = e ? e.imgs : id ? [libPhoto(id, 0), libPhoto(id, 1)] : extByWords.get(wordKey(name))?.imgs || [];
+  return imgs.length ? { kind: 'photo', art, thumb: imgs[0], imgs } : art;
 }
 /** How-to details (steps, muscles, level) once the library has loaded. */
 export function exGuide(name) {

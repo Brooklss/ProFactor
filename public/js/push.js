@@ -55,7 +55,7 @@ const send = (method, body) => {
   const a = getAuth(); if (!a?.token) return;
   fetch('/api/push/rest', { method, keepalive: true, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${a.token}` }, body: JSON.stringify(body || {}) }).catch(() => { });
 };
-/** Tell the push layer when the current rest ends (end = ms timestamp, 0 = no rest running). */
+/** Tell the push layer when the current rest ends (end = ms timestamp, 0 = no rest running). body: () => text. */
 export function setRestPush(end, body) {
   restInfo = end ? { end, body } : null;
   if (!end && scheduled) { send('DELETE'); scheduled = false; }
@@ -65,7 +65,7 @@ function schedule() {
   if (!restInfo || S().settings?.notify?.rest === false || Notification?.permission !== 'granted') return;
   const sec = Math.round((restInfo.end - Date.now()) / 1000);
   if (sec < 2) return;
-  send('POST', { in: sec, body: restInfo.body });
+  send('POST', { in: sec, body: restInfo.body() });
   scheduled = true;
 }
 document.addEventListener('visibilitychange', () => {

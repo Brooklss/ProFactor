@@ -8,28 +8,33 @@ import {
   LIBRARY, MUSCLES, EQUIPMENT, TEMPLATES, exInfo, guessMuscle, exerciseMap, initials, history, prsFor, setPRs, lastSession, lastFull, repMaxes, suggest, finisher, index, stepKg, roundLoad,
   e1rm, isWork, isFull, bestSetOf, exPic, exGuide, loadExtLibrary, extLoaded, liftVolume, liftSets, liftMinutes, weekly, setsByMuscle, liftDays, streakWeeks, fmtLoad, fmtVol, setText, U, weekStart, muscleColor,
 } from '../lift.js';
-/** Round exercise thumbnail: a drawing or photo when we have one, otherwise initials. */
+import { picImg, keepPics } from '../pics.js';
+/** Round exercise thumbnail: a photo (or drawing) when we have one, otherwise initials. */
 export function exAva(n, extra = '') {
-  const pic = exPic(n), im = pic?.thumb;
-  // small 96px thumbnails from a free resizing service (~3 KB instead of ~60 KB); falls back to the full photo, then initials
-  const th = /^https:\/\/cdn\.jsdelivr\.net\//.test(im || '') ? `https://wsrv.nl/?url=${encodeURIComponent(im.slice(8))}&w=96&h=96&fit=cover&output=webp&q=70` : im;
-  return im ? `<span class="ex-ava img ${pic.kind}">${extra}<img src="${esc(th)}" ${th === im ? '' : `data-full="${esc(im)}" `}alt="" loading="lazy" decoding="async" onerror="if(this.dataset.full&&this.src!==this.dataset.full){this.src=this.dataset.full}else{this.parentNode.classList.remove('img','art','photo','own');this.parentNode.textContent='${esc(initials(n)).replace(/'/g, '')}'}"></span>`
-    : `<span class="ex-ava">${extra || esc(initials(n))}</span>`;
+  const pic = exPic(n);
+  if (!pic) return `<span class="ex-ava">${extra || esc(initials(n))}</span>`;
+  return `<span class="ex-ava img ${pic.kind}" data-ini="${esc(initials(n))}">${extra}${picImg(pic.thumb, { small: true, last: pic.art?.thumb })}</span>`;
 }
 /** Start and end position that alternate, like a slow animation. */
 function exPhoto(n) {
   const pic = exPic(n);
   if (!pic) return '';
-  const im = pic.kind === 'art' ? pic.imgs : pic.imgs.slice(0, 2);
-  return `<div class="ex-photo ${pic.kind}${im.length > 1 ? ` anim n${im.length}` : ''}">${im.map((u, i) => `<img src="${esc(u)}" alt="${i ? '' : esc(n)}" decoding="async">`).join('')}</div>`;
+  const im = pic.imgs.slice(0, 3);
+  return `<div class="ex-photo ${pic.kind}${im.length > 1 ? ` anim n${im.length}` : ''}">${im.map((u, i) => picImg(u, { alt: i ? '' : n, last: i ? '' : pic.art?.imgs[0] })).join('')}</div>`;
+}
+/** What differs from the photo, and who took it. */
+function exPhotoNote(n) {
+  const p = exPic(n);
+  return `<span class="muted tiny grow">${p?.note ? esc(p.note) : ''}${p?.by ? `${p.note ? '<br>' : ''}Photo: <a href="${esc(p.page)}" target="_blank" rel="noopener">${esc(p.by)}</a>, ${esc(p.lic)}` : ''}</span>`;
 }
 const OC = { add: 'var(--ok)', reps: 'var(--blue)', deload: 'var(--warn)', hold: 'var(--blue)', new: 'var(--blue)', sets: 'var(--blue)', light: 'var(--warn)', near: 'var(--warn)', same: 'var(--blue)', ease: 'var(--ok)', stop: 'var(--danger)' };
 import { openImport } from './import.js';
-import { keepArt } from '../art.js';
 import { setLoad, dropWeight, matchPrev, suits, fmtSets, hardSets } from '../intensity.js';
 import { setLetter, openPartials, partialsTarget, addDrop, finisherHTML, openSetInfo } from './intensity.js';
 import { focusCardHTML, focusRowHTML, applyFocus, focusLiveHTML, focusTag } from './focus.js';
-import { sound, buzz, prCelebrate } from '../fx.js';
+import { sound, buzz, prCelebrate, say, cue, primeVoice, holdScreen } from '../fx.js';
+import { nextSet, spokenSet, spokenName, shownSet } from '../cues.js';
+import { openSounds } from './sounds.js';
 import { openRecap, shareRecap } from './recap.js';
 import { setRestPush } from '../push.js';
 import { openPhotoPicker } from './photos.js';
@@ -64,7 +69,7 @@ function workoutHTML() {
   const cur = wk[wk.length - 1];
   const routines = list('routines').sort((a, b) => (a.order ?? a.u) - (b.order ?? b.u));
   const n = index().lifts.length;
-  setTimeout(() => keepArt([...new Set([...routines.flatMap(r => (r.ex || []).map(e => e.n)), ...index().lifts.slice(-20).flatMap(l => (l.ex || []).map(e => e.n))])]), 4000);
+  setTimeout(() => keepPics([...new Set([...routines.flatMap(r => (r.ex || []).map(e => e.n)), ...index().lifts.slice(-20).flatMap(l => (l.ex || []).map(e => e.n))])].map(exPic).filter(Boolean)), 12000);
   return `
   ${L ? `<button class="banner" data-a="${A(openLive)}">${icon('dumbbell', 22)}<div class="grow"><b>${esc(L.title)}</b><div class="small">In progress · <span class="live-elapsed">${elapsed(L.start)}</span></div></div><span class="pill solid" style="background:var(--bg);color:var(--text)">Resume</span></button>`
     : ''}
@@ -348,7 +353,7 @@ export function openExercise(name) {
     const guide = g ? `<details class="card how-to"${h.length ? '' : ' open'}><summary><b>How to do it</b><span class="muted small">${esc(cap(g.level || ''))}</span></summary>
         <div class="muted small" style="margin:6px 0 8px">Works: <b>${esc(g.prim.map(cap).join(', '))}</b>${g.sec.length ? ` · also ${esc(g.sec.map(cap).join(', '))}` : ''}</div>
         <ol class="steps small">${g.steps.map(t => `<li>${esc(t)}</li>`).join('')}</ol></details>` : '';
-    return `${sheetHead(name, s)}<div class="pad">${exPhoto(name) ? `${exPhoto(name)}<div class="photo-change"><button class="link small" data-a="${A(() => openPhotoPicker(name, () => s.update()))}">${icon('camera', 13)} Change photo</button></div>` : `<button class="photo-pick" style="width:100%;margin:0 0 12px" data-a="${A(() => openPhotoPicker(name, () => s.update()))}">${icon('photo', 22)}<span><b>Add a photo</b><br><span class="muted small">Search the web or use your own</span></span></button>`}<div class="row gap"><div><div class="muscle-tag"><i class="zdot" style="background:${muscleColor(info.muscle)}"></i>${esc(info.muscle)} · ${esc(info.equip)}</div><div class="muted small">${h.length} session${h.length === 1 ? '' : 's'}</div></div></div>
+    return `${sheetHead(name, s)}<div class="pad">${exPhoto(name) ? `${exPhoto(name)}<div class="photo-change">${exPhotoNote(name)}<button class="link small" data-a="${A(() => openPhotoPicker(name, () => s.update()))}">${icon('camera', 13)} Change photo</button></div>` : `<button class="photo-pick" style="width:100%;margin:0 0 12px" data-a="${A(() => openPhotoPicker(name, () => s.update()))}">${icon('photo', 22)}<span><b>Add a photo</b><br><span class="muted small">Search the web or use your own</span></span></button>`}<div class="row gap"><div><div class="muscle-tag"><i class="zdot" style="background:${muscleColor(info.muscle)}"></i>${esc(info.muscle)} · ${esc(info.equip)}</div><div class="muted small">${h.length} session${h.length === 1 ? '' : 's'}</div></div></div>
       <button class="row-btn card" style="padding:10px 14px;margin-bottom:10px" data-a="${A(() => pickMuscle(name, () => s.update()))}">${icon('target', 18)}<span class="grow">Muscle group</span><b>${esc(info.muscle)}</b>${icon('chevR', 16)}</button>
       ${guide}<div class="mt">${tabs}</div>${body}</div>`;
   }, { full: true });
@@ -531,10 +536,47 @@ export function startWorkout({ routine, from, program } = {}) {
   if (!askInjurySwaps(ex, begin)) begin(ex); // something in it hurts: choose swaps first
 }
 
-let liveSheet = null, tick = null;
-const rest = { end: 0, total: 0 };
-/** Keep the background push in step with the on-screen rest timer. */
-function restSync() { const L = live(); const next = L?.ex.find(e => e.sets.some(x => !x.done)); setRestPush(rest.end, next ? `Next: ${next.n}` : 'Time for your next set.'); }
+let liveSheet = null, tick = null, restTick = null;
+const REST_KEY = 'pf:rest';
+const rest = { end: 0, total: 0, from: -1 }; // from: the exercise you just did
+const setPlan = new WeakMap(); // set → its number, weight and reps as shown in its row, to say out loud
+/** Call after every change to `rest`: starts or stops the countdown (it also runs while the workout is minimized),
+ *  keeps the screen on, and keeps the background push in step. */
+function restSync() {
+  setRestPush(rest.end, () => { const nx = nextSet(live()?.ex || [], rest.from); return nx ? shownSet(nx.e.n, setPlan.get(nx.st)) : 'Time for your next set.'; });
+  holdScreen('rest', rest.end > 0 && S().settings.restAwake !== false);
+  try { if (rest.end) localStorage.setItem(REST_KEY, JSON.stringify({ end: rest.end, total: rest.total, from: rest.from, id: live()?.id })); else localStorage.removeItem(REST_KEY); } catch { }
+  clearInterval(restTick); restTick = null;
+  if (rest.end) restTick = setInterval(tickRest, 250);
+  paintRest();
+}
+const restLeft = () => (rest.end ? Math.max(0, Math.ceil((rest.end - Date.now()) / 1000)) : 0);
+const clock = sec => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+function paintRest() {
+  const left = restLeft(), bar = liveSheet && !liveSheet.closed && liveSheet.body.querySelector('.rest-bar');
+  if (bar && rest.end) { bar.querySelector('.rt').textContent = clock(left); bar.querySelector('.rp > div').style.width = `${rest.total ? left / rest.total * 100 : 0}%`; }
+  document.querySelectorAll('.live-rest').forEach(el => { el.hidden = !rest.end; el.textContent = `Rest ${clock(left)}`; });
+}
+function tickRest() {
+  const ms = rest.end - Date.now(), left = restLeft();
+  if (!live()) { rest.end = 0; restSync(); return; }
+  paintRest();
+  if (left > 12) rest.warned = false;
+  if (left <= 10 && left > 6 && rest.total >= 25 && !rest.warned) { rest.warned = true; cue('soon', '10 seconds', { lift: true }); }
+  if (left > 0 && left <= 3 && rest.lastTick !== left) { rest.lastTick = left; sound('tick'); buzz('light'); }
+  if (ms > 0) return;
+  rest.end = 0; rest.lastTick = 0; restSync();
+  if (ms > -4000) { // not when you come back to the app long after it ended
+    const nx = nextSet(live().ex, rest.from), other = nx && nx.e !== live().ex[rest.from];
+    cue('restDone', nx ? `${other ? `${spokenName(nx.e.n)}. ` : ''}${spokenSet(setPlan.get(nx.st))}` : 'Rest over.', { lift: true });
+  }
+  buzz('success');
+  if (liveSheet && !liveSheet.closed) liveSheet.update();
+}
+/** The app was reloaded in the middle of a rest: carry on counting. */
+setTimeout(() => {
+  try { const r = JSON.parse(localStorage.getItem(REST_KEY)); if (r && r.end > Date.now() && r.id === live()?.id) { Object.assign(rest, { end: r.end, total: r.total, from: r.from ?? -1 }); restSync(); if (liveSheet && !liveSheet.closed) liveSheet.update(); } else if (r) localStorage.removeItem(REST_KEY); } catch { }
+}, 0);
 export function openLive() {
   if (liveSheet && !liveSheet.closed) return;
   const s = liveSheet = sheet(s => liveHTML(s), { full: true, onClose: () => { liveSheet = null; rerender(); } });
@@ -543,14 +585,6 @@ export function openLive() {
     if (s.closed) { clearInterval(tick); return; }
     const L = live(); if (!L) return;
     s.body.querySelectorAll('.live-elapsed').forEach(el => { el.textContent = elapsed(L.start); });
-    const bar = s.body.querySelector('.rest-bar');
-    const left = Math.max(0, Math.ceil((rest.end - Date.now()) / 1000));
-    if (rest.end && bar) {
-      bar.querySelector('.rt').textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
-      bar.querySelector('.rp > div').style.width = `${rest.total ? left / rest.total * 100 : 0}%`;
-    }
-    if (rest.end && left > 0 && left <= 3 && rest.lastTick !== left) { rest.lastTick = left; sound('tick'); buzz('light'); }
-    if (rest.end && left <= 0) { rest.end = 0; rest.lastTick = 0; restSync(); sound('restDone'); buzz('success'); s.update(); }
   }, 500);
 }
 function elapsed(start) { const sec = Math.floor((Date.now() - start) / 1000); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), ss = sec % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(ss).padStart(2, '0')}` : `${m}:${String(ss).padStart(2, '0')}`; }
@@ -561,7 +595,7 @@ function liveHTML(s) {
   const u = U(), wu = wUnit(u);
   const doneSets = L.ex.flatMap(e => e.sets.filter(x => x.done && isWork(x)));
   const vol = doneSets.reduce((a, x) => a + setLoad(x), 0);
-  const restLeft = rest.end ? Math.max(0, Math.ceil((rest.end - Date.now()) / 1000)) : 0;
+  const left = restLeft();
   return `<div class="live-head"><button class="icon-btn" data-a="${A(() => s.close())}" aria-label="Minimize">${icon('chevD')}</button>
       <input class="input grow" style="background:none;font-weight:800;font-size:18px;padding:6px 4px;min-height:0" value="${esc(L.title)}" data-in="${A(el => { live().title = el.value; saveLiveSoon(); })}">
       <button class="btn sm ghost" data-a="${A(() => finishLive(s))}">Finish</button></div>
@@ -572,7 +606,7 @@ function liveHTML(s) {
       <button class="btn block mt" data-a="${A(() => openPicker(names => { const L2 = live(); names.forEach(n => L2.ex.push({ n, rest: exInfo(n).type === 'wr' ? 120 : 60, sets: [blankSet(), blankSet(), blankSet()] })); saveLive(); s.update(); }))}">${icon('plus', 16)} Add exercise</button>
       <button class="btn ghost block mt danger-text" data-a="${A(async () => { if (await confirmBox('Discard this workout? Nothing will be saved.', { ok: 'Discard', danger: true })) { rest.end = 0; restSync(); setSingle('liveLift', null); s.close(); } })}">Discard workout</button>
     </div>
-    <div class="live-dock">${rest.end ? `<div class="rest-bar"><span>${icon('timer', 18)}</span><span class="rt">${Math.floor(restLeft / 60)}:${String(restLeft % 60).padStart(2, '0')}</span><span class="rp"><div style="width:${rest.total ? restLeft / rest.total * 100 : 0}%"></div></span>
+    <div class="live-dock">${rest.end ? `<div class="rest-bar"><button class="rs" aria-label="Sounds and voice" data-a="${A(() => openSounds(() => { restSync(); s.update(); }))}">${icon(S().settings.sounds === false && S().settings.liftVoice === false ? 'mute' : 'volume', 18)}</button><span class="rt">${clock(left)}</span><span class="rp"><div style="width:${rest.total ? left / rest.total * 100 : 0}%"></div></span>
       <button data-a="${A(() => { buzz('light'); rest.end -= 15000; rest.total = Math.max(1, rest.total - 15); restSync(); s.update(); })}">−15</button><button data-a="${A(() => { buzz('light'); rest.end += 15000; rest.total += 15; restSync(); s.update(); })}">+15</button><button data-a="${A(() => { rest.end = 0; restSync(); s.update(); })}">Skip</button></div>`
       : `<div class="dock-bar"><span class="dock-t">${icon('clock', 16)} <span class="live-elapsed">${elapsed(L.start)}</span></span><span class="muted small">${doneSets.length} set${doneSets.length === 1 ? '' : 's'} · ${fmtVol(vol)} ${wu}</span><button class="btn sm go" data-a="${A(() => finishLive(s))}">Finish</button></div>`}</div>`;
 }
@@ -613,13 +647,14 @@ function exBlock(L, e, ei, s, u) {
     const W = t === 'car' ? 'dist' : 'w', R = t === 'dur' || t === 'car' ? 'sec' : 'r';
     const wVal = t === 'car' ? (st.dist ? (u === 'metric' ? +(st.dist / 1000).toFixed(2) : +(st.dist / 1609.34).toFixed(2)) : '') : fmtLoad(st.w);
     const rVal = t === 'car' ? (st.sec ? Math.round(st.sec / 60) : '') : t === 'dur' ? (st.sec || '') : (st.r ?? '');
+    setPlan.set(st, { label: String(label), w: t === 'car' ? '' : wVal || phW, r: rVal || (t === 'dur' ? pw?.sec || e.lo || '' : phR), type: t, unit: u });
     return `<tr class="st-${st.t || 'n'}${st.done ? ' done' : ''}" data-swipe="${A(() => removeSet(e, si, s))}">
       <td class="set-no"><button class="set-type ${st.t || 'n'}" aria-label="Set type or delete" data-a="${A(() => setTypeMenu(e, si, s))}">${label}</button></td>
       <td class="set-prev">${pw ? setText(pw, t, u, true) : '–'}</td>
       <td><input class="set-in" inputmode="decimal" enterkeyhint="next" placeholder="${t === 'car' ? '' : phW}" value="${wVal}" data-in="${A(el => { const v = parseFloat(el.value); if (t === 'car') st.dist = v > 0 ? (u === 'metric' ? v * 1000 : v * 1609.34) : null; else st.w = v > 0 ? toKg(v, u) : null; saveLiveSoon(); })}"></td>
       <td><input class="set-in" inputmode="numeric" enterkeyhint="done" placeholder="${t === 'dur' ? (pw?.sec || e.lo || '') : t === 'car' ? '' : phR}" value="${rVal}" data-in="${A(el => { const v = parseFloat(el.value); if (t === 'car') st.sec = v > 0 ? v * 60 : null; else if (t === 'dur') st.sec = v > 0 ? v : null; else st.r = v > 0 ? Math.round(v) : null; saveLiveSoon(); })}">${reps && (st.p || (st.tp && !st.done)) ? `<button class="set-p${st.p ? '' : ' plan'}" data-a="${A(() => openPartials(e, st, () => { saveLive(); s.update(); }))}">+${st.p || st.tp} partial${(st.p || st.tp) === 1 ? '' : 's'}</button>` : ''}</td>
       ${rpeOn ? `<td><select class="rpe-in" aria-label="RPE" data-ch="${A(el => { st.rpe = el.value ? +el.value : undefined; saveLiveSoon(); })}"><option value="">–</option>${RPE_OPTIONS.map(v => `<option value="${v}" ${st.rpe === v ? 'selected' : ''}>${v}</option>`).join('')}</select></td>` : ''}
-      <td>${t === 'dur' && !st.done ? `<button class="set-ok play" aria-label="Start timer" data-a="${A(() => { const secs = st.sec || parseInt(phR) || 30; openCountdown(secs, { title: e.n, onDone: got => { st.sec = got; toggleSet(e, st, { phW, phR, t, u }, s); } }); })}">${icon('play', 16)}</button>` : `<button class="set-ok" aria-label="Complete set" data-a="${A(() => toggleSet(e, st, { phW, phR, t, u }, s))}">${pr ? '<span class="set-pr">PR</span>' : icon('check', 18)}</button>`}</td></tr>`;
+      <td>${t === 'dur' && !st.done ? `<button class="set-ok play" aria-label="Start timer" data-a="${A(() => { const secs = st.sec || parseInt(phR) || 30; openCountdown(secs, { title: e.n, onDone: got => { st.sec = got; toggleSet(e, st, { phW, phR, t, u, timed: true }, s); } }); })}">${icon('play', 16)}</button>` : `<button class="set-ok" aria-label="Complete set" data-a="${A(() => toggleSet(e, st, { phW, phR, t, u }, s))}">${pr ? '<span class="set-pr">PR</span>' : icon('check', 18)}</button>`}</td></tr>`;
   }).join('');
   const tog = `data-a="${A(el => el.classList.toggle('open'))}"`;
   const hint = e.fixed && !held && sg?.kind !== 'stop' ? '' : sg && (held || sg.kind === 'stop') ? `<button class="lx-hint" ${tog} style="--oc:${OC[sg.kind]}">${icon(sg.kind === 'ease' ? 'trend' : 'bandage', 14)}<span>${sg.w ? `<b>Try ${fmtLoad(sg.w)} ${wUnit(u)}${sg.r ? ` × ${sg.r}` : ''}</b> · ` : sg.r && t === 'bw' ? `<b>Try ${sg.r} reps</b> · ` : ''}${esc(sg.msg)}</span></button>`
@@ -652,7 +687,8 @@ function exBlock(L, e, ei, s, u) {
   </div>`;
 }
 
-function toggleSet(e, st, { phW, phR, t, u }, s) {
+function toggleSet(e, st, { phW, phR, t, u, timed }, s) {
+  primeVoice(true);
   if (!st.done) {
     if (t === 'wr' || t === 'bw') {
       if (st.w == null && phW !== '' && t === 'wr') st.w = toKg(parseFloat(phW), u);
@@ -664,16 +700,22 @@ function toggleSet(e, st, { phW, phR, t, u }, s) {
     if (st.tp && st.p == null) st.p = st.tp;
     // a drop comes straight after its set: no rest in between
     const nx = e.sets[e.sets.indexOf(st) + 1], intoDrop = nx?.t === 'd' && !nx.done;
-    sound('set'); buzz('medium');
+    if (!timed) sound('set'); // the countdown has just played its own
+    buzz('medium');
     const L0 = live(), grp = e.sup ? L0.ex.filter(x => x.sup === e.sup) : [];
     // supersets / circuits: rest only after the last exercise of the round
     const midRound = grp.length > 1 && grp[grp.length - 1] !== e;
     const secs = midRound || intoDrop ? 0 : (grp.length > 1 ? Math.max(...grp.map(x => x.rest ?? 120)) : e.rest ?? 120);
     if (intoDrop) { rest.end = 0; restSync(); toast('No rest: straight into the drop'); }
     else if (midRound) { rest.end = 0; restSync(); toast(`Next: ${grp[grp.indexOf(e) + 1].n}`); }
-    if (secs > 0) { rest.end = Date.now() + secs * 1000; rest.total = secs; rest.lastTick = 0; restSync(); }
+    rest.from = L0.ex.indexOf(e);
+    if (secs > 0) { rest.end = Date.now() + secs * 1000; rest.total = secs; rest.lastTick = 0; rest.warned = false; restSync(); }
     const pr = livePR(e, st, t);
     if (pr) setTimeout(() => prCelebrate(pr), 120);
+    // so you know where to go without looking: a drop, or another exercise
+    const up = nextSet(L0.ex, rest.from);
+    const word = intoDrop ? 'Drop set, no rest.' : up && up.e !== e ? `Next, ${spokenName(up.e.n)}.` : !up ? 'That was the last set.' : '';
+    if (pr || word) say(`${pr ? 'New record. ' : ''}${word}`, { lift: true, after: pr ? 1000 : timed ? 1100 : 350 });
   } else { st.done = false; sound('undo'); buzz('light'); }
   saveLive(); s.update();
 }
@@ -825,6 +867,6 @@ const clean = o => { const x = {}; for (const [k, v] of Object.entries(o)) if (v
 export function liveBarHTML() {
   const L = live();
   if (!L || (liveSheet && !liveSheet.closed)) return '';
-  return `<button class="live-bar" data-a="${A(openLive)}"><span class="dot"></span><span class="grow">${esc(L.title)}</span><span class="live-elapsed" style="font-variant-numeric:tabular-nums">${elapsed(L.start)}</span>${icon('chevR', 16)}</button>`;
+  return `<button class="live-bar" data-a="${A(openLive)}"><span class="dot"></span><span class="grow">${esc(L.title)}</span><span class="live-rest" ${rest.end ? '' : 'hidden'}>Rest ${clock(restLeft())}</span><span class="live-elapsed" style="font-variant-numeric:tabular-nums">${elapsed(L.start)}</span>${icon('chevR', 16)}</button>`;
 }
 setInterval(() => { const L = live(); if (L) document.querySelectorAll('#view .live-elapsed, #livebar .live-elapsed').forEach(el => { el.textContent = elapsed(L.start); }); }, 1000);

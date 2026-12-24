@@ -1,4 +1,4 @@
-// Exercise drawings: one line-art style for the whole library, stored with the app in /ex/.
+// Exercise drawings, stored with the app in /ex/. Used where no photo shows the movement, or when a photo can't load.
 // Drawings by Workout Guide (Bryl Lim, after Everkinetic) and Open Exercise Art (Alex Mollard), CC BY-SA 4.0: see /ex/CREDITS.md
 // name|file|frames   (frames: start and end position; left out when there is one drawing)
 const LIST = `
@@ -244,23 +244,12 @@ Wide-Grip Decline Barbell Pullover|wide-grip-decline-barbell-pullover
 Wide Stance Barbell Squat|wide-stance-barbell-squat
 World's Greatest Stretch|world-s-greatest-stretch
 `;
+import { wordKey } from './pics.js';
 const V = '?1'; // raise this when a drawing changes: saved copies are kept for good
-const norm = s => String(s || '').trim().toLowerCase();
-/** The words of a name in any order, so "Dumbbell Bench Press" also finds "Bench Press (Dumbbell)". */
-export const artKey = s => (norm(s).match(/[a-z0-9]+/g) || []).sort().join(' ');
 export const ART = LIST.trim().split('\n').map(l => { const [name, file, n] = l.split('|'); return { name, file, n: +n || 1 }; });
-const byKey = new Map(ART.map(a => [artKey(a.name), a]));
+const byKey = new Map(ART.map(a => [wordKey(a.name), a]));
 /** { thumb, imgs } for an exercise, or null when there is no drawing of it. */
 export function artFor(name) {
-  const a = byKey.get(artKey(name));
+  const a = byKey.get(wordKey(name));
   return a ? { thumb: `/ex/t/${a.file}.webp${V}`, imgs: Array.from({ length: a.n }, (_, i) => `/ex/${a.file}${i ? '-' + (i + 1) : ''}.svg${V}`) } : null;
-}
-let kept = false;
-/** Saves the drawings of the exercises you use, so they show in a gym with no signal. Once per visit, a few at a time. */
-export async function keepArt(names) {
-  if (kept || !names.length || !navigator.onLine || !navigator.serviceWorker?.controller || !('caches' in self)) return;
-  kept = true;
-  const urls = [...new Set(names.flatMap(n => { const a = artFor(n); return a ? [a.thumb, ...a.imgs] : []; }))].slice(0, 200);
-  const next = async () => { for (let u; (u = urls.shift());) { try { if (!(await caches.match(u))) await fetch(u); } catch { return; } } };
-  await Promise.all([next(), next(), next()]);
 }

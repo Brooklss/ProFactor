@@ -1,12 +1,12 @@
 // Offline support and fast starts: every app file is cached and served from the cache right away,
 // while a fresh copy is fetched in the background.
-const CACHE = 'profactor-v39';
-const EXT = 'pf-exercises'; // exercise library + photos, kept across app updates
+const CACHE = 'profactor-v40';
+const EXT = 'pf-exercises-2'; // exercise library + photos, kept across app updates
 const MAPS = 'pf-map'; // map tiles saved by js/map.js, kept too
 const SHELL = ['/', '/index.html', '/css/app.css', '/manifest.webmanifest',
-  '/js/app.js', '/js/util.js', '/js/store.js', '/js/calc.js', '/js/foods.js', '/js/charts.js', '/js/ui.js', '/js/vo2.js', '/js/lift.js', '/js/art.js', '/js/estimate.js', '/js/intensity.js', '/js/goals.js', '/js/blocks.js', '/js/views/intensity.js', '/js/views/goal.js', '/js/views/focus.js', '/js/injury.js', '/js/geo.js', '/js/map.js',
+  '/js/app.js', '/js/util.js', '/js/store.js', '/js/calc.js', '/js/foods.js', '/js/charts.js', '/js/ui.js', '/js/vo2.js', '/js/lift.js', '/js/art.js', '/js/pics.js', '/js/estimate.js', '/js/intensity.js', '/js/goals.js', '/js/blocks.js', '/js/views/intensity.js', '/js/views/goal.js', '/js/views/focus.js', '/js/injury.js', '/js/geo.js', '/js/map.js',
   '/js/views/today.js', '/js/views/diary.js', '/js/views/add.js', '/js/views/logs.js', '/js/views/train.js', '/js/views/lift.js', '/js/views/progress.js',
-  '/js/views/period.js', '/js/xlsx.js', '/js/export.js', '/js/fx.js', '/js/push.js', '/js/gym.js', '/js/voice.js', '/js/views/tools.js', '/js/views/photos.js', '/js/views/tips.js', '/js/views/quick.js', '/js/views/body.js', '/js/views/injury.js', '/js/views/records.js', '/js/views/cardio.js', '/js/views/recap.js', '/js/views/import.js', '/js/views/friends.js', '/js/views/settings.js', '/js/views/health.js', '/js/views/onboarding.js', '/js/views/achievements.js', '/js/views/streaks.js', '/js/views/week.js', '/js/ranks.js',
+  '/js/views/period.js', '/js/xlsx.js', '/js/export.js', '/js/fx.js', '/js/cues.js', '/js/views/sounds.js', '/js/push.js', '/js/gym.js', '/js/voice.js', '/js/views/tools.js', '/js/views/photos.js', '/js/views/tips.js', '/js/views/quick.js', '/js/views/body.js', '/js/views/injury.js', '/js/views/records.js', '/js/views/cardio.js', '/js/views/recap.js', '/js/views/import.js', '/js/views/friends.js', '/js/views/settings.js', '/js/views/health.js', '/js/views/onboarding.js', '/js/views/achievements.js', '/js/views/streaks.js', '/js/views/week.js', '/js/ranks.js',
   '/icons/icon.svg', '/icons/apple-touch-icon.png', '/icons/icon-192.png', '/icons/icon-512.png'];
 self.addEventListener('install', e => {
   // cache each file on its own so one missing file can't break the install
@@ -15,12 +15,15 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== EXT && k !== MAPS).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
+const isPicture = url => (url.origin === location.origin && url.pathname.startsWith('/ex/')) || url.hostname === 'wsrv.nl' || (/^(upload|thumb)\.wikimedia\.org$/.test(url.hostname) && url.pathname.includes('/commons/'))
+  || (/^(cdn\.jsdelivr\.net|yuhonas\.github\.io|raw\.githubusercontent\.com)$/.test(url.hostname) && url.pathname.includes('/free-exercise-db'));
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
-  // exercise drawings, library and photos: cache first, so they work offline once seen
-  if (req.method === 'GET' && ((url.origin === location.origin && url.pathname.startsWith('/ex/')) || (url.hostname === 'cdn.jsdelivr.net' && url.pathname.includes('/free-exercise-db')) || url.hostname === 'wsrv.nl')) {
-    e.respondWith(caches.open(EXT).then(c => c.match(req).then(hit => hit || fetch(req).then(res => {
-      if (res.ok || res.type === 'opaque') c.put(req, res.clone());
+  // exercise drawings, library and photos: cache first, so they work offline once seen. Asked for in a way that shows
+  // whether it worked: a refused photo must never be saved, or it would stay blank for good
+  if (req.method === 'GET' && isPicture(url)) {
+    e.respondWith(caches.open(EXT).then(c => c.match(req.url, { ignoreVary: true }).then(hit => hit || fetch(new Request(req.url, { mode: 'cors', credentials: 'omit' })).then(res => {
+      if (res.ok) c.put(req.url, res.clone());
       return res;
     }))));
     return;

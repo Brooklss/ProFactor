@@ -378,6 +378,7 @@ input[type=date].input { min-height: 46px; }
 .add-set { width: 100%; background: var(--bg); border-radius: 10px; padding: 9px; font-size: 14px; font-weight: 700; margin-top: 6px; text-align: center; }
 [data-theme="light"] .add-set { background: var(--card); }
 .rest-bar { position: sticky; bottom: calc(8px + var(--safe-b)); margin: 0 auto; background: var(--text); color: var(--bg); border-radius: 18px; padding: 10px 12px; display: flex; align-items: center; gap: 10px; z-index: 7; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+.rest-bar .rs { display: inline-flex; padding: 6px; } .live-rest { font-variant-numeric: tabular-nums; font-weight: 800; background: color-mix(in srgb, var(--bg) 16%, transparent); border-radius: 99px; padding: 3px 9px; font-size: 13px; } .live-rest[hidden] { display: none; }
 .rest-bar .rt { font-size: 22px; font-weight: 850; font-variant-numeric: tabular-nums; min-width: 64px; }
 .rest-bar .rp { flex: 1; height: 5px; background: color-mix(in srgb, var(--bg) 25%, transparent); border-radius: 99px; overflow: hidden; }
 .rest-bar .rp > div { height: 100%; background: var(--bg); border-radius: 99px; }
@@ -565,27 +566,30 @@ input[type=date].input { min-height: 46px; }
 .nut-in .input { padding: 6px 7px; min-height: 0; font-size: 13.5px; width: 100%; }
 .nut-in.p span { color: var(--p); } .nut-in.c span { color: var(--c); } .nut-in.f span { color: var(--f); }
 
-/* exercise pictures: line drawings (black files, flipped to white in dark mode), black-and-white library photos, or the user's own */
+/* exercise pictures: photos in black and white so different gyms match, line drawings (black files, flipped to white in dark mode) where no photo fits, or the user's own */
 .ex-ava.img { padding: 0; overflow: hidden; position: relative; }
 .ex-ava.photo, .ex-ava.own { background: #fff !important; }
 .ex-ava.art img, .ex-photo.art img { filter: invert(1); }
 [data-theme="light"] .ex-ava.art img, [data-theme="light"] .ex-photo.art img { filter: none; }
-.ex-ava.photo img, .ex-photo.photo img { filter: grayscale(1); }
+.ex-ava.photo img, .ex-photo.photo img { filter: grayscale(1) brightness(1.15); }
 .ex-ava.img img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ex-ava .ex-check { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.55); color: #fff; z-index: 1; font-style: normal; }
 .ex-row .ex-thumb { flex-shrink: 0; padding: 0; border-radius: 50%; }
 .ex-row .ex-pick { text-align: left; min-width: 0; padding: 0; }
 .ex-photo { position: relative; width: 100%; aspect-ratio: 4 / 3; border-radius: 16px; overflow: hidden; background: #fff; margin-bottom: 12px; }
 .ex-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.ex-photo.photo { background: var(--card2); aspect-ratio: 3 / 2; } .ex-photo.gone { display: none; }
 .ex-photo.art { background: var(--card2); } [data-theme="light"] .ex-photo.art { background: var(--card); }
 .ex-photo.art img { padding: 14px; }
 .ex-photo.anim img:nth-child(2) { animation: exflip 2.4s steps(1, end) infinite; }
+.ex-photo.anim.n3 img:nth-child(2) { animation: exflip3 3s steps(1, end) infinite; } .ex-photo.anim.n3 img:nth-child(3) { animation: exflip3 3s steps(1, end) -1s infinite; }
 /* drawings are see-through, so each frame fades out as the next one comes in */
 .ex-photo.art.n2 img { animation: exart2 2.8s linear infinite; } .ex-photo.art.n2 img:nth-child(2) { animation-delay: -1.4s; }
 .ex-photo.art.n3 img { animation: exart3 3s linear infinite; } .ex-photo.art.n3 img:nth-child(2) { animation-delay: -2s; } .ex-photo.art.n3 img:nth-child(3) { animation-delay: -1s; }
 @keyframes exart2 { 0%, 43% { opacity: 1; } 50%, 93% { opacity: 0; } 100% { opacity: 1; } }
 @keyframes exart3 { 0%, 28% { opacity: 1; } 33%, 95% { opacity: 0; } 100% { opacity: 1; } }
 @keyframes exflip { 0% { opacity: 0; } 50% { opacity: 1; } }
+@keyframes exflip3 { 0% { opacity: 0; } 33.3% { opacity: 1; } 66.6% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .ex-photo.anim img, .ex-photo.art.anim img { animation: none; } .ex-photo.anim img:nth-child(n+2) { opacity: 0; } }
 .how-to { margin-top: 12px; }
 .how-to summary { display: flex; justify-content: space-between; align-items: center; cursor: pointer; list-style: none; }
@@ -736,7 +740,7 @@ input[type=date].input { min-height: 46px; }
 .pp-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .pp-thumb span { position: absolute; left: 0; right: 0; bottom: 0; font-size: 10px; line-height: 1.2; padding: 3px 4px; background: rgba(0,0,0,.6); color: #fff; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .credits a { color: inherit; text-decoration: underline; }
-.photo-change { text-align: right; margin: -6px 0 8px; }
+.photo-change { display: flex; align-items: flex-start; justify-content: flex-end; gap: 12px; margin: -4px 0 8px; } .photo-change .grow { line-height: 1.45; text-align: left; } .photo-change a { color: inherit; } .photo-change .link { flex-shrink: 0; }
 .streaks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; text-align: left; }
 .streaks > div { background: var(--card2); border-radius: 14px; padding: 10px 12px; display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; }
 .streaks .st-ico { grid-row: span 2; font-size: 22px; display: flex; }

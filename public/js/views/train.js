@@ -16,7 +16,7 @@ function cardioHeat(start, end) {
 import { periodRange, prevRange, periodHeader, delta, compareNote, calendar, legendItem, monthRows, monthsIn, weekStartOf, weekRows, dayShort } from './period.js';
 import { renderLifting, startWorkout } from './lift.js';
 import { openCardioDays, dayOrder } from './week.js';
-import { buzz } from '../fx.js';
+import { buzz, sound, cue, primeVoice, hush, holdScreen } from '../fx.js';
 
 export function renderTrain() {
   const p = S().profile || {};
@@ -172,45 +172,24 @@ function compressPhases(phases) {
 }
 
 // ---------------- interval timer ----------------
-let audioCtx = null;
-function beep(freq = 880, dur = 0.12, vol = 0.25) {
-  if (!S().settings.sounds) return;
-  try {
-    audioCtx ||= new (window.AudioContext || window.webkitAudioContext)();
-    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-    o.frequency.value = freq; o.type = 'sine';
-    g.gain.setValueAtTime(vol, audioCtx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-    o.connect(g).connect(audioCtx.destination);
-    o.start(); o.stop(audioCtx.currentTime + dur);
-  } catch { }
-}
-function say(text) {
-  if (!S().settings.voice || !('speechSynthesis' in window)) return;
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = 1.05; speechSynthesis.speak(u); } catch { }
-}
 function spokenDur(sec) { return sec >= 60 ? `${r1(sec / 60)} minute${sec === 60 ? '' : 's'}` : `${sec} seconds`; }
 
 export function startTimer(id, opts = {}) {
   const w = WORKOUTS[id];
   const phases = w.phases;
   const t = { idx: 0, phaseStart: 0, paused: true, pausedAt: 0, startedAt: 0, done: false, lastBeep: null, zoneSec: [0, 0, 0, 0, 0, 0], started: false };
-  let wakeLock = null;
   const el = document.createElement('div');
   el.className = 'timer-screen';
   document.body.appendChild(el);
   document.body.classList.add('timer-open');
 
-  async function lock() { try { wakeLock = await navigator.wakeLock?.request('screen'); } catch { } }
-  const onVis = () => { if (document.visibilityState === 'visible' && !t.paused) lock(); };
-  document.addEventListener('visibilitychange', onVis);
+  const lock = () => holdScreen('timer', true);
 
   const elapsedInPhase = () => ((t.paused ? t.pausedAt : Date.now()) - t.phaseStart) / 1000;
   function announce() {
     const p = phases[t.idx];
     const zr = zoneRange(p.zone);
-    say(`${p.label.replace(/\d+\/\d+/, m => m.replace('/', ' of '))}. ${spokenDur(p.sec)}.${p.kind === 'work' ? ` Zone ${p.zone}.` : ''}`);
-    beep(p.kind === 'work' ? 1100 : 660, 0.35, 0.3); buzz(p.kind === 'work' ? 'heavy' : 'success');
+    cue(p.kind === 'work' ? 'go' : 'easy', `${p.label.replace(/\d+\/\d+/, m => m.replace('/', ' of '))}. ${spokenDur(p.sec)}.${p.kind === 'work' ? ` Zone ${p.zone}.` : ''}`); buzz(p.kind === 'work' ? 'heavy' : 'success');
     try { navigator.vibrate?.([200, 80, 200]); } catch { }
   }
   function goto(i, { carry = 0, silent = false } = {}) {
@@ -235,8 +214,8 @@ export function startTimer(id, opts = {}) {
       }
       if (t.done) return;
       const left = Math.ceil(phases[t.idx].sec - e);
-      if (left <= 3 && left >= 1 && t.lastBeep !== left) { t.lastBeep = left; beep(880, 0.1); buzz('light'); }
-      if (left === 10 && t.lastBeep !== 10 && phases[t.idx].sec >= 60) { t.lastBeep = 10; const nx = phases[t.idx + 1]; if (nx) say(`10 seconds. Next: ${nx.label.replace(/\d+\/\d+/, '')}`); }
+      if (left <= 3 && left >= 1 && t.lastBeep !== left) { t.lastBeep = left; sound('tick'); buzz('light'); }
+      if (left === 10 && t.lastBeep !== 10 && phases[t.idx].sec >= 60) { t.lastBeep = 10; const nx = phases[t.idx + 1]; if (nx) cue('soon', `10 seconds. Next: ${nx.label.replace(/\d+\/\d+/, '')}`); }
     }
     updateLive();
     requestAnimationFrame(() => setTimeout(tick, 200));
@@ -279,18 +258,16 @@ export function startTimer(id, opts = {}) {
   function togglePause() {
     if (!t.started) {
       t.started = true; t.paused = false; t.startedAt = Date.now(); t.phaseStart = Date.now();
-      beep(1, 0.01, 0.001); // unlock audio on iOS within the tap
-      announce(); lock(); draw(); return;
+      primeVoice(); announce(); lock(); draw(); return;
     }
     if (t.paused) { const pausedFor = Date.now() - t.pausedAt; t.phaseStart += pausedFor; t.paused = false; lock(); }
-    else { t.paused = true; t.pausedAt = Date.now(); wakeLock?.release?.(); }
+    else { t.paused = true; t.pausedAt = Date.now(); holdScreen('timer', false); }
     draw();
   }
   function cleanup() {
     t.done = true;
-    wakeLock?.release?.();
-    document.removeEventListener('visibilitychange', onVis);
-    try { speechSynthesis.cancel(); } catch { }
+    holdScreen('timer', false);
+    hush();
     el.remove(); document.body.classList.remove('timer-open');
   }
   async function quit() {
@@ -305,8 +282,8 @@ export function startTimer(id, opts = {}) {
   }
   function finish() {
     if (t.done) return;
-    beep(1320, 0.5, 0.3); buzz('success'); say('Workout complete. Great job!');
     cleanup();
+    cue('restDone', 'Workout complete. Great job!'); buzz('success');
     openLogSession({ workoutId: id, minutes: Math.max(1, r0(sum(t.zoneSec) / 60)), zoneSec: t.zoneSec, programKey: opts.programKey });
   }
   draw();

@@ -3,6 +3,7 @@
 import { S, put, del } from '../store.js';
 import { A, sheet, sheetHead, toast, icon } from '../ui.js';
 import { esc } from '../util.js';
+import { picImg } from '../pics.js';
 import { exerciseMap, photoKey, customPhoto, loadExtLibrary, extLoaded } from '../lift.js';
 
 const SIZE = 360;
@@ -89,7 +90,7 @@ export function openPhotoPicker(name, onDone) {
   const cur = customPhoto(name);
   const s = sheet(s => {
     const lib = extLoaded() ? libraryMatches(st.q).filter(e => e.name.toLowerCase() !== name.toLowerCase()) : [];
-    const thumb = (src, fn, label = '') => `<button class="pp-thumb" ${st.saving ? 'disabled' : ''} data-a="${A(fn)}" title="${esc(label)}"><img src="${esc(src)}" alt="${esc(label)}" loading="lazy" referrerpolicy="no-referrer">${label ? `<span>${esc(label)}</span>` : ''}</button>`;
+    const thumb = (src, fn, label = '') => `<button class="pp-thumb" ${st.saving ? 'disabled' : ''} data-a="${A(fn)}" title="${esc(label)}">${picImg(src, { small: true, alt: label, extra: ' referrerpolicy="no-referrer"' })}${label ? `<span>${esc(label)}</span>` : ''}</button>`;
     return `${sheetHead('Exercise photo', s)}<div class="pad">
       <div class="muted small" style="margin-bottom:8px">For <b>${esc(name)}</b>${st.saving ? ' · saving…' : ''}</div>
       <div class="row gap"><input class="input grow" value="${esc(st.q)}" enterkeyhint="search" data-in="${A(el => { st.q = el.value; })}" data-enter="${A(searchWeb)}">

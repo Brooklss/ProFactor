@@ -45,7 +45,7 @@ A personal nutrition coach + VO2 max trainer + friend challenges, built as an in
 - Challenges with invite codes: points, logging streak, protein days, calorie adherence, weight loss %, weight gain %, steps, water, strength workouts, lifting volume, HIIT sessions, cardio minutes, VO2 max gain
 - Leaderboards, streaks, chat and cheers. Only daily summaries are shared, never food diaries
 
-**Calories from steps**: with Apple Health connected, the daily target goes up on days you walk more than usual and evens out slow days the next day. Usual walking is already in the learned burn, so it's never counted twice.
+**Calories from activity**: each cardio session raises that day's target, and with Apple Health connected so do steps above your usual (slow days even out the next day). Usual cardio and walking are already in the learned burn, a run's steps count as cardio only, and a session recorded by both the watch and ProFactor counts once.
 
 **Also**: water, steps, body measurements, body fat, progress photos (stay on device), fasting timer, badges, dark/light theme, JSON backup/import, CSV export, works offline.
 

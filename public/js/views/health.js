@@ -125,7 +125,7 @@ export function openHealth() {
         ${step('Pick a time you usually have your phone in hand, e.g. 8:00 AM, and set Repeat: <b>Daily</b>.', 'Health data is locked while the iPhone is locked, so a 3 AM run can fail. The 3-day window covers any misses.')}
         ${step('Choose <b>Run Immediately</b> and turn off “Notify When Run” if you like.')}
         ${step('Tap Next and pick “ProFactor Health”.')}
-        ${step('Optional: add the same automation again at noon, 5 PM and 9 PM.', 'Your calories follow your steps. With more runs, extra steps raise today’s calories. With one morning run, they count the next day.')}
+        ${step('Optional: add the same automation again at noon, 5 PM and 9 PM.', 'Your calories follow your steps and cardio. With more runs, they raise today’s calories. With one morning run, they count the next day.')}
       </ol><p class="muted tiny" style="margin:0">Data appears in ProFactor the next time the app syncs (when you open it). Re-sending a day updates it; nothing is counted twice.</p></div>
 
       <div class="section-label">3 · Optional: write your food into Health</div>

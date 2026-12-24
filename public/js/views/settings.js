@@ -8,7 +8,7 @@ import { openGoal } from './goal.js';
 import { authHTML, signOut, showRecovery, startGoogle } from './friends.js';
 import { openImport } from './import.js';
 import { openHealth, usesHealth } from './health.js';
-import { openStepCals, stepCalsLabel } from './stepcal.js';
+import { openStepCals, activityLabel } from './stepcal.js';
 import { openSounds, soundsLabel } from './sounds.js';
 import { pushStatus, enablePush, disablePush, testPush, syncTz } from '../push.js';
 
@@ -27,7 +27,7 @@ export function openSettings() {
       ${row('book', 'Program', plan.program === 'manual' ? 'Manual' : 'Coached', () => openProgramSettings(sh))}
       ${row('chart', 'Diet & protein', `${DIETS[plan.diet]?.label || 'Balanced'} · ${PROTEIN_LEVELS[plan.protein]?.label || 'Moderate'}`, () => openProgramSettings(sh))}
       ${row('clock', 'Calorie shifting', plan.shift?.days?.length ? `+${plan.shift.kcal} on ${plan.shift.days.map(d => DOW[d]).join(', ')}` : 'Off', () => openShift(sh))}
-      ${row('walk', 'Calories follow steps', stepCalsLabel(), () => openStepCals(sh))}
+      ${row('walk', 'Calories from activity', activityLabel(), () => openStepCals(sh))}
       <div class="muted small pad-y">Today's targets: <b>${num(tg.cal)} kcal</b> · ${tg.p}P / ${tg.c}C / ${tg.f}F</div>
 
       <div class="section-label">Profile</div>

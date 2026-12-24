@@ -3,7 +3,8 @@ import { S, list, get, put, add, del, setSingle } from '../store.js';
 import { A, mount, sheet, sheetHead, toast, icon, seg, confirmBox, isDesk, dflow } from '../ui.js';
 import { esc, num, r0, r1, today, addDays, prettyDate, shortDate, mmss, dayDiff, dateRange, sum, kgTo, wUnit, parseD, DOW } from '../util.js';
 import { lineChart, barChart, splitBar, heatmap } from '../charts.js';
-import { currentWeight, ageOf } from '../calc.js';
+import { currentWeight, ageOf, kcalDay } from '../calc.js';
+import { noteCalories } from './stepcal.js';
 import { cardioStartHTML, openCardioShare, routeThumbHTML, fmtTime, fmtPace } from './cardio.js';
 import { WORKOUTS, PROGRAMS, ZONES, TESTS, CATS, CAT_COLORS, programSchedule, nextSession, hrMax, zoneRange, vo2Category, fitnessAge, sessionCalories, workoutMinutes, hardMinutes, parseTime } from '../vo2.js';
 
@@ -328,15 +329,15 @@ export function openLogSession(pre = {}) {
     const phases = Object.entries(zoneMin).map(([z, m]) => ({ zone: Number(z), sec: m * 60 }));
     const kcal = sessionCalories({ minutes, avgHr: Number(st.avgHr) || 0, phases }, S().profile, kg);
     const hard = (zoneMin[4] || 0) + (zoneMin[5] || 0);
-    add('workouts', {
-      date: st.date, name: st.name, workoutId: st.workoutId || null, kind: hard >= 4 || wo?.tag === 'VO2 max' || wo?.tag === 'Sprint' || wo?.tag === 'Anaerobic' ? 'hiit' : 'cardio',
+    const eat = noteCalories(() => add('workouts', {
+      date: st.date, kday: kcalDay(st.date), name: st.name, workoutId: st.workoutId || null, kind: hard >= 4 || wo?.tag === 'VO2 max' || wo?.tag === 'Sprint' || wo?.tag === 'Anaerobic' ? 'hiit' : 'cardio',
       minutes, avgHr: Number(st.avgHr) || null, maxHr: Number(st.maxHr) || null, rpe: st.rpe, modality: st.modality,
       distance: Number(st.distance) || null, notes: st.notes, zoneMin, kcal, programKey: pre.programKey || null,
-    });
+    }), true);
     if (Number(st.maxHr) > (S().profile?.hrMax || hrMax())) {
       toast(`New max HR ${st.maxHr} bpm saved to your profile`);
       setSingle('profile', { ...S().profile, hrMax: Number(st.maxHr) });
-    } else toast(`Session saved · ~${kcal} kcal`);
+    } else toast(`Session saved · ~${kcal} kcal${eat ? `. ${eat}` : ''}`);
     s.close();
     if (wo?.test === 'cooper') openVo2Test('cooper');
   }

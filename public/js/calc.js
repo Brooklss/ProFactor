@@ -356,11 +356,11 @@ function shiftFor(base, plan, wd) {
 export function latestCheckin(date = today()) {
   return list('checkins').filter(c => c.date <= date).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (b.u || 0) - (a.u || 0)))[0] || null;
 }
-/** The day's targets: the plan's, plus or minus calories for steps when they come from Apple Health. */
+/** The day's targets: the plan's, plus or minus calories for steps and cardio. */
 export function targetsOn(date = today()) {
-  return cached('tg:' + date, () => { const base = baseTargetsOn(date), k = stepCals(date)?.kcal; return k ? addKcal(base, k, S().plan) : base; });
+  return cached('tg:' + date, () => { const base = baseTargetsOn(date), k = activityCals(date).kcal; return k ? addKcal(base, k, S().plan) : base; });
 }
-/** Targets from the plan alone (burn, goal and calorie shifting), before any steps. */
+/** Targets from the plan alone (burn, goal and calorie shifting), before any steps or cardio. */
 export function baseTargetsOn(date = today()) {
   return cached('btg:' + date, () => {
     const st = S();
@@ -377,6 +377,76 @@ export function baseTargetsOn(date = today()) {
   });
 }
 
+// ---------- calories from cardio ----------
+// Your usual cardio is already in the learned burn, spread over every day. So that average is taken out, and each session's
+// full calories go onto the day you do it: the week adds up the same, but the food lands where the work is.
+const spanOf = w => { const t = w.gps || w.machine || w.health; return t && t.start && t.end ? [t.start, t.end] : null; };
+const sportOf = w => ['run|jog|walk|hik|treadmill|incline', 'bik|cycl|spin', 'row', 'swim', 'ellip|arc', 'stair|climb|ladder', 'ski'].findIndex(re => new RegExp(re, 'i').test(w.modality || ''));
+// the same workout recorded twice, e.g. a run in ProFactor and on the watch
+function sameSession(a, b) {
+  const x = spanOf(a), y = spanOf(b);
+  if (x && y) return Math.min(x[1], y[1]) - Math.max(x[0], y[0]) > 0.5 * Math.min(x[1] - x[0], y[1] - y[0]);
+  if ((a.src === 'health') === (b.src === 'health')) return false;
+  const s = sportOf(a), t = sportOf(b), m = a.minutes || 0, n = b.minutes || 0;
+  return (s === t || s < 0 || t < 0) && Math.abs(m - n) <= Math.max(5, 0.3 * Math.max(m, n));
+}
+/** kcal of a session on top of resting. Apple Health's active energy already leaves resting out; ProFactor's estimates include it. */
+function netKcal(w, kg) {
+  const met = 0.0175 * kg * (w.minutes || 0); // one MET, what you'd burn sitting still
+  const k = w.kcal ? w.kcal - (w.src === 'health' ? 0 : met) : met * (/walk|hik|yoga|pilates|danc/i.test(w.modality || '') ? 2.5 : 5);
+  return clamp(k, 0, 0.3 * kg * (w.minutes || 0));
+}
+// Every cardio session once: { all: [{ w, net }], twice: ids left out, net: kcal by date, from: first day this counts }
+function cardioLog() {
+  return cached('cardio', () => {
+    const p = S().profile, by = {}, all = [], twice = new Set(), net = {}; let from = null;
+    for (const w of list('workouts')) if (w.kind !== 'strength' && w.date) (by[w.date] || (by[w.date] = [])).push(w);
+    for (const date in by) {
+      const kg = trendOn(date) || p?.weightKg || 75, kept = [];
+      for (const w of by[date].sort((a, b) => (a.src === 'health') - (b.src === 'health'))) {
+        const k = kept.find(x => sameSession(x.w, w));
+        if (!k) { kept.push({ w, net: netKcal(w, kg), day: w.kday }); continue; }
+        twice.add(w.id); k.watch = k.watch || w.src === 'health'; k.w = { ...k.w, distanceKm: k.w.distanceKm || w.distanceKm };
+        if (w.src === 'health' && k.w.src !== 'health' && w.kcal) k.net = netKcal(w, kg); // measured with heart rate
+      }
+      for (const k of kept) { all.push(k); net[date] = (net[date] || 0) + k.net; if (k.day && (!from || k.day < from)) from = k.day; }
+    }
+    return { all, twice, net, from };
+  });
+}
+// The cardio inside the burn estimate, kcal a day: starts at the first two weeks (none if you said you don't exercise),
+// then moves exactly as fast as the estimate learns.
+function usualCardio() {
+  return cached('ucardio', () => {
+    const { net } = cardioLog(), { learn } = estimates(), first = firstDataDate(), by = {};
+    const mean = (a, b) => sum(dateRange(a, b).map(d => net[d] || 0)) / 14;
+    const start = S().profile?.activity === 'sedentary' ? 0 : mean(first, addDays(first, 13));
+    let v = start;
+    for (const d of dateRange(first, today())) { if (learn[d]) v += learn[d] * (mean(addDays(d, -14), addDays(d, -1)) - v); by[d] = v; }
+    return { start, by };
+  });
+}
+/** The day a new session's calories count: its own day, or today when you only log yesterday's now. Older ones don't change targets. */
+export const kcalDay = date => (date >= today() ? date : date === addDays(today(), -1) ? today() : undefined);
+/** Calories a day gets for cardio: { kcal, added, usual, sessions }, or null when it doesn't apply (yet). */
+export function cardioCals(date = today()) {
+  return cached('cc:' + date, () => {
+    const st = S(), { all, from } = cardioLog();
+    if (!st.plan || !st.profile || st.plan.program === 'manual' || st.settings.cardioCals === false || !from || date < from || date > today()) return null;
+    const c = latestCheckin(date)?.date || date, u = usualCardio(), usual = ten(u.by[c] ?? u.start);
+    const sessions = all.filter(x => x.day === date), added = ten(Math.min(2000, sum(sessions.map(x => x.net))));
+    return { kcal: added - usual, added, usual, sessions };
+  });
+}
+/** Steps and cardio together, never taking a day under the calorie minimum. */
+export function activityCals(date = today()) {
+  return cached('ac:' + date, () => {
+    const steps = stepCals(date), cardio = cardioCals(date), want = (steps?.kcal || 0) + (cardio?.kcal || 0);
+    const room = want < 0 ? Math.min(0, calorieFloor(S().profile) - baseTargetsOn(date).cal) : 0;
+    return { kcal: want < 0 ? Math.max(room, want) : want, held: want < room, steps, cardio };
+  });
+}
+
 // ---------- calories from steps ----------
 // What you burn is learned from your food and weight, so your usual walking is already in it. Only steps above or below
 // that usual change a day's calories. Extra steps add calories the same day, as they arrive from Apple Health; what's only
@@ -384,7 +454,29 @@ export function baseTargetsOn(date = today()) {
 const STEP_MIN = 500; // fewer than this and the phone was probably left at home
 const STEP_DAYS = 5, STEP_WARM = 14;
 const healthSteps = d => { const w = S().steps[d]; return w && !w.del && w.src === 'health' ? w : null; };
-const fullDay = d => { const w = d < today() ? healthSteps(d) : null; return w && w.n >= STEP_MIN ? w.n : null; };
+const ten = x => Math.round(x / 10) * 10;
+// Steps taken inside cardio sessions, which count as cardio instead: { sure, maybe }. A watch or a GPS run surely counted
+// them; the phone may have been put down for anything else, like a treadmill. `until`: only sessions over by then.
+function footSteps(date, until = Infinity) {
+  const by = cached('foot', () => {
+    const p = S().profile, m = {};
+    for (const { w, watch } of cardioLog().all) {
+      if (sportOf(w)) continue; // 0 is on foot
+      const run = !/walk|hik|incline/i.test(w.modality), km = w.distanceKm || (w.distance || 0) * (p?.units === 'metric' ? 1 : 1.609344);
+      const n = km ? km / stepKm(p) / (run ? 1.5 : 1) : (w.minutes || 0) * (run ? 160 : 110);
+      (m[w.date] || (m[w.date] = [])).push({ n, sure: !!(w.gps || watch || w.src === 'health'), end: spanOf(w)?.[1] || w.u || 0 });
+    }
+    return m;
+  });
+  const l = (by[date] || []).filter(x => x.end <= until), of = s => sum(l.filter(x => x.sure === s).map(x => x.n));
+  return { sure: of(true), maybe: of(false) };
+}
+const stepsOnly = () => S().settings.cardioCals === false; // cardio switched off: a run's steps count like any others
+const NO_FOOT = { sure: 0, maybe: 0 };
+/** Steps on a finished day (`every`: with those from cardio sessions), or null if unknown. */
+const fullDay = (d, every = stepsOnly()) => { const w = d < today() ? healthSteps(d) : null; if (!w || w.n < STEP_MIN) return null; const f = every ? NO_FOOT : footSteps(d); return Math.max(0, w.n - f.sure - f.maybe); };
+// days where it's unclear whether the phone came along are skipped, as long as enough others remain
+const clearDays = (ds, every = stepsOnly()) => { const known = ds.filter(d => fullDay(d) != null), clear = every ? known : known.filter(d => !footSteps(d).maybe); return clear.length >= STEP_DAYS ? clear : known; };
 /** Walking distance of one step in km: stride is about 41.4% of height. */
 const stepKm = p => 0.414 * (p?.heightCm || 170) / 1e5;
 /** kcal per step on top of resting: 0.5 kcal per kg per km, from the ACSM walking equation (0.1 ml O2 per kg per metre). */
@@ -393,13 +485,13 @@ export const kcalPerStep = (p, kg) => 0.5 * kg * stepKm(p);
 // exactly as fast as the estimate itself learns, so walking more for good is never counted twice, and never lost either.
 function usualSteps() {
   return cached('usteps', () => {
-    const known = Object.keys(S().steps).filter(d => fullDay(d) != null).sort();
+    const known = clearDays(Object.keys(S().steps)).sort();
     if (known.length < STEP_DAYS) return { have: known.length };
-    const first = known.slice(0, STEP_WARM), start = avg(first.map(fullDay)), from = first[first.length - 1];
+    const first = known.slice(0, STEP_WARM), start = avg(first.map(d => fullDay(d))), from = first[first.length - 1];
     const { learn } = estimates(), by = {};
     let v = start;
     for (const d of dateRange(from, today())) {
-      const l = learn[d] ? dateRange(addDays(d, -13), d).map(fullDay).filter(x => x != null) : [];
+      const l = learn[d] ? clearDays(dateRange(addDays(d, -13), d)).map(x => fullDay(x)) : [];
       if (l.length >= STEP_DAYS) v += learn[d] * (avg(l) - v);
       by[d] = v;
     }
@@ -416,11 +508,12 @@ export function stepCals(date = today()) {
     const per = kcalPerStep(p, trendOn(date) || p.weightKg || 75);
     // the targets were set at the last check-in, so compare with the steps that were usual then
     const usualOn = d => { const c = latestCheckin(d)?.date || d; return u.by[c] ?? (c < u.from ? u.start : u.by[today()]); };
-    const ten = x => Math.round(x / 10) * 10;
-    const sameDay = d => { const l = healthSteps(d)?.live; return l >= STEP_MIN ? ten(clamp(per * (l - usualOn(d)), 0, 700)) : 0; };
-    const now = sameDay(date), carry = wy?.done && wy.n >= STEP_MIN ? ten(clamp(per * (wy.n - usualOn(y)), -500, 700)) - sameDay(y) : 0;
-    const room = Math.min(0, calorieFloor(p) - baseTargetsOn(date).cal); // never push a day under the minimum
-    return { kcal: Math.max(room, now + carry), today: now, carry, held: now + carry < room, usual: Math.round(usualOn(date) / 100) * 100, steps: w ? w.n : null, before: carry && wy ? wy.n : null, per1000: per * 1000 };
+    const inCardio = (d, until) => (stepsOnly() ? NO_FOOT : footSteps(d, until)), foot = (d, until) => { const f = inCardio(d, until); return f.sure + f.maybe; };
+    const sameDay = d => { const r = healthSteps(d); return r?.live >= STEP_MIN ? ten(clamp(per * (r.live - foot(d, r.at) - usualOn(d)), 0, 700)) : 0; };
+    // a finished day: a treadmill session without the phone never makes it look like a slow one
+    const walked = (d, n) => { const f = inCardio(d), e = n - f.sure; return e > usualOn(d) ? Math.max(usualOn(d), e - f.maybe) : Math.max(0, e); };
+    const now = sameDay(date), carry = wy?.done && wy.n >= STEP_MIN ? ten(clamp(per * (walked(y, wy.n) - usualOn(y)), -500, 700)) - sameDay(y) : 0;
+    return { kcal: now + carry, today: now, carry, usual: Math.round(usualOn(date) / 100) * 100, steps: w ? w.n : null, before: carry && wy ? wy.n : null, foot: w ? Math.min(w.n, foot(date, w.at)) : 0, beforeFoot: carry && wy ? Math.min(wy.n, foot(y)) : 0, per1000: per * 1000 };
   });
 }
 /** Newest day with steps from Apple Health, or null. */
@@ -459,6 +552,7 @@ export function energyBalance(days = 14) {
   const st = S(), p = st.profile;
   if (!p) return null;
   const d = today(), kg = currentWeight() || p.weightKg || 75;
+  const { twice } = cardioLog();
   // average daily exercise kcal for days in (d - from, d - to]
   const exercise = (from, to = 0) => {
     const since = addDays(d, -from), until = addDays(d, -to), n = from - to;
@@ -466,16 +560,14 @@ export function energyBalance(days = 14) {
     const liftMin = lifts.reduce((a, l) => a + (l.end && l.start && l.end - l.start >= 6e4 ? Math.min(180, (l.end - l.start) / 6e4) : l.min || 45), 0);
     // a strength workout from Apple Health on a day with a ProFactor lift is the same session: count it once
     const liftDays = new Set(lifts.map(l => l.date));
-    const cardio = list('workouts').filter(w => w.date > since && w.date <= until && !(w.src === 'health' && w.kind === 'strength' && liftDays.has(w.date))).reduce((a, w) => a + (w.kcal || (w.minutes || 0) * 0.1 * kg), 0);
+    const cardio = list('workouts').filter(w => w.date > since && w.date <= until && !twice.has(w.id) && !(w.src === 'health' && w.kind === 'strength' && liftDays.has(w.date))).reduce((a, w) => a + (w.kcal || (w.minutes || 0) * 0.1 * kg), 0);
     return { lift: liftMin * 0.08 * kg / n, cardio: cardio / n };
   };
   // the expenditure estimate mostly reflects the weeks before the recent window, so that's the 'usual' to take out
   const usual = exercise(days + 28, days), recent = exercise(days);
   const base = Math.max(bmr(p, kg) * 1.1, tdeeOn(d) - usual.lift - usual.cardio);
   // walking more or less than in those earlier weeks; steps from logged runs and walks are left out, they're in cardio already
-  const km = w => w.distanceKm || (w.distance || 0) * (p.units === 'metric' ? 1 : 1.609344);
-  const onFoot = {}; for (const w of list('workouts')) if (/^(run|walk|hike)$/i.test(w.modality || '')) onFoot[w.date] = (onFoot[w.date] || 0) + km(w) / stepKm(p) / (/run/i.test(w.modality) ? 1.5 : 1);
-  const walked = (from, to = 0) => { const l = dateRange(addDays(d, -from), addDays(d, -to - 1)).filter(x => fullDay(x) != null).map(x => Math.max(0, fullDay(x) - (onFoot[x] || 0))); return l.length >= STEP_DAYS ? avg(l) : null; };
+  const walked = (from, to = 0) => { const l = clearDays(dateRange(addDays(d, -from), addDays(d, -to - 1)), false); return l.length >= STEP_DAYS ? avg(l.map(x => fullDay(x, false))) : null; };
   const w1 = walked(days), w0 = walked(days + 28, days);
   const steps = st.settings.stepCals !== false && w1 != null && w0 != null ? kcalPerStep(p, kg) * (w1 - w0) : 0;
   const burn = base + recent.lift + recent.cardio + steps;

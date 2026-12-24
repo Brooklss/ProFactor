@@ -4,7 +4,8 @@ import { S, get, add } from '../store.js';
 import { A, sheet, sheetHead, toast, icon, iconPath, seg, confirmBox } from '../ui.js';
 import { esc, num, r0, r1, dstr, uid } from '../util.js';
 import { say, cue, holdScreen } from '../fx.js';
-import { currentWeight } from '../calc.js';
+import { currentWeight, kcalDay } from '../calc.js';
+import { noteCalories } from './stepcal.js';
 import { feed, metres, simplify, fitView } from '../geo.js';
 import { drawStreets, drawRoute, drawRouteMap, liveMap, MAP_CREDIT } from '../map.js';
 
@@ -253,12 +254,12 @@ async function finishRun(sh) {
   const route = simplify(R.pts.map(p => [+p[1].toFixed(5), +p[2].toFixed(5), p[4] || 0]));
   const kcal = r0(liveKcal());
   const rec = {
-    id: uid(), date: dstr(new Date(R.start)), name: t.label, kind: t.hiit ? 'hiit' : 'cardio', minutes, modality: t.mod || 'Run',
+    id: uid(), date: dstr(new Date(R.start)), kday: kcalDay(dstr(new Date(R.start))), name: t.label, kind: t.hiit ? 'hiit' : 'cardio', minutes, modality: t.mod || 'Run',
     distance: Math.round(toU(km) * 100) / 100, distanceKm: Math.round(km * 1000) / 1000, kcal, rpe: null, avgHr: null,
     zoneMin: { [t.zone]: minutes }, runType: t.id,
     gps: { route, splits: R.splits, laps: R.laps, gain: R.alt ? Math.round(R.gain) : null, weather: R.weather, start: R.start, end: Date.now(), sec: Math.round(sec), unit: distU() },
   };
-  add('workouts', rec); const id = rec.id;
+  noteCalories(() => add('workouts', rec)); const id = rec.id;
   endRun(); sh.close();
   say(`Run complete. ${num(toU(km), 2)} ${metric() ? 'kilometers' : 'miles'} in ${spokenTime(sec)}.`);
   setTimeout(() => openCardioShare(id, { fresh: true }), 250);
@@ -359,11 +360,11 @@ function finishMachine(parent) {
       const zoneMin = {}; M.lvlSec.forEach((v, i) => { if (v) zoneMin[i + 2] = r1(v / 60); });
       const distKm = Number(st.dist) ? (metric() ? Number(st.dist) : Number(st.dist) * KM_MI) : null;
       const id = uid();
-      add('workouts', {
-        id, date: dstr(new Date(M.started)), name: m.label, kind: M.lvlSec[2] / Math.max(1, sec) > 0.4 ? 'hiit' : 'cardio', minutes, modality: m.label,
+      noteCalories(() => add('workouts', {
+        id, date: dstr(new Date(M.started)), kday: kcalDay(dstr(new Date(M.started))), name: m.label, kind: M.lvlSec[2] / Math.max(1, sec) > 0.4 ? 'hiit' : 'cardio', minutes, modality: m.label,
         distance: Number(st.dist) || null, distanceKm: distKm, kcal: Number(st.kcal) || est, avgHr: Number(st.hr) || null, rpe: null, zoneMin,
         machine: { id: m.id, lvlSec: M.lvlSec.map(Math.round), start: M.started, end: Date.now(), estKcal: est },
-      });
+      }));
       M = null; saveMach(); letSleep(); clearInterval(machTick); sh.close(); parent.close();
       setTimeout(() => openCardioShare(id, { fresh: true }), 250);
     })}">Save session</button>

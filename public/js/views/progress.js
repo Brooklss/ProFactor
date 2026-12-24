@@ -241,7 +241,7 @@ function energyHTML() {
       <div class="stat"><div class="stat-l">Balance</div><div class="stat-v">${avgIn && avgEx ? `${avgIn - avgEx >= 0 ? '+' : ''}${num(avgIn - avgEx)}` : '–'}</div></div>
     </div></div>
   <div class="card"><h3>How your expenditure is estimated</h3>
-    <p class="small muted">Every day ProFactor compares what you ate over the past two weeks with how your trend weight moved. Eating 7,700 kcal more than you burn adds about 1 kg, so the gap reveals your true burn, including metabolism changes, NEAT and training. No step counts or fitness-tracker guesses needed. Steps from Apple Health only move a day’s target up or down, not this estimate.</p>
+    <p class="small muted">Every day ProFactor compares what you ate over the past two weeks with how your trend weight moved. Eating 7,700 kcal more than you burn adds about 1 kg, so the gap reveals your true burn, including metabolism changes, NEAT and training. No step counts or fitness-tracker guesses needed. Steps from Apple Health and cardio sessions only move a day’s target up or down, not this estimate.</p>
     <div class="row between"><span>Data quality (last 14 days)</span><b>${q.score}%</b></div>
     <div class="muted small">${q.logged}/14 days logged · ${q.weighed}/14 weigh-ins</div></div>${healthCard}`;
 }

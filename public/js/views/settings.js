@@ -2,12 +2,13 @@
 import { S, setSingle, getAuth, apiFetch, exportJSON, replaceAll, merge, resetAll, list, add, sync, syncStatus } from '../store.js';
 import { A, sheet, sheetHead, toast, icon, seg, confirmBox, promptBox } from '../ui.js';
 import { esc, num, r0, r1, today, fmtHeight, cmTo, toCm, mlTo, toMl, waterUnit, DOW_LONG, DOW, ago } from '../util.js';
-import { ACTIVITY, DIETS, PROTEIN_LEVELS, recommendTargets, targetsOn, ageOf, buildCheckin, tdeeOn } from '../calc.js';
+import { ACTIVITY, DIETS, PROTEIN_LEVELS, recommendTargets, targetsOn, baseTargetsOn, ageOf, buildCheckin, tdeeOn } from '../calc.js';
 import { goalLabel } from '../goals.js';
 import { openGoal } from './goal.js';
 import { authHTML, signOut, showRecovery, startGoogle } from './friends.js';
 import { openImport } from './import.js';
 import { openHealth, usesHealth } from './health.js';
+import { openStepCals, stepCalsLabel } from './stepcal.js';
 import { openSounds, soundsLabel } from './sounds.js';
 import { pushStatus, enablePush, disablePush, testPush, syncTz } from '../push.js';
 
@@ -26,6 +27,7 @@ export function openSettings() {
       ${row('book', 'Program', plan.program === 'manual' ? 'Manual' : 'Coached', () => openProgramSettings(sh))}
       ${row('chart', 'Diet & protein', `${DIETS[plan.diet]?.label || 'Balanced'} · ${PROTEIN_LEVELS[plan.protein]?.label || 'Moderate'}`, () => openProgramSettings(sh))}
       ${row('clock', 'Calorie shifting', plan.shift?.days?.length ? `+${plan.shift.kcal} on ${plan.shift.days.map(d => DOW[d]).join(', ')}` : 'Off', () => openShift(sh))}
+      ${row('walk', 'Calories follow steps', stepCalsLabel(), () => openStepCals(sh))}
       <div class="muted small pad-y">Today's targets: <b>${num(tg.cal)} kcal</b> · ${tg.p}P / ${tg.c}C / ${tg.f}F</div>
 
       <div class="section-label">Profile</div>
@@ -74,7 +76,7 @@ export function openSettings() {
 
 function openProgramSettings(parent) {
   const plan = { ...S().plan };
-  const st = { program: plan.program || 'coached', diet: plan.diet || 'balanced', protein: plan.protein || 'moderate', checkinDay: plan.checkinDay ?? 1, manual: JSON.parse(JSON.stringify(plan.manual || { all: targetsOn(today()), perDay: false, days: {} })) };
+  const st = { program: plan.program || 'coached', diet: plan.diet || 'balanced', protein: plan.protein || 'moderate', checkinDay: plan.checkinDay ?? 1, manual: JSON.parse(JSON.stringify(plan.manual || { all: baseTargetsOn(today()), perDay: false, days: {} })) };
   sheet(sh => {
     const m = st.manual;
     const macroIn = (obj, k, l) => `<label class="field"><span>${l}</span><input class="input" type="number" inputmode="numeric" value="${esc(obj?.[k] ?? '')}" data-in="${A(el => { obj[k] = Number(el.value); if (k !== 'cal') { obj.cal = r0((obj.p || 0) * 4 + (obj.c || 0) * 4 + (obj.f || 0) * 9); const c = el.closest('.macro-in')?.querySelector('.calc-cal'); if (c) c.textContent = `${obj.cal} kcal from macros`; } })}"></label>`;

@@ -6,6 +6,7 @@ import { dayEntries, dayTotals, targetsOn, dayStatus, NUTRIENTS, nutrientGoal, i
 import { miniBar } from '../charts.js';
 import { openAdd, openFoodDetail, macroLine, saveMealFrom, sumN } from './add.js';
 import { openNote } from './logs.js';
+import { stepLineHTML } from './stepcal.js';
 
 export const diaryUI = { date: today() };
 
@@ -31,6 +32,7 @@ export function renderDiary() {
     ${miniBar(t.cal, tg.cal, 'var(--accent)')}
     <div class="grid3 mt">${[['p', 'Protein'], ['c', 'Carbs'], ['f', 'Fat']].map(([k, l]) => `<div><div class="small"><b>${r0(t[k])}</b><span class="muted">/${tg[k]}g</span></div>${miniBar(t[k], tg[k], `var(--${k})`)}<div class="muted tiny">${l}</div></div>`).join('')}</div>
   </div>`;
+  const stepLine = stepLineHTML(d);
   const mealCards = `${[...meals, ...extraMeals].map(m => mealHTML(d, m, entries.filter(e => e.meal === m))).join('')}`;
   const actions = `<div class="card day-actions">
     <button class="row-btn" data-a="${A(() => openNote(d))}">${icon('edit', 18)}<span class="grow">${note ? esc(note.text.slice(0, 80)) : 'Add a note'}</span></button>
@@ -39,10 +41,11 @@ export function renderDiary() {
     ${entries.length ? `<button class="row-btn danger-text" data-a="${A(async () => { if (await confirmBox(`Delete all ${entries.length} entries for ${prettyDate(d)}?`, { ok: 'Delete', danger: true })) { const old = entries; batch(() => old.forEach(e => del('entries', e.id))); toast('Day cleared', () => batch(() => old.forEach(e => put('entries', e.id, e)))); } })}">${icon('trash', 18)}<span class="grow">Clear day</span></button>` : ''}
   </div>`;
   // desktop: meals on the left; totals and the full nutrient report stay in view on the right
-  if (isDesk()) return `${top}${dcols([`${mealCards}${actions}`, `${daySum}<div class="card"><div class="card-head"><h3>Nutrients</h3><button class="link" data-a="${A(() => openNutrients(d, 7))}">7-day average</button></div>${nutReportHTML(d)}</div>`], 'side')}`;
+  if (isDesk()) return `${top}${dcols([`${mealCards}${actions}`, `${daySum}${stepLine}<div class="card"><div class="card-head"><h3>Nutrients</h3><button class="link" data-a="${A(() => openNutrients(d, 7))}">7-day average</button></div>${nutReportHTML(d)}</div>`], 'side')}`;
   return `${top}
 
   ${daySum}
+  ${stepLine}
 
   ${mealCards}
 

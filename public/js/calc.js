@@ -182,7 +182,7 @@ function measureShift(e) {
   return { kg: Math.round(kg * 10) / 10, observed, expected };
 }
 // expenditure without any water adjustments, but held during events: the 'before' value for measuring a shift
-function baseExpenditure() { return cached('tdee0', () => expenditureCore(weightMap(), trendSeries(), frozenDays())); }
+function baseExpenditure() { return cached('tdee0', () => expenditureCore(weightMap(), trendSeries(), frozenDays()).est); }
 
 /** kg of water on the scale on a date from all shift events (positive = scale reads heavy). */
 export function waterOffsetOn(date) {
@@ -240,19 +240,19 @@ export function waterNote(date = today()) {
 // ---------- adaptive expenditure ----------
 // Each day: back out energy expenditure from average intake and the trend-weight slope over a
 // 14-day window; blend gently into the running estimate, scaled by how much data the window has.
-export function expenditureSeries() {
-  return cached('tdee', () => expenditureCore(algoWeightMap(), algoTrendSeries(), frozenDays()));
-}
+const estimates = () => cached('tdee', () => expenditureCore(algoWeightMap(), algoTrendSeries(), frozenDays()));
+export const expenditureSeries = () => estimates().est;
 // wm/trend: the weights to read the slope from; frozen: days where the estimate is held (water shifts, illness...)
+// Returns est (kcal by day) and learn (how far the estimate moved toward that day's reading, 0–0.1).
 function expenditureCore(wm, trend, frozen) {
   {
     const st = S();
-    if (!st.profile) return {};
+    if (!st.profile) return { est: {}, learn: {} };
     const start = firstDataDate();
     const end = today();
     const t0 = trend[start] ?? Object.values(trend)[0];
     let est = st.plan?.initialTdee || initialTdee(st.profile, t0 || st.profile.weightKg || 75);
-    const out = {};
+    const out = {}, learn = {};
     const W = 14;
     for (const d of dateRange(start, end)) {
       if (frozen.has(d)) { out[d] = est; continue; }
@@ -265,11 +265,12 @@ function expenditureCore(wm, trend, frozen) {
         const slope = (trend[d] - trend[from]) / (W - 1);
         const raw = avg(intakes) - slope * KCAL_PER_KG;
         const conf = (intakes.length / W) * Math.min(1, weighIns / 7);
-        est += 0.1 * conf * (clamp(raw, 900, 7000) - est);
+        learn[d] = 0.1 * conf;
+        est += learn[d] * (clamp(raw, 900, 7000) - est);
       }
       out[d] = est;
     }
-    return out;
+    return { est: out, learn };
   }
 }
 export function tdeeOn(date = today()) {
@@ -337,24 +338,31 @@ export function recommendTargets(date = today(), plan = S().plan) {
   const cal = Math.max(calorieFloor(st.profile), tdee + goalDelta(plan, kg));
   return { tdee, kg, ...macrosFor(cal, kg, plan, st.profile) };
 }
+// Add (or take away) calories from a day's targets: carbs move, or fat on low-carb diets. Protein stays.
+function addKcal(base, extra, plan) {
+  const out = { ...base, cal: r0(base.cal + extra) };
+  if (plan?.diet === 'keto' || plan?.diet === 'lowcarb') out.f = r0(Math.max(0, base.f + extra / 9));
+  else out.c = r0(Math.max(0, base.c + extra / 4));
+  return out;
+}
 // Spread a weekly calorie budget unevenly (e.g. more on weekends) while keeping the weekly average.
 function shiftFor(base, plan, wd) {
   const sh = plan?.shift;
   if (!sh?.days?.length || !sh.kcal) return base;
   const high = sh.days.length;
   if (high >= 7) return base;
-  const extra = sh.days.includes(wd) ? sh.kcal : -sh.kcal * high / (7 - high);
-  const cal = base.cal + extra;
-  const out = { ...base, cal: r0(cal) };
-  if (plan.diet === 'keto' || plan.diet === 'lowcarb') out.f = r0(Math.max(0, base.f + extra / 9));
-  else out.c = r0(Math.max(0, base.c + extra / 4));
-  return out;
+  return addKcal(base, sh.days.includes(wd) ? sh.kcal : -sh.kcal * high / (7 - high), plan);
 }
 export function latestCheckin(date = today()) {
   return list('checkins').filter(c => c.date <= date).sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (b.u || 0) - (a.u || 0)))[0] || null;
 }
+/** The day's targets: the plan's, plus or minus calories for steps when they come from Apple Health. */
 export function targetsOn(date = today()) {
-  return cached('tg:' + date, () => {
+  return cached('tg:' + date, () => { const base = baseTargetsOn(date), k = stepCals(date)?.kcal; return k ? addKcal(base, k, S().plan) : base; });
+}
+/** Targets from the plan alone (burn, goal and calorie shifting), before any steps. */
+export function baseTargetsOn(date = today()) {
+  return cached('btg:' + date, () => {
     const st = S();
     if (!st.plan || !st.profile) return { cal: 2000, p: 150, c: 200, f: 67 };
     const wd = weekday(date);
@@ -368,6 +376,56 @@ export function targetsOn(date = today()) {
     return shiftFor({ cal: base.cal, p: base.p, c: base.c, f: base.f }, st.plan, wd);
   });
 }
+
+// ---------- calories from steps ----------
+// What you burn is learned from your food and weight, so your usual walking is already in it. Only steps above or below
+// that usual change a day's calories. Extra steps add calories the same day, as they arrive from Apple Health; what's only
+// known once the day is over (a slow day, or steps that arrived the next morning) goes onto the next day.
+const STEP_MIN = 500; // fewer than this and the phone was probably left at home
+const STEP_DAYS = 5, STEP_WARM = 14;
+const healthSteps = d => { const w = S().steps[d]; return w && !w.del && w.src === 'health' ? w : null; };
+const fullDay = d => { const w = d < today() ? healthSteps(d) : null; return w && w.n >= STEP_MIN ? w.n : null; };
+/** Walking distance of one step in km: stride is about 41.4% of height. */
+const stepKm = p => 0.414 * (p?.heightCm || 170) / 1e5;
+/** kcal per step on top of resting: 0.5 kcal per kg per km, from the ACSM walking equation (0.1 ml O2 per kg per metre). */
+export const kcalPerStep = (p, kg) => 0.5 * kg * stepKm(p);
+// The step level inside the burn estimate, by day. It starts at the first two weeks of steps, then follows newer ones
+// exactly as fast as the estimate itself learns, so walking more for good is never counted twice, and never lost either.
+function usualSteps() {
+  return cached('usteps', () => {
+    const known = Object.keys(S().steps).filter(d => fullDay(d) != null).sort();
+    if (known.length < STEP_DAYS) return { have: known.length };
+    const first = known.slice(0, STEP_WARM), start = avg(first.map(fullDay)), from = first[first.length - 1];
+    const { learn } = estimates(), by = {};
+    let v = start;
+    for (const d of dateRange(from, today())) {
+      const l = learn[d] ? dateRange(addDays(d, -13), d).map(fullDay).filter(x => x != null) : [];
+      if (l.length >= STEP_DAYS) v += learn[d] * (avg(l) - v);
+      by[d] = v;
+    }
+    return { have: known.length, start, from, by };
+  });
+}
+/** Calories a day gets for steps: { kcal, today, carry, usual, ... }, { learning } in the first days, or null when it doesn't apply. */
+export function stepCals(date = today()) {
+  return cached('sc:' + date, () => {
+    const st = S(), p = st.profile;
+    if (!st.plan || !p || st.plan.program === 'manual' || st.settings.stepCals === false) return null;
+    const u = usualSteps(), y = addDays(date, -1), w = healthSteps(date), wy = healthSteps(y);
+    if (!u.by) return u.have || w ? { learning: true, have: u.have, need: STEP_DAYS, kcal: 0 } : null;
+    const per = kcalPerStep(p, trendOn(date) || p.weightKg || 75);
+    // the targets were set at the last check-in, so compare with the steps that were usual then
+    const usualOn = d => { const c = latestCheckin(d)?.date || d; return u.by[c] ?? (c < u.from ? u.start : u.by[today()]); };
+    const ten = x => Math.round(x / 10) * 10;
+    const sameDay = d => { const l = healthSteps(d)?.live; return l >= STEP_MIN ? ten(clamp(per * (l - usualOn(d)), 0, 700)) : 0; };
+    const now = sameDay(date), carry = wy?.done && wy.n >= STEP_MIN ? ten(clamp(per * (wy.n - usualOn(y)), -500, 700)) - sameDay(y) : 0;
+    const room = Math.min(0, calorieFloor(p) - baseTargetsOn(date).cal); // never push a day under the minimum
+    return { kcal: Math.max(room, now + carry), today: now, carry, held: now + carry < room, usual: Math.round(usualOn(date) / 100) * 100, steps: w ? w.n : null, before: carry && wy ? wy.n : null, per1000: per * 1000 };
+  });
+}
+/** Newest day with steps from Apple Health, or null. */
+export const lastHealthSteps = () => Object.keys(S().steps).filter(d => healthSteps(d)).sort().pop() || null;
+
 export function checkinDue() {
   const st = S();
   if (!st.plan || st.plan.program === 'manual') return false;
@@ -414,11 +472,17 @@ export function energyBalance(days = 14) {
   // the expenditure estimate mostly reflects the weeks before the recent window, so that's the 'usual' to take out
   const usual = exercise(days + 28, days), recent = exercise(days);
   const base = Math.max(bmr(p, kg) * 1.1, tdeeOn(d) - usual.lift - usual.cardio);
-  const burn = base + recent.lift + recent.cardio;
+  // walking more or less than in those earlier weeks; steps from logged runs and walks are left out, they're in cardio already
+  const km = w => w.distanceKm || (w.distance || 0) * (p.units === 'metric' ? 1 : 1.609344);
+  const onFoot = {}; for (const w of list('workouts')) if (/^(run|walk|hike)$/i.test(w.modality || '')) onFoot[w.date] = (onFoot[w.date] || 0) + km(w) / stepKm(p) / (/run/i.test(w.modality) ? 1.5 : 1);
+  const walked = (from, to = 0) => { const l = dateRange(addDays(d, -from), addDays(d, -to - 1)).filter(x => fullDay(x) != null).map(x => Math.max(0, fullDay(x) - (onFoot[x] || 0))); return l.length >= STEP_DAYS ? avg(l) : null; };
+  const w1 = walked(days), w0 = walked(days + 28, days);
+  const steps = st.settings.stepCals !== false && w1 != null && w0 != null ? kcalPerStep(p, kg) * (w1 - w0) : 0;
+  const burn = base + recent.lift + recent.cardio + steps;
   const logged = dateRange(addDays(d, -days), addDays(d, -1)).filter(isLogged);
   const intakeLogged = logged.length >= 3 ? avg(logged.map(x => dayTotals(x).cal)) : null;
-  const intake = intakeLogged ?? targetsOn(d).cal;
-  return { intake: r0(intake), burn: r0(burn), base: r0(base), lift: r0(recent.lift), cardio: r0(recent.cardio), loggedDays: logged.length, fromLogs: intakeLogged != null, perWeek: (intake - burn) * 7 / KCAL_PER_KG, days };
+  const intake = intakeLogged ?? baseTargetsOn(d).cal;
+  return { intake: r0(intake), burn: r0(burn), base: r0(base), lift: r0(recent.lift), cardio: r0(recent.cardio), steps: r0(steps), loggedDays: logged.length, fromLogs: intakeLogged != null, perWeek: (intake - burn) * 7 / KCAL_PER_KG, days };
 }
 /** When you'd reach your goal weight at your current eating and exercise. */
 export function goalProjection() {

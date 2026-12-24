@@ -3,6 +3,8 @@
 // This screen holds the Shortcut's key, the address to post to, and the build steps.
 import { S, list, getAuth, apiFetch, sync } from '../store.js';
 import { A, sheet, sheetHead, toast, icon, confirmBox } from '../ui.js';
+import { lastHealthSteps } from '../calc.js';
+import { openStepCals, stepCalsLabel } from './stepcal.js';
 import { esc, num, today, addDays, prettyDate, ago, kgTo, wUnit } from '../util.js';
 
 const hs = { key: null, last: null, at: 0, err: '' };
@@ -92,6 +94,7 @@ export function openHealth() {
         : '<p class="muted small" style="margin:0">Nothing received yet. Build the Shortcut below and run it once.</p>'}
         ${h || steps?.src === 'health' || wt || lastWo ? `<div class="mt">
           ${steps?.src === 'health' ? `<div class="row between recov-row"><span>Steps today</span><b>${num(steps.n)}</b></div>` : ''}
+          ${lastHealthSteps() ? `<button class="row between recov-row press" style="width:100%;text-align:left" data-a="${A(() => openStepCals(s))}"><span>Calories follow steps</span><b>${stepCalsLabel()} ${icon('chevR', 13)}</b></button>` : ''}
           ${wt ? `<div class="row between recov-row"><span>Weight · ${prettyDate(wt.date)}</span><b>${num(kgTo(wt.kg, u), 1)} ${wUnit(u)}</b></div>` : ''}
           ${lastWo ? `<div class="row between recov-row"><span>Workout · ${prettyDate(lastWo.date)}</span><b>${esc(lastWo.name)} · ${num(lastWo.minutes)} min</b></div>` : ''}
           ${h?.sleep != null ? `<div class="row between recov-row"><span>Sleep · ${prettyDate(h.date)}</span><b>${num(h.sleep, 1)} h</b></div>` : ''}
@@ -122,6 +125,7 @@ export function openHealth() {
         ${step('Pick a time you usually have your phone in hand, e.g. 8:00 AM, and set Repeat: <b>Daily</b>.', 'Health data is locked while the iPhone is locked, so a 3 AM run can fail. The 3-day window covers any misses.')}
         ${step('Choose <b>Run Immediately</b> and turn off “Notify When Run” if you like.')}
         ${step('Tap Next and pick “ProFactor Health”.')}
+        ${step('Optional: add the same automation again at noon, 5 PM and 9 PM.', 'Your calories follow your steps. With more runs, extra steps raise today’s calories. With one morning run, they count the next day.')}
       </ol><p class="muted tiny" style="margin:0">Data appears in ProFactor the next time the app syncs (when you open it). Re-sending a day updates it; nothing is counted twice.</p></div>
 
       <div class="section-label">3 · Optional: write your food into Health</div>

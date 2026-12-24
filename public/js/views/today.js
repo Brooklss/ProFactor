@@ -18,6 +18,7 @@ import { tipsHTML, reviewHTML } from './tips.js';
 import { nextActionHTML, shortcutsHTML } from './quick.js';
 import { recoveryCardHTML } from './body.js';
 import { healthCardHTML } from './health.js';
+import { stepLineHTML } from './stepcal.js';
 const todayUI = { more: localStorage.getItem('pf:todayMore') === '1' };
 
 export function renderToday() {
@@ -103,7 +104,7 @@ export function renderToday() {
   // desktop: everything at once, as a two-column dashboard (no "Insights & trackers" toggle)
   if (desk) return `${header}${nextActionHTML()}
     ${dcols([
-      `${nutri}${goalLineHTML(proj, u)}${quick}${shortcutsHTML()}${calWeek()}${weightCard()}${tipsHTML()}${reviewHTML()}`,
+      `${nutri}${stepLineHTML()}${goalLineHTML(proj, u)}${quick}${shortcutsHTML()}${calWeek()}${weightCard()}${tipsHTML()}${reviewHTML()}`,
       `${insightTiles()}${trackerTiles()}${healthCardHTML()}${recoveryCardHTML(true)}${cardio()}${insightLine()}${achievementsHTML(true)}`,
     ])}`;
 
@@ -112,6 +113,7 @@ export function renderToday() {
   ${nextActionHTML()}
 
   ${nutri}
+  ${stepLineHTML()}
   ${goalLineHTML(proj, u)}
 
   ${quick}
@@ -172,6 +174,7 @@ function openGoalMath(u) {
       ${row('Everyday burn', `${num(e.base)} kcal`, 'your expenditure without workouts')}
       ${row('Lifting', `+${num(e.lift)} kcal/day`, `last ${e.days} days`)}
       ${row('Cardio', `+${num(e.cardio)} kcal/day`, `last ${e.days} days`)}
+      ${Math.abs(e.steps) >= 5 ? row('Steps', `${e.steps > 0 ? '+' : '−'}${num(Math.abs(e.steps))} kcal/day`, `last ${e.days} days against the month before`) : ''}
       ${row('Total burn', `${num(e.burn)} kcal/day`)}</div>
     <div class="card center"><div class="muted small">${e.intake < e.burn ? 'Deficit' : 'Surplus'} ${num(Math.abs(e.intake - e.burn))} kcal/day</div>
       <div class="vo2-big" style="font-size:30px">${rate > 0 ? '+' : ''}${num(rate, 2)} ${wu}/wk</div>

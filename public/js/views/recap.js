@@ -79,7 +79,7 @@ export function openRecap(id, { fresh = false } = {}) {
     </div></div>`, { full: true });
   requestAnimationFrame(() => animateCounts(s.body));
   setTimeout(() => animateCounts(s.body), 50);
-  if (fresh) setTimeout(() => { if (st.prs.length || lvA > lvB) { sound('pr'); buzz('heavy'); } }, 650);
+  if (fresh) setTimeout(() => { if (st.prs.length || lvA > lvB) { sound(lvA > lvB ? 'level' : 'pr'); buzz('heavy'); } }, 1500); // after the finish sound
 }
 
 // ---------- shareable image ----------

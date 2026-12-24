@@ -30,10 +30,10 @@ function exPhotoNote(n) {
 const OC = { add: 'var(--ok)', reps: 'var(--blue)', deload: 'var(--warn)', hold: 'var(--blue)', new: 'var(--blue)', sets: 'var(--blue)', light: 'var(--warn)', near: 'var(--warn)', same: 'var(--blue)', ease: 'var(--ok)', stop: 'var(--danger)' };
 import { openImport } from './import.js';
 import { setLoad, dropWeight, matchPrev, suits, fmtSets, hardSets } from '../intensity.js';
-import { setLetter, openPartials, partialsTarget, addDrop, finisherHTML, openSetInfo } from './intensity.js';
+import { setLetter, partialsOf, partialsTarget, countPartials, countingIn, stopCounting, touchSet, repsBox, countHTML, addDrop, finisherHTML, openSetInfo } from './intensity.js';
 import { focusCardHTML, focusRowHTML, applyFocus, focusLiveHTML, focusTag } from './focus.js';
-import { sound, buzz, prCelebrate, say, cue, primeVoice, holdScreen } from '../fx.js';
-import { nextSet, spokenSet, spokenName, shownSet } from '../cues.js';
+import { sound, buzz, prCelebrate, holdScreen } from '../fx.js';
+import { nextSet, shownSet } from '../cues.js';
 import { openSounds } from './sounds.js';
 import { openRecap, shareRecap } from './recap.js';
 import { setRestPush } from '../push.js';
@@ -246,11 +246,11 @@ export function openLiftDetail(id) {
     </div>`;
   }, { full: true });
 }
-/** One line when drops or partials make the hard sets differ from the sets logged. */
+/** One line when drops make the hard sets differ from the sets logged. */
 function hardNote(l) {
-  const hard = (l.ex || []).reduce((a, e) => a + hardSets(e.sets), 0), drops = (l.ex || []).reduce((a, e) => a + e.sets.filter(x => x.t === 'd').length, 0), pt = (l.ex || []).reduce((a, e) => a + e.sets.reduce((b, x) => b + (x.p || 0), 0), 0);
-  if (!drops && !pt) return '';
-  return `<button class="goal-line" style="margin:4px 2px 12px" data-a="${A(openSetInfo)}">${icon('bolt', 14)}<span>Counting ${[drops ? `${drops} drop${drops === 1 ? '' : 's'}` : '', pt ? `${pt} partial${pt === 1 ? '' : 's'}` : ''].filter(Boolean).join(' and ')}, that’s <b>${fmtSets(hard)} hard sets</b></span>${icon('info', 13)}</button>`;
+  const hard = (l.ex || []).reduce((a, e) => a + hardSets(e.sets), 0), drops = (l.ex || []).reduce((a, e) => a + e.sets.filter(x => x.t === 'd').length, 0);
+  if (!drops) return '';
+  return `<button class="goal-line" style="margin:4px 2px 12px" data-a="${A(openSetInfo)}">${icon('bolt', 14)}<span>With ${drops} drop${drops === 1 ? '' : 's'} at half a set each, that’s <b>${fmtSets(hard)} hard sets</b></span>${icon('info', 13)}</button>`;
 }
 function liftMenu(l, parent) {
   sheet(s => `${sheetHead('Workout', s)}<div class="pad menu">
@@ -329,7 +329,7 @@ export function openExercise(name) {
           ${chg != null && st.metric === 'best' ? `<span class="pill ${chg > 0 ? 'up' : chg < 0 ? 'down' : ''}">${chg >= 0 ? '+' : ''}${num(chg, 1)}%</span>` : ''}</div>
           ${lineChart([{ points: pts, color: 'var(--blue)', dots: true, area: true }], { height: 170, empty: 'No sessions in this range', tipFmt: v => `${num(v, 1)} ${st.metric === 'reps' ? 'reps' : wu}` })}
           <div class="row center mt">${seg([{ v: '3m', label: '3M' }, { v: '1y', label: '1Y' }, { v: 'all', label: 'All' }], st.range, v => { st.range = v; s.update(); }, 'mini')}</div></div>
-        ${onlyPartials ? '<p class="muted small">You’ve only logged lengthened partials here. Full reps will start its records and estimated max.</p>' : ''}
+        ${onlyPartials ? '<p class="muted small">You’ve only logged partials here. Full reps will start its records and estimated max.</p>' : ''}
         <div class="stat-grid">${onlyPartials ? '' : `<div class="stat"><div class="stat-l">Best est. 1RM</div><div class="stat-v">${fmtLoad(rec.best) || '–'}<small> ${wu}</small></div></div>
           <div class="stat"><div class="stat-l">Heaviest weight</div><div class="stat-v">${fmtLoad(rec.top) || '–'}<small> ${wu}</small></div></div>`}
           <div class="stat"><div class="stat-l">Sessions</div><div class="stat-v">${h.length}</div></div>
@@ -528,8 +528,6 @@ export function startWorkout({ routine, from, program } = {}) {
   const planned = program ? program.ex.map(e => ({ n: e.n, lo: e.lo || undefined, hi: e.hi || undefined, rest: e.rest, note: e.note || '', fixed: e.fixed || undefined, sets: e.sets.map(x => ({ ...blankSet(), tw: x.tw || undefined, tr: x.tr || undefined, amrap: x.amrap || undefined })) }))
     : routine ? routine.ex.map(e => ({ n: e.n, lo: e.lo, hi: e.hi, rest: e.rest, sup: e.sup || undefined, sets: Array.from({ length: e.sets }, () => blankSet()) }))
     : from ? from.ex.map(e => ({ n: e.n, rest: 120, sup: e.sup || undefined, sets: e.sets.map(s => ({ ...blankSet(s.t || 'n'), tp: s.p || undefined })) })) : [];
-  // an exercise you only do as lengthened partials starts that way again
-  for (const e of planned) { const l = lastSession(e.n); if (l && !l.work.length) e.sets.forEach(x => { if (x.t === 'n') x.t = 'l'; }); }
   const h = new Date().getHours();
   const begin = (ex, skipped = []) => { setSingle('liveLift', { active: true, id: uid(), title: program?.title || routine?.name || from?.title || (h < 11 ? 'Morning workout' : h < 17 ? 'Afternoon workout' : 'Evening workout'), start: Date.now(), routineId: routine?.id || null, prog: program ? { key: program.key, done: program.done } : null, ex, skipped: skipped.length ? skipped : undefined }); openLive(); };
   const ex = applyFocus(easePlanned(planned));
@@ -539,7 +537,7 @@ export function startWorkout({ routine, from, program } = {}) {
 let liveSheet = null, tick = null, restTick = null;
 const REST_KEY = 'pf:rest';
 const rest = { end: 0, total: 0, from: -1 }; // from: the exercise you just did
-const setPlan = new WeakMap(); // set → its number, weight and reps as shown in its row, to say out loud
+const setPlan = new WeakMap(); // set → its number, weight and reps as shown in its row, for the notification
 /** Call after every change to `rest`: starts or stops the countdown (it also runs while the workout is minimized),
  *  keeps the screen on, and keeps the background push in step. */
 function restSync() {
@@ -562,14 +560,11 @@ function tickRest() {
   if (!live()) { rest.end = 0; restSync(); return; }
   paintRest();
   if (left > 12) rest.warned = false;
-  if (left <= 10 && left > 6 && rest.total >= 25 && !rest.warned) { rest.warned = true; cue('soon', '10 seconds', { lift: true }); }
+  if (left <= 10 && left > 6 && rest.total >= 25 && !rest.warned) { rest.warned = true; sound('soon'); }
   if (left > 0 && left <= 3 && rest.lastTick !== left) { rest.lastTick = left; sound('tick'); buzz('light'); }
   if (ms > 0) return;
   rest.end = 0; rest.lastTick = 0; restSync();
-  if (ms > -4000) { // not when you come back to the app long after it ended
-    const nx = nextSet(live().ex, rest.from), other = nx && nx.e !== live().ex[rest.from];
-    cue('restDone', nx ? `${other ? `${spokenName(nx.e.n)}. ` : ''}${spokenSet(setPlan.get(nx.st))}` : 'Rest over.', { lift: true });
-  }
+  if (ms > -4000) sound('rest'); // not when you come back to the app long after it ended
   buzz('success');
   if (liveSheet && !liveSheet.closed) liveSheet.update();
 }
@@ -606,7 +601,7 @@ function liveHTML(s) {
       <button class="btn block mt" data-a="${A(() => openPicker(names => { const L2 = live(); names.forEach(n => L2.ex.push({ n, rest: exInfo(n).type === 'wr' ? 120 : 60, sets: [blankSet(), blankSet(), blankSet()] })); saveLive(); s.update(); }))}">${icon('plus', 16)} Add exercise</button>
       <button class="btn ghost block mt danger-text" data-a="${A(async () => { if (await confirmBox('Discard this workout? Nothing will be saved.', { ok: 'Discard', danger: true })) { rest.end = 0; restSync(); setSingle('liveLift', null); s.close(); } })}">Discard workout</button>
     </div>
-    <div class="live-dock">${rest.end ? `<div class="rest-bar"><button class="rs" aria-label="Sounds and voice" data-a="${A(() => openSounds(() => { restSync(); s.update(); }))}">${icon(S().settings.sounds === false && S().settings.liftVoice === false ? 'mute' : 'volume', 18)}</button><span class="rt">${clock(left)}</span><span class="rp"><div style="width:${rest.total ? left / rest.total * 100 : 0}%"></div></span>
+    <div class="live-dock">${rest.end ? `<div class="rest-bar"><button class="rs" aria-label="Sounds" data-a="${A(() => openSounds(() => { restSync(); s.update(); }))}">${icon(S().settings.sounds === false ? 'mute' : 'volume', 18)}</button><span class="rt">${clock(left)}</span><span class="rp"><div style="width:${rest.total ? left / rest.total * 100 : 0}%"></div></span>
       <button data-a="${A(() => { buzz('light'); rest.end -= 15000; rest.total = Math.max(1, rest.total - 15); restSync(); s.update(); })}">−15</button><button data-a="${A(() => { buzz('light'); rest.end += 15000; rest.total += 15; restSync(); s.update(); })}">+15</button><button data-a="${A(() => { rest.end = 0; restSync(); s.update(); })}">Skip</button></div>`
       : `<div class="dock-bar"><span class="dock-t">${icon('clock', 16)} <span class="live-elapsed">${elapsed(L.start)}</span></span><span class="muted small">${doneSets.length} set${doneSets.length === 1 ? '' : 's'} · ${fmtVol(vol)} ${wu}</span><button class="btn sm go" data-a="${A(() => finishLive(s))}">Finish</button></div>`}</div>`;
 }
@@ -631,28 +626,32 @@ function exBlock(L, e, ei, s, u) {
   const rec = history(e.n).filter(h => h.start < L.start);
   const bestBefore = rec.length ? Math.max(...rec.map(h => h.best)) : 0;
   let n = 0, lastW = null;
-  const prevs = matchPrev(e.sets, lastFull(e.n, L.start)?.sets, history(e.n).filter(h => h.start < L.start && h.lp.length).pop()?.sets);
+  const prevs = matchPrev(e.sets, (lastFull(e.n, L.start) || lastSession(e.n, L.start))?.sets);
   const step = stepKg(info.equip, u), reps = t === 'wr' || t === 'bw';
   const mates = L.ex.filter(x => { if (exInfo(x.n).muscle !== info.muscle) return false; const f = suits(exInfo(x.n)); return f.drop || f.partials; });
   const fin = reps && !e.fixed && !held ? finisher(e.n, sg, { beforeStart: L.start, lastOfMuscle: mates[mates.length - 1] === e }) : null;
+  // partials: start at what you did on that set last time, or 4
+  const count = (st, n) => { countPartials(st, n || prevs[e.sets.indexOf(st)]?.p || 4); saveLive(); s.update(); };
+  const at = reps && countingIn(e);
   const rows = e.sets.map((st, si) => {
     const label = setLetter(st.t) || ++n;
-    const isW = st.t !== 'w', pw = prevs[si], use = isW && !!sg?.lp === (st.t === 'l') ? sg : null; // advice for full reps isn't for a set of partials, and the other way round
+    const isW = st.t !== 'w', pw = prevs[si], use = isW ? sg : null;
     const firstDrop = st.t === 'd' && e.sets[si - 1]?.t !== 'd';
-    const kg = st.t === 'd' ? dropWeight(lastW, step) : st.tw && !sg?.adj ? plan(st) : use?.w || pw?.w || (st.t === 'l' && sg?.w) || null;
+    const kg = st.t === 'd' ? dropWeight(lastW, step) : st.tw && !sg?.adj ? plan(st) : use?.w || pw?.w || null;
     const phW = fmtLoad(kg);
-    const phR = st.t === 'd' ? (firstDrop && fin?.kind === 'drop' && fin.r) || pw?.r || '' : st.tr && !sg?.adj ? `${st.tr}${st.amrap ? '+' : ''}` : use?.r ? use.r : st.t === 'l' && pw?.r ? pw.r + 1 : pw?.r || (e.lo && st.t !== 'l' ? e.hi : '');
+    const phR = st.t === 'd' ? (firstDrop && fin?.kind === 'drop' && fin.r) || pw?.r || '' : st.tr && !sg?.adj ? `${st.tr}${st.amrap ? '+' : ''}` : use?.r ? use.r : pw?.r || (e.lo ? e.hi : '');
     if (isW) lastW = st.w ?? kg ?? lastW;
     const pr = st.done && isFull(st) && bestBefore > 0 && e1rm(st.w, st.r) > bestBefore + 0.01;
     const W = t === 'car' ? 'dist' : 'w', R = t === 'dur' || t === 'car' ? 'sec' : 'r';
     const wVal = t === 'car' ? (st.dist ? (u === 'metric' ? +(st.dist / 1000).toFixed(2) : +(st.dist / 1609.34).toFixed(2)) : '') : fmtLoad(st.w);
     const rVal = t === 'car' ? (st.sec ? Math.round(st.sec / 60) : '') : t === 'dur' ? (st.sec || '') : (st.r ?? '');
+    const repsIn = `<input class="set-in" inputmode="numeric" enterkeyhint="done" placeholder="${t === 'dur' ? (pw?.sec || e.lo || '') : t === 'car' ? '' : phR}" value="${rVal}" data-in="${A(el => { const v = parseFloat(el.value); touchSet(st); if (t === 'car') st.sec = v > 0 ? v * 60 : null; else if (t === 'dur') st.sec = v > 0 ? v : null; else st.r = v >= 0 ? Math.round(v) : null; saveLiveSoon(); })}">`;
     setPlan.set(st, { label: String(label), w: t === 'car' ? '' : wVal || phW, r: rVal || (t === 'dur' ? pw?.sec || e.lo || '' : phR), type: t, unit: u });
     return `<tr class="st-${st.t || 'n'}${st.done ? ' done' : ''}" data-swipe="${A(() => removeSet(e, si, s))}">
       <td class="set-no"><button class="set-type ${st.t || 'n'}" aria-label="Set type or delete" data-a="${A(() => setTypeMenu(e, si, s))}">${label}</button></td>
-      <td class="set-prev">${pw ? setText(pw, t, u, true) : '–'}</td>
-      <td><input class="set-in" inputmode="decimal" enterkeyhint="next" placeholder="${t === 'car' ? '' : phW}" value="${wVal}" data-in="${A(el => { const v = parseFloat(el.value); if (t === 'car') st.dist = v > 0 ? (u === 'metric' ? v * 1000 : v * 1609.34) : null; else st.w = v > 0 ? toKg(v, u) : null; saveLiveSoon(); })}"></td>
-      <td><input class="set-in" inputmode="numeric" enterkeyhint="done" placeholder="${t === 'dur' ? (pw?.sec || e.lo || '') : t === 'car' ? '' : phR}" value="${rVal}" data-in="${A(el => { const v = parseFloat(el.value); if (t === 'car') st.sec = v > 0 ? v * 60 : null; else if (t === 'dur') st.sec = v > 0 ? v : null; else st.r = v > 0 ? Math.round(v) : null; saveLiveSoon(); })}">${reps && (st.p || (st.tp && !st.done)) ? `<button class="set-p${st.p ? '' : ' plan'}" data-a="${A(() => openPartials(e, st, () => { saveLive(); s.update(); }))}">+${st.p || st.tp} partial${(st.p || st.tp) === 1 ? '' : 's'}</button>` : ''}</td>
+      <td class="set-prev">${!pw ? '–' : reps && pw.p > 0 ? `${pw.w > 0 ? `${fmtLoad(pw.w)} ×&nbsp;` : ''}${pw.r || 0} <b>+${pw.p}</b>` : setText(pw, t, u, true).replace('× ', '×&nbsp;')}</td>
+      <td><input class="set-in" inputmode="decimal" enterkeyhint="next" placeholder="${t === 'car' ? '' : phW}" value="${wVal}" data-in="${A(el => { const v = parseFloat(el.value); touchSet(st); if (t === 'car') st.dist = v > 0 ? (u === 'metric' ? v * 1000 : v * 1609.34) : null; else st.w = v > 0 ? toKg(v, u) : null; saveLiveSoon(); })}"></td>
+      <td>${reps && isW ? repsBox(st, repsIn, () => count(st)) : repsIn}</td>
       ${rpeOn ? `<td><select class="rpe-in" aria-label="RPE" data-ch="${A(el => { st.rpe = el.value ? +el.value : undefined; saveLiveSoon(); })}"><option value="">–</option>${RPE_OPTIONS.map(v => `<option value="${v}" ${st.rpe === v ? 'selected' : ''}>${v}</option>`).join('')}</select></td>` : ''}
       <td>${t === 'dur' && !st.done ? `<button class="set-ok play" aria-label="Start timer" data-a="${A(() => { const secs = st.sec || parseInt(phR) || 30; openCountdown(secs, { title: e.n, onDone: got => { st.sec = got; toggleSet(e, st, { phW, phR, t, u, timed: true }, s); } }); })}">${icon('play', 16)}</button>` : `<button class="set-ok" aria-label="Complete set" data-a="${A(() => toggleSet(e, st, { phW, phR, t, u }, s))}">${pr ? '<span class="set-pr">PR</span>' : icon('check', 18)}</button>`}</td></tr>`;
   }).join('');
@@ -671,37 +670,34 @@ function exBlock(L, e, ei, s, u) {
     ${hint}
     ${e.note || e.noteOpen ? `<input class="lx-note" placeholder="Note for this exercise" value="${esc(e.note || '')}" data-in="${A(el => { e.note = el.value; saveLiveSoon(); })}">` : ''}
     <table class="sets${rpeOn ? ' rpe' : ''}"><thead><tr><th>Set</th><th>Previous</th><th>${heads[0]}</th><th>${heads[1]}</th>${rpeOn ? '<th>RPE</th>' : ''}<th>${icon('check', 13)}</th></tr></thead><tbody>${rows}</tbody></table>
-    ${e.sets.some(x => x.t && x.t !== 'n') ? `<div class="set-legend">${[['w', 'Warm-up'], ['d', 'Drop'], ['l', 'Partials'], ['f', 'Failure']].filter(([k]) => e.sets.some(x => x.t === k)).map(([k, l]) => `<span class="${k}"><i></i>${l}</span>`).join('')}</div>` : ''}
+    ${e.sets.some(x => x.t && x.t !== 'n') ? `<div class="set-legend">${[['w', 'Warm-up'], ['d', 'Drop'], ['f', 'Failure']].filter(([k]) => e.sets.some(x => x.t === k)).map(([k, l]) => `<span class="${k}"><i></i>${l}</span>`).join('')}</div>` : ''}
     ${fin && !e.stopped && !e.sets.some(x => x.t === 'd' || x.p || x.tp) ? finisherHTML(e, fin, { add: () => {
       const x = e.sets.filter(y => isFull(y) && y.t !== 'd').pop();
       if (!x) return;
-      if (fin.kind === 'drop') { addDrop(e, blankSet, true); if (x.done) { rest.end = 0; restSync(); } }
-      else if (x.done) { openPartials(e, x, () => { saveLive(); s.update(); }); return; }
-      else x.tp = fin.p;
+      if (fin.kind === 'drop') { addDrop(e, blankSet, true); sound('add'); if (x.done) { rest.end = 0; restSync(); } }
+      else { count(x, fin.p); return; }
       saveLive(); s.update();
     } }) : ''}
-    <div class="set-acts"><button class="add-set" data-a="${A(() => { sound('add'); const last = [...e.sets].reverse().find(x => x.t !== 'd'); e.sets.push({ ...blankSet(last?.t === 'l' ? 'l' : 'n'), w: last?.w ?? null, r: last?.r ?? null, sec: last?.sec ?? null }); saveLive(); s.update(); })}">${icon('plus', 14)} Add set</button>
-      ${t === 'wr' || (t === 'bw' && e.sets.some(x => x.w > 0)) ? `<button class="add-set sm" data-a="${A(() => { addDrop(e, blankSet); rest.end = 0; restSync(); saveLive(); s.update(); })}">Drop</button>` : ''}
-      ${reps ? `<button class="add-set sm" data-a="${A(() => { const x = partialsTarget(e); if (!x) return toast('Finish a set first, then add the partials you squeezed out'); openPartials(e, x, () => { saveLive(); s.update(); }); })}">Partials</button>` : ''}</div>
+    ${at ? countHTML(e, at, () => { saveLive(); s.update(); }) : `<div class="set-acts"><button class="add-set" data-a="${A(() => { stopCounting(); sound('add'); const last = [...e.sets].reverse().find(x => x.t !== 'd'); e.sets.push({ ...blankSet(), w: last?.w ?? null, r: last?.r ?? null, sec: last?.sec ?? null }); saveLive(); s.update(); })}">${icon('plus', 14)} Add set</button>
+      ${t === 'wr' || (t === 'bw' && e.sets.some(x => x.w > 0)) ? `<button class="add-set sm" data-a="${A(() => { addDrop(e, blankSet); sound('add'); rest.end = 0; restSync(); saveLive(); s.update(); })}">Drop</button>` : ''}
+      ${reps ? `<button class="add-set sm" data-a="${A(() => { const x = partialsTarget(e); if (x) count(x); else toast('Add a set first'); })}">Partials</button>` : ''}</div>`}
     ${painHTML(e, sore, { save: () => { saveLive(); s.update(); }, swap: () => openLiveSwap(L, e, () => { saveLive(); s.update(); }) })}
   </div>`;
 }
 
 function toggleSet(e, st, { phW, phR, t, u, timed }, s) {
-  primeVoice(true);
+  touchSet(st); stopCounting();
   if (!st.done) {
     if (t === 'wr' || t === 'bw') {
       if (st.w == null && phW !== '' && t === 'wr') st.w = toKg(parseFloat(phW), u);
       if (st.r == null && phR !== '' && parseInt(phR) > 0) st.r = parseInt(phR);
-      if (!(st.r > 0)) { toast('Enter reps first'); return; }
+      if (!(st.r > 0) && !partialsOf(st)) { toast('Enter reps first'); return; }
     }
     if (t === 'dur' && !(st.sec > 0)) { toast('Enter seconds first'); return; }
-    st.done = true;
     if (st.tp && st.p == null) st.p = st.tp;
+    delete st.tp; st.done = true;
     // a drop comes straight after its set: no rest in between
     const nx = e.sets[e.sets.indexOf(st) + 1], intoDrop = nx?.t === 'd' && !nx.done;
-    if (!timed) sound('set'); // the countdown has just played its own
-    buzz('medium');
     const L0 = live(), grp = e.sup ? L0.ex.filter(x => x.sup === e.sup) : [];
     // supersets / circuits: rest only after the last exercise of the round
     const midRound = grp.length > 1 && grp[grp.length - 1] !== e;
@@ -711,11 +707,12 @@ function toggleSet(e, st, { phW, phR, t, u, timed }, s) {
     rest.from = L0.ex.indexOf(e);
     if (secs > 0) { rest.end = Date.now() + secs * 1000; rest.total = secs; rest.lastTick = 0; rest.warned = false; restSync(); }
     const pr = livePR(e, st, t);
-    if (pr) setTimeout(() => prCelebrate(pr), 120);
-    // so you know where to go without looking: a drop, or another exercise
-    const up = nextSet(L0.ex, rest.from);
-    const word = intoDrop ? 'Drop set, no rest.' : up && up.e !== e ? `Next, ${spokenName(up.e.n)}.` : !up ? 'That was the last set.' : '';
-    if (pr || word) say(`${pr ? 'New record. ' : ''}${word}`, { lift: true, after: pr ? 1000 : timed ? 1100 : 350 });
+    if (!pr && !timed) sound('set'); // a record and the countdown have their own
+    if (!pr) buzz('medium');
+    if (pr) prCelebrate(pr);
+    // so you know where to go without looking: a drop, another exercise, or nothing left
+    const up = nextSet(L0.ex, rest.from), then = intoDrop ? 'drop' : !up ? 'last' : up.e !== e ? 'next' : '';
+    if (then) sound(then, { after: pr ? 1700 : timed ? 1100 : 400 });
   } else { st.done = false; sound('undo'); buzz('light'); }
   saveLive(); s.update();
 }
@@ -741,17 +738,17 @@ function livePR(e, st, t) {
   return { ex: e.n, kinds, detail };
 }
 
-const SET_TYPES = [['n', '1', 'Normal set', 'Counts toward volume and records'], ['w', 'W', 'Warm-up', 'Not counted in volume or records'], ['d', 'D', 'Drop set', 'Lighter, straight after the last one. Counts as half a set'], ['l', 'L', 'Lengthened partials', 'Every rep in the stretched half. Counts as a full set'], ['f', 'F', 'Failure', 'Taken to failure']];
+const SET_TYPES = [['n', '1', 'Normal set', 'Counts toward volume and records'], ['w', 'W', 'Warm-up', 'Not counted in volume or records'], ['d', 'D', 'Drop set', 'Lighter, straight after the last one. Counts as half a set'], ['f', 'F', 'Failure', 'Taken to failure']];
 function removeSet(e, si, s) {
-  const [gone] = e.sets.splice(si, 1);
+  const [gone] = e.sets.splice(si, 1); stopCounting();
   sound('undo'); saveLive(); s.update();
   toast('Set removed', () => { e.sets.splice(si, 0, gone); saveLive(); s.update(); });
 }
 function setTypeMenu(e, si, parent) {
   const st = e.sets[si];
   sheet(s => `${sheetHead(`Set ${si + 1}`, s)}<div class="pad menu">
-    ${SET_TYPES.map(([k, lbl, name, sub]) => `<button class="row-btn" data-a="${A(() => { st.t = k; if (k === 'l' || k === 'w') { delete st.p; delete st.tp; } saveLive(); s.close(); parent.update(); })}"><span class="set-type ${k}">${lbl}</span><span class="grow"><b>${name}</b><br><span class="muted small">${sub}</span></span>${(st.t || 'n') === k ? icon('check', 18) : ''}</button>`).join('')}
-    ${(st.t || 'n') !== 'w' && st.t !== 'l' && ['wr', 'bw'].includes(exInfo(e.n).type) ? `<button class="row-btn" data-a="${A(() => { s.close(); openPartials(e, st, () => { saveLive(); parent.update(); }); })}">${icon('bolt', 18)}<span class="grow">${st.p ? `${st.p} partials after this set` : 'Add partials after this set'}</span>${icon('chevR', 16)}</button>` : ''}
+    ${SET_TYPES.map(([k, lbl, name, sub]) => `<button class="row-btn" data-a="${A(() => { st.t = k; if (k === 'w') { delete st.p; delete st.tp; } saveLive(); s.close(); parent.update(); })}"><span class="set-type ${k}">${lbl}</span><span class="grow"><b>${name}</b><br><span class="muted small">${sub}</span></span>${(st.t || 'n') === k ? icon('check', 18) : ''}</button>`).join('')}
+    ${(st.t || 'n') !== 'w' && ['wr', 'bw'].includes(exInfo(e.n).type) ? `<button class="row-btn" data-a="${A(() => { countPartials(st, 4); saveLive(); s.close(); parent.update(); })}">${icon('bolt', 18)}<span class="grow">${partialsOf(st) ? `Change partials (${partialsOf(st)})` : 'Add partials'}</span></button>` : ''}
     <button class="row-btn" data-a="${A(() => { s.close(); openSetInfo(); })}">${icon('info', 18)} How sets are counted</button>
     <button class="row-btn danger-text" data-a="${A(() => { s.close(); removeSet(e, si, parent); })}">${icon('trash', 18)} Delete set</button>
     <p class="muted tiny center">Tip: swipe a set to the left to delete it.</p></div>`);

@@ -2,7 +2,7 @@
 import { S, setSingle, add, getAuth, apiFetch } from '../store.js';
 import { voiceSupported, listen } from '../voice.js';
 import { A, sheet, sheetHead, toast, icon, seg, confirmBox, mount } from '../ui.js';
-import { sound, buzz, cue, say, primeVoice, holdScreen } from '../fx.js';
+import { sound, buzz, holdScreen } from '../fx.js';
 import { esc, num, KG_PER_LB, today, addDays } from '../util.js';
 import { currentWeight } from '../calc.js';
 import { U, fmtLoad, exInfo, history, index, LIBRARY, exerciseMap, setsByMuscle } from '../lift.js';
@@ -242,8 +242,8 @@ export function openCountdown(sec, { title = 'Timer', onDone } = {}) {
   // five seconds to put the phone down and get into position, then it starts by itself
   const st = { ready: Date.now() + 5000, end: Date.now() + 5000 + sec * 1000, total: sec, paused: 0, last: 0 };
   let t = null;
-  primeVoice(true); holdScreen('count', true);
-  const begin = () => { const now = Date.now(); st.ready = 0; st.end = now + st.total * 1000; st.last = 0; cue('go', 'Go', { lift: true }); buzz('medium'); s.update(); };
+  holdScreen('count', true);
+  const begin = () => { const now = Date.now(); st.ready = 0; st.end = now + st.total * 1000; st.last = 0; sound('go'); buzz('medium'); s.update(); };
   const remain = () => Math.max(0, (st.paused ? st.end - st.paused : st.end - Date.now()) / 1000);
   const s = sheet(s => { const r = Math.ceil(remain());
     if (st.ready) return `${sheetHead(title, s)}<div class="pad center">
@@ -265,10 +265,10 @@ export function openCountdown(sec, { title = 'Timer', onDone } = {}) {
     }
     const r = Math.ceil(remain());
     const ring = s.body.querySelector('.count-ring'); if (ring) { ring.style.setProperty('--p', (1 - remain() / st.total) * 100); ring.querySelector('.count-n').textContent = r; }
-    if (!st.paused && !st.half && st.total >= 40 && remain() <= st.total / 2) { st.half = true; say('Halfway', { lift: true }); }
-    if (!st.paused && !st.soon && st.total >= 25 && r <= 10 && r > 6) { st.soon = true; cue('soon', '10 seconds', { lift: true }); }
+    if (!st.paused && !st.half && st.total >= 40 && remain() <= st.total / 2) { st.half = true; sound('half'); }
+    if (!st.paused && !st.soon && st.total >= 25 && r <= 10 && r > 6) { st.soon = true; sound('soon'); }
     if (r <= 3 && r > 0 && st.last !== r && !st.paused) { st.last = r; sound('tick'); buzz('light'); }
-    if (r <= 0 && !st.paused) { clearInterval(t); sound('restDone'); buzz('success'); s.close(); onDone?.(st.total); }
+    if (r <= 0 && !st.paused) { clearInterval(t); sound('time'); buzz('success'); s.close(); onDone?.(st.total); }
   }, 200);
 }
 

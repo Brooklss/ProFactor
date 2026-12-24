@@ -20,7 +20,7 @@ export function defaultState() {
   s.plan = null;
   s.settings = {
     u: 0, theme: 'dark', waterGoalMl: 2500, stepGoal: 10000, showMicros: true, weekStart: 1,
-    sounds: true, voice: true, nutrientsPinned: ['fiber', 'sodium', 'sugar'],
+    sounds: true, nutrientsPinned: ['fiber', 'sodium', 'sugar'],
   };
   s.meals = { u: 0, list: ['Breakfast', 'Lunch', 'Dinner', 'Snacks'] };
   s.program = null;

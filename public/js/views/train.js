@@ -17,7 +17,7 @@ function cardioHeat(start, end) {
 import { periodRange, prevRange, periodHeader, delta, compareNote, calendar, legendItem, monthRows, monthsIn, weekStartOf, weekRows, dayShort } from './period.js';
 import { renderLifting, startWorkout } from './lift.js';
 import { openCardioDays, dayOrder } from './week.js';
-import { buzz, sound, cue, primeVoice, hush, holdScreen } from '../fx.js';
+import { buzz, sound, holdScreen } from '../fx.js';
 
 export function renderTrain() {
   const p = S().profile || {};
@@ -173,8 +173,6 @@ function compressPhases(phases) {
 }
 
 // ---------------- interval timer ----------------
-function spokenDur(sec) { return sec >= 60 ? `${r1(sec / 60)} minute${sec === 60 ? '' : 's'}` : `${sec} seconds`; }
-
 export function startTimer(id, opts = {}) {
   const w = WORKOUTS[id];
   const phases = w.phases;
@@ -189,8 +187,7 @@ export function startTimer(id, opts = {}) {
   const elapsedInPhase = () => ((t.paused ? t.pausedAt : Date.now()) - t.phaseStart) / 1000;
   function announce() {
     const p = phases[t.idx];
-    const zr = zoneRange(p.zone);
-    cue(p.kind === 'work' ? 'go' : 'easy', `${p.label.replace(/\d+\/\d+/, m => m.replace('/', ' of '))}. ${spokenDur(p.sec)}.${p.kind === 'work' ? ` Zone ${p.zone}.` : ''}`); buzz(p.kind === 'work' ? 'heavy' : 'success');
+    sound(p.kind === 'work' ? 'go' : 'easy'); buzz(p.kind === 'work' ? 'heavy' : 'success');
     try { navigator.vibrate?.([200, 80, 200]); } catch { }
   }
   function goto(i, { carry = 0, silent = false } = {}) {
@@ -216,7 +213,7 @@ export function startTimer(id, opts = {}) {
       if (t.done) return;
       const left = Math.ceil(phases[t.idx].sec - e);
       if (left <= 3 && left >= 1 && t.lastBeep !== left) { t.lastBeep = left; sound('tick'); buzz('light'); }
-      if (left === 10 && t.lastBeep !== 10 && phases[t.idx].sec >= 60) { t.lastBeep = 10; const nx = phases[t.idx + 1]; if (nx) cue('soon', `10 seconds. Next: ${nx.label.replace(/\d+\/\d+/, '')}`); }
+      if (left === 10 && t.lastBeep !== 10 && phases[t.idx].sec >= 60) { t.lastBeep = 10; if (phases[t.idx + 1]) sound('soon'); }
     }
     updateLive();
     requestAnimationFrame(() => setTimeout(tick, 200));
@@ -259,7 +256,7 @@ export function startTimer(id, opts = {}) {
   function togglePause() {
     if (!t.started) {
       t.started = true; t.paused = false; t.startedAt = Date.now(); t.phaseStart = Date.now();
-      primeVoice(); announce(); lock(); draw(); return;
+      announce(); lock(); draw(); return;
     }
     if (t.paused) { const pausedFor = Date.now() - t.pausedAt; t.phaseStart += pausedFor; t.paused = false; lock(); }
     else { t.paused = true; t.pausedAt = Date.now(); holdScreen('timer', false); }
@@ -268,7 +265,6 @@ export function startTimer(id, opts = {}) {
   function cleanup() {
     t.done = true;
     holdScreen('timer', false);
-    hush();
     el.remove(); document.body.classList.remove('timer-open');
   }
   async function quit() {
@@ -284,7 +280,7 @@ export function startTimer(id, opts = {}) {
   function finish() {
     if (t.done) return;
     cleanup();
-    cue('restDone', 'Workout complete. Great job!'); buzz('success');
+    sound('finish'); buzz('success');
     openLogSession({ workoutId: id, minutes: Math.max(1, r0(sum(t.zoneSec) / 60)), zoneSec: t.zoneSec, programKey: opts.programKey });
   }
   draw();

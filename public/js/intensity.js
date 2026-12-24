@@ -1,26 +1,31 @@
-// Drop sets and lengthened partials: how much each counts for, which lifts suit them, and what to do with them next time.
+// Drop sets and partials: how much each counts for, which lifts suit them, and what to do with them next time.
 // Pure functions (no app state). A set is { w (kg), r, t, p }:
-//   t: 'n' normal, 'w' warm-up, 'd' drop (a lighter set straight after the last one), 'f' failure, 'l' lengthened partials (every rep short, in the stretched half)
-//   p: extra partials done after the last full rep of a set
+//   t: 'n' normal, 'w' warm-up, 'd' drop (a lighter set straight after the last one), 'f' failure
+//   r: full reps. p: partials, the short reps done in the stretched half after the last full rep. "10 + 4" is { r: 10, p: 4 }
+// One rule for partials: each counts as half a rep, because it covers about half the distance. A set with them is still one set,
+// and only full reps count for records and estimated maxes.
 // What the numbers rest on:
-//   lengthened partials grew as much muscle as full reps in trained lifters (Wolf 2025, PMID 39959841), so a set of them is a full set
 //   drop-set workouts grew as much as normal ones in a half to a third of the time (Sødal 2023, PMID 37523092); in Fink 2018 (PMID 28474868) one set
 //   with three drops matched three normal sets. Half a set per drop is our own careful reading of that
-//   partials after failure: 9.6% against 6.7% calf growth in untrained men (Larsen 2025, PMC11847862). One study, one muscle, so the bonus is small
+//   partials in the stretch grew as much muscle as full reps in trained lifters (Wolf 2025, PMID 39959841), and adding them after failure grew
+//   calves 9.6% against 6.7% in untrained men (Larsen 2025, PMC11847862). That makes them worth doing, not worth extra sets
 import { profileOf } from './estimate.js';
 
-export const DROP_VALUE = 0.5, PARTIAL_VALUE = 0.1, PARTIAL_MAX = 0.5;
+export const DROP_VALUE = 0.5, PARTIAL_REP = 0.5;
 /** Hard sets one logged set is worth. */
-export function setValue(s) {
-  if (s.t === 'w') return 0;
-  return (s.t === 'd' ? DROP_VALUE : 1) + (s.t === 'l' ? 0 : Math.min(PARTIAL_MAX, (s.p || 0) * PARTIAL_VALUE));
-}
+export const setValue = s => (s.t === 'w' ? 0 : s.t === 'd' ? DROP_VALUE : 1);
 /** Hard sets in a list of sets, to one decimal. */
 export const hardSets = sets => Math.round((sets || []).reduce((a, s) => a + setValue(s), 0) * 10) / 10;
 /** Show hard sets the way people count them: whole or half. */
 export const fmtSets = n => String(Math.round(n * 2) / 2);
-/** Weight moved in a set (kg). Partials cover about half the distance, so they count half. */
-export const setLoad = s => (s.w > 0 ? s.w * ((s.t === 'l' ? 0.5 : 1) * (s.r || 0) + 0.5 * (s.p || 0)) : 0);
+/** Reps in a set: full ones, plus half a rep for each partial. */
+export const repsOf = s => (s.r || 0) + PARTIAL_REP * (s.p || 0);
+/** Weight moved in a set (kg). */
+export const setLoad = s => (s.w > 0 ? s.w * repsOf(s) : 0);
+/** A set with no full reps at all, only partials. */
+export const partialsOnly = s => s.p > 0 && !(s.r > 0);
+/** There used to be a second kind, a set type for "lengthened partials". The same set, written the one way: no full reps, and that many partials. */
+export const oldPartials = s => (s.t === 'l' ? { ...s, t: 'n', r: 0, p: (s.r || 0) + (s.p || 0) } : s);
 
 /** Weight for a drop: about 20% lighter (studies use 20 to 25%), on a step the equipment has. Null when there is nothing lighter. */
 export function dropWeight(w, step) {
@@ -40,28 +45,27 @@ export function freshSets(sets) {
   const out = [];
   for (let i = 0; i < sets.length; i++) {
     const s = sets[i];
-    if (s.t === 'w' || s.t === 'd' || s.t === 'l') continue;
+    if (s.t === 'w' || s.t === 'd' || partialsOnly(s)) continue;
     out.push(s);
     if (isPushed(sets, i)) break;
   }
   return out;
 }
 
-/** Lines up today's sets with the last session's: normal sets with normal sets, drops with the same set's drops, partials with partials. */
-export function matchPrev(sets, full = [], partials = full) {
+/** Lines up today's sets with the last session's: normal sets with normal sets, drops with the same set's drops. */
+export function matchPrev(sets, last = []) {
   const roles = list => {
-    let n = 0, w = 0, l = 0, d = 0;
+    let n = 0, w = 0, d = 0;
     return list.map(s => {
-      const k = s.t === 'w' ? `w${w++}` : s.t === 'l' ? `l${l++}` : s.t === 'd' ? `d${n}.${d++}` : `n${n++}`;
+      const k = s.t === 'w' ? `w${w++}` : s.t === 'd' ? `d${n}.${d++}` : `n${n++}`;
       if (s.t !== 'd') d = 0;
       return k;
     });
   };
   const find = new Map();
-  roles(partials).forEach((k, i) => { if (k[0] === 'l') find.set(k, partials[i]); });
-  roles(full).forEach((k, i) => { if (k[0] !== 'l') find.set(k, full[i]); });
+  roles(last).forEach((k, i) => find.set(k, last[i]));
   // drops are matched by the working set they follow; if that set had none last time, use the last drops of that session
-  const lastDrops = full.filter(s => s.t === 'd').slice(-3);
+  const lastDrops = last.filter(s => s.t === 'd').slice(-3);
   let dn = 0;
   return roles(sets).map((k, i) => {
     dn = sets[i].t === 'd' ? dn + 1 : 0;
@@ -109,11 +113,12 @@ export function nextFinisher({ fit, last, prev = null, top, step, why = null, fm
     }
     let p = 0;
     for (const s of sets) if (s.p > 0) p = s.p; // the last set that had them
-    if (p) return p >= 8 ? { kind: 'partials', p: 8, msg: `${p} partials last time is plenty. Put the effort into one more full rep first.` } : { kind: 'partials', p: p + 1, msg: `Last time you added ${p} partial${p === 1 ? '' : 's'}. Try ${p + 1} once full reps run out.` };
+    // one rule: a full rep is worth two partials, so progress comes from full reps and the partials stay the same
+    if (p) return p > 8 ? { kind: 'partials', p: 8, msg: `${p} partials last time is plenty. Put the effort into one more full rep first.` } : { kind: 'partials', p, msg: `Same as last time. Go for one more full rep first: it’s worth two partials.` };
   }
   if (!why || !(fit.drop || fit.partials)) return null;
   const w = fit.drop ? dropWeight(top, step) : null;
-  if (why === 'focus' && fit.partials) return { kind: 'partials', p: 4, msg: 'When full reps run out on the last set, add about 4 short reps in the stretched half.' };
+  if (why === 'focus' && fit.partials) return { kind: 'partials', p: 4, msg: 'When full reps run out on the last set, add about 4 short ones in the stretched half.' };
   if (w) return { kind: 'drop', w, r: null, msg: why === 'stuck' ? 'Short on time? A drop counts as about half a set and takes a minute.' : 'On the last set, go to failure, drop the weight and go again without resting.' };
-  return fit.partials ? { kind: 'partials', p: 4, msg: 'Short on time? Add about 4 short reps in the stretched half after your last full rep.' } : null;
+  return fit.partials ? { kind: 'partials', p: 4, msg: 'Short on time? Add about 4 short ones in the stretched half after your last full rep.' } : null;
 }

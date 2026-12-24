@@ -1,9 +1,9 @@
 // Strength training model: exercise library, history index, personal records,
 // estimated 1RM and progressive-overload suggestions. Weights are stored in kg.
-import { S, list, ver, put } from './store.js';
+import { S, list, ver, put, setSingle, batch } from './store.js';
 import { today, addDays, dayDiff, dstr, parseD, kgTo, r1, wUnit } from './util.js';
 import { estimateMax, profileOf, weightFor, midReps, defaultRange, oneDumbbell, bodyShare } from './estimate.js';
-import { setLoad, hardSets, freshSets, isPushed, suits, nextFinisher } from './intensity.js';
+import { setLoad, repsOf, partialsOnly, oldPartials, hardSets, freshSets, isPushed, suits, nextFinisher } from './intensity.js';
 import { blockWeek, ramp, FOCUS_MUSCLES } from './blocks.js';
 import { artFor } from './art.js';
 import { EXT_BASE, RAW_BASE, libPhoto, isLibPhoto, chosenPic, wordKey } from './pics.js';
@@ -373,11 +373,11 @@ export function e1rm(w, r) {
   return w * (1 + Math.min(r, 20) / 30);
 }
 export const isWork = s => s.t !== 'w';
-/** Full-range working sets: the ones that count for records and strength. Sets of only partials are kept apart. */
-export const isFull = s => s.t !== 'w' && s.t !== 'l';
+/** Working sets with full reps: the ones that count for records and strength. */
+export const isFull = s => s.t !== 'w' && !partialsOnly(s);
 const fullVol = s => (s.w > 0 && s.r > 0 ? s.w * s.r : 0);
 export const setVol = setLoad;
-/** The set to show for an exercise: its best full set by estimated max, or its best set of partials when there was nothing else. */
+/** The set to show for an exercise: its best full set by estimated max, or a set of only partials when there was nothing else. */
 export function bestSetOf(sets) {
   const work = sets.filter(isFull), from = work.length ? work : sets.filter(isWork);
   return from.reduce((b, s) => (e1rm(s.w, s.r) > e1rm(b?.w, b?.r) ? s : b), from[0]);
@@ -385,14 +385,26 @@ export function bestSetOf(sets) {
 export function exVolume(ex) { return ex.sets.filter(isWork).reduce((a, s) => a + setVol(s), 0); }
 export function liftVolume(l) { return (l.ex || []).reduce((a, e) => a + exVolume(e), 0); }
 export function liftSets(l) { return (l.ex || []).reduce((a, e) => a + e.sets.filter(isWork).length, 0); }
-export function liftReps(l) { return (l.ex || []).reduce((a, e) => a + e.sets.filter(isWork).reduce((b, s) => b + (s.r || 0), 0), 0); }
+export function liftReps(l) { return Math.round((l.ex || []).reduce((a, e) => a + e.sets.filter(isWork).reduce((b, s) => b + repsOf(s), 0), 0)); }
 export const liftMinutes = l => l.end && l.start && l.end - l.start >= 60000 ? Math.round((l.end - l.start) / 60000) : (l.min || 0);
+
+// ---------- one kind of partials ----------
+const hasOldPartials = l => (l?.ex || []).some(e => e.sets.some(s => s.t === 'l'));
+const withOnePartials = l => ({ ...l, ex: l.ex.map(e => ({ ...e, sets: e.sets.map(oldPartials) })) });
+/** Rewrites sets saved as "lengthened partials", from before there was one kind. Runs at the start and whenever such a workout turns up (another phone, a backup). */
+export function fixOldPartials() {
+  batch(() => {
+    for (const l of list('lifts')) if (hasOldPartials(l)) put('lifts', l.id, withOnePartials(l));
+    if (hasOldPartials(S().liveLift)) setSingle('liveLift', withOnePartials(S().liveLift));
+  });
+}
 
 // ---------- history index (memoized per state version) ----------
 let idx = null, idxVer = -1;
 export function index() {
   if (idx && idxVer === ver()) return idx;
-  const lifts = list('lifts').sort((a, b) => (a.start || 0) - (b.start || 0) || (a.date < b.date ? -1 : 1));
+  let old = false;
+  const lifts = list('lifts').map(l => { if (!hasOldPartials(l)) return l; old = true; return withOnePartials(l); }).sort((a, b) => (a.start || 0) - (b.start || 0) || (a.date < b.date ? -1 : 1));
   const byEx = new Map();
   const prs = new Map(); // liftId -> [{ex, kind, value}]
   const setPR = new Map(); // 'liftId|exIndex|setIndex' -> ['1RM', 'Weight', ...]
@@ -400,7 +412,7 @@ export function index() {
     const found = [];
     for (const [ei, e] of (l.ex || []).entries()) {
       const key = norm(e.n);
-      const work = e.sets.filter(s => isFull(s) && (s.w > 0 || s.r > 0 || s.sec > 0)), lp = e.sets.filter(s => s.t === 'l' && s.r > 0);
+      const work = e.sets.filter(s => isFull(s) && (s.w > 0 || s.r > 0 || s.sec > 0)), lp = e.sets.filter(s => isWork(s) && partialsOnly(s));
       if (!work.length && !lp.length) continue;
       let best = 0, top = 0, bestSet = null, maxReps = 0, bestSetVol = 0, maxSec = 0;
       for (const s of work) {
@@ -411,7 +423,7 @@ export function index() {
         if (fullVol(s) > bestSetVol) bestSetVol = fullVol(s);
         if ((s.sec || 0) > maxSec) maxSec = s.sec;
       }
-      const h = { liftId: l.id, ei, date: l.date, start: l.start || 0, title: l.title, sets: e.sets, work, lp, best, top, bestSet, maxReps, bestSetVol, maxSec, pain: e.pain, light: e.light, vol: exVolume(e), reps: work.concat(lp).reduce((a, s) => a + (s.r || 0) + (s.p || 0), 0) };
+      const h = { liftId: l.id, ei, date: l.date, start: l.start || 0, title: l.title, sets: e.sets, work, lp, best, top, bestSet, maxReps, bestSetVol, maxSec, pain: e.pain, light: e.light, vol: exVolume(e), reps: work.concat(lp).reduce((a, s) => a + repsOf(s), 0) };
       const prev = byEx.get(key);
       if (prev?.some(x => x.work.length)) {
         const rec = prev.rec;
@@ -438,6 +450,7 @@ export function index() {
   }
   idx = { lifts, byEx, prs, setPR };
   idxVer = ver();
+  if (old) setTimeout(fixOldPartials, 0);
   return idx;
 }
 export const history = name => index().byEx.get(norm(name)) || [];
@@ -573,7 +586,10 @@ function nextStep(name, target, beforeStart, todaySets) {
   const all = history(name).filter(x => x.start < beforeStart), hist = all.filter(x => x.work.length);
   const last = hist[hist.length - 1];
   if (!target?.lo) target = routineRange(name);
-  if (!last) return all.length ? nextPartials(name, target, all[all.length - 1]) : firstTime(name, target, beforeStart, todaySets);
+  if (!last) {
+    const sg = firstTime(name, target, beforeStart, todaySets), lp = all.length && !sg.adj && all[all.length - 1].lp;
+    return lp ? { ...sg, w: Math.max(...lp.map(s => s.w || 0)) || null, r: sg.range?.lo || sg.r, msg: 'Last time was only partials. Do full reps first, then add partials when those run out.' } : sg;
+  }
   const info = exInfo(name), blk = blockOn(beforeStart), focus = !!blk?.b.focus.includes(info.muscle);
   const work = last.work.filter(s => s.r > 0);
   if (!work.length) return null;
@@ -636,14 +652,6 @@ function nextStep(name, target, beforeStart, todaySets) {
   return { kind: 'reps', w: topW, r, range, msg: msg + tail };
 }
 
-/** Exercise done only as lengthened partials so far: same idea, reps first and then weight. */
-function nextPartials(name, target, last) {
-  const u = S().profile?.units || 'imperial', step = stepKg(exInfo(name).equip, u), top = Math.max(...last.lp.map(s => s.w || 0));
-  const low = Math.min(...last.lp.filter(s => (s.w || 0) === top).map(s => s.r)), range = target?.lo ? { lo: target.lo, hi: target.hi } : inferRange([low]);
-  if (top > 0 && low >= range.hi) return { kind: 'add', w: roundLoad(top + step, u), r: range.lo, range, lp: true, msg: `Partials: you hit ${range.hi}+ on every set. Add weight and aim for ${range.lo}–${range.hi}.` };
-  return { kind: 'reps', w: top || null, r: low + 1, range, lp: true, msg: `Partials: same weight, one more rep than last time.` };
-}
-
 // ---------- drop sets and partials (the model is in intensity.js) ----------
 /** Suggestions for going past failure can be turned off in the gym settings. */
 export const pushOn = () => S().settings?.gym?.push !== false;
@@ -652,7 +660,7 @@ export const pushOn = () => S().settings?.gym?.push !== false;
  * sg: what suggest() said. lastOfMuscle: this is the last lift for its muscle in the workout, the place to start something new.
  */
 export function finisher(name, sg, { beforeStart = Infinity, lastOfMuscle = true } = {}) {
-  if (!pushOn() || !sg || sg.lp || ['new', 'light', 'near', 'ease', 'stop', 'deload'].includes(sg.kind)) return null;
+  if (!pushOn() || !sg || ['new', 'light', 'near', 'ease', 'stop', 'deload'].includes(sg.kind)) return null;
   const info = exInfo(name), hist = history(name).filter(x => x.start < beforeStart && x.work.length), last = hist[hist.length - 1];
   if (!last || (info.type !== 'wr' && info.type !== 'bw')) return null;
   const blk = blockOn(beforeStart), losing = S().plan?.goal === 'lose', focus = blk && !blk.easy && blk.b.focus.includes(info.muscle);
@@ -856,9 +864,9 @@ export function setText(s, type = 'wr', units = U(), short = false) {
   const wu = units === 'metric' ? 'kg' : 'lb';
   if (type === 'dur') return `${s.w > 0 ? fmtLoad(s.w, units) + ' ' + wu + ' · ' : ''}${s.sec || 0}s`;
   if (type === 'car') return `${s.dist ? (units === 'metric' ? r1(s.dist / 1000) + ' km' : r1(s.dist / 1609.34) + ' mi') : ''}${s.sec ? ' · ' + Math.round(s.sec / 60) + ' min' : ''}`;
-  const rpe = s.rpe ? ` @${s.rpe}` : '', more = s.p > 0 ? (short ? `+${s.p}` : ` + ${s.p} partial${s.p === 1 ? '' : 's'}`) : '', lp = s.t === 'l' ? (short ? 'p' : ' partials') : '';
-  if (s.w > 0) return `${fmtLoad(s.w, units)} ${wu} × ${s.r || 0}${lp}${more}${rpe}`;
-  return `${s.r || 0}${lp || ' reps'}${more}${rpe}`;
+  const rpe = s.rpe ? ` @${s.rpe}` : '', more = s.p > 0 ? (short ? `+${s.p}` : ` + ${s.p} partial${s.p === 1 ? '' : 's'}`) : '', load = s.w > 0 ? `${fmtLoad(s.w, units)} ${wu} × ` : '';
+  if (!short && partialsOnly(s)) return `${load}${s.p} partial${s.p === 1 ? '' : 's'}${rpe}`;
+  return `${load}${s.r || 0}${load ? '' : ' reps'}${more}${rpe}`;
 }
 
 // ---------- starter routines ----------

@@ -3,7 +3,7 @@
 import { S, get, add } from '../store.js';
 import { A, sheet, sheetHead, toast, icon, iconPath, seg, confirmBox } from '../ui.js';
 import { esc, num, r0, r1, dstr, uid } from '../util.js';
-import { say, cue, holdScreen } from '../fx.js';
+import { sound, holdScreen } from '../fx.js';
 import { currentWeight, kcalDay } from '../calc.js';
 import { noteCalories } from './stepcal.js';
 import { feed, metres, simplify, fitView } from '../geo.js';
@@ -80,9 +80,6 @@ async function fetchWeather(lat, lon) {
   } catch { return null; }
 }
 
-// ---------- voice ----------
-const spokenTime = sec => { const m = Math.floor(sec / 60), s = Math.round(sec % 60); return `${m ? `${m} minute${m === 1 ? '' : 's'}` : ''} ${s} second${s === 1 ? '' : 's'}`; };
-
 // ---------- screen stays on during a session ----------
 const keepAwake = () => holdScreen('cardio', true), letSleep = () => holdScreen('cardio', false);
 document.addEventListener('visibilitychange', () => {
@@ -134,7 +131,7 @@ function onFix(pos) {
     const prev = R.splits[R.splits.length - 1] || 0;
     R.splits.push(Math.round(now));
     buzz();
-    cue('mark', `${R.splits.length} ${metric() ? 'kilometer' : 'mile'}${R.splits.length === 1 ? '' : 's'}. Time ${spokenTime(now)}. Last split ${spokenTime(now - prev)}.`);
+    sound('split');
   }
   saveRun(); refreshRun();
 }
@@ -162,7 +159,7 @@ export function openRunSetup() {
 function beginRun(type) {
   R = { id: 'run' + Date.now().toString(36), type, start: Date.now(), pts: [], dist: 0, gain: 0, kcal: 0, splits: [], laps: [], paused: false, pausedAt: 0, pausedMs: 0, weather: G.weather || null, brk: false };
   saveRun(true); startGPS(); keepAwake(); buzz();
-  say(`${runType(type).label} started.`);
+  sound('start');
   openRunLive();
 }
 
@@ -232,9 +229,9 @@ export function openRunLive() {
       <div class="run-ctrl">
         ${R.paused
         ? `<button class="run-btn ghost" data-a="${A(() => finishRun(sh))}">${icon('check', 22)}<span>Finish</span></button>
-           <button class="run-btn go" data-a="${A(() => { R.pausedMs += Date.now() - R.pausedAt; R.paused = false; R.brk = true; saveRun(true); buzz(); say('Resumed'); sh.update(); })}">${icon('play', 26)}<span>Resume</span></button>`
-        : `${t.laps ? `<button class="run-btn ghost" data-a="${A(() => { R.laps.push({ t: Math.round(movingSec()), d: R.dist }); saveRun(true); buzz(); const l = R.laps.length; say(`Lap ${l}`); sh.update(); })}">${icon('timer', 22)}<span>Lap</span></button>` : ''}
-           <button class="run-btn" data-a="${A(() => { R.paused = true; R.pausedAt = Date.now(); saveRun(true); buzz(); say('Paused'); sh.update(); })}">${icon('pause', 26)}<span>Pause</span></button>`}
+           <button class="run-btn go" data-a="${A(() => { R.pausedMs += Date.now() - R.pausedAt; R.paused = false; R.brk = true; saveRun(true); buzz(); sound('resume'); sh.update(); })}">${icon('play', 26)}<span>Resume</span></button>`
+        : `${t.laps ? `<button class="run-btn ghost" data-a="${A(() => { R.laps.push({ t: Math.round(movingSec()), d: R.dist }); saveRun(true); buzz(); sound('lap'); sh.update(); })}">${icon('timer', 22)}<span>Lap</span></button>` : ''}
+           <button class="run-btn" data-a="${A(() => { R.paused = true; R.pausedAt = Date.now(); saveRun(true); buzz(); sound('pause'); sh.update(); })}">${icon('pause', 26)}<span>Pause</span></button>`}
       </div></div>`;
   }, { full: true, onClose: () => { runSheet = null; window.dispatchEvent(new Event('pf:render')); } });
   s.afterRender = () => paintRun(s.body);
@@ -261,7 +258,7 @@ async function finishRun(sh) {
   };
   noteCalories(() => add('workouts', rec)); const id = rec.id;
   endRun(); sh.close();
-  say(`Run complete. ${num(toU(km), 2)} ${metric() ? 'kilometers' : 'miles'} in ${spokenTime(sec)}.`);
+  sound('finish');
   setTimeout(() => openCardioShare(id, { fresh: true }), 250);
 }
 function endRun() { R = null; live = null; localStorage.removeItem(RUN_KEY); stopGPS(); letSleep(); clearInterval(runTick); window.dispatchEvent(new Event('pf:render')); }
@@ -296,13 +293,13 @@ const glyph = (m, size = 26) => `<svg viewBox="0 0 24 24" width="${size}" height
 const MACH_KEY = 'pf:machine';
 let M = (() => { try { return JSON.parse(localStorage.getItem(MACH_KEY)); } catch { return null; } })();
 let machSheet = null, machTick = null;
-/** Every five minutes on a machine: a chime with the time and calories, whether or not its screen is open. */
+/** Every five minutes on a machine: a chime, whether or not its screen is open. */
 setInterval(() => {
   if (!M || !M.started || M.paused) return;
   const sec = machSec(), n = Math.floor(sec / 300);
   if (n <= (M.said || 0)) return;
   M.said = n; saveMach();
-  if (sec - n * 300 < 10) cue('mark', `${n * 5} minutes. About ${num(machKcal(machine(M.id), M.lvlSec))} calories.`);
+  if (sec - n * 300 < 10) sound('mark');
 }, 1000);
 const saveMach = () => { if (M) localStorage.setItem(MACH_KEY, JSON.stringify(M)); else localStorage.removeItem(MACH_KEY); };
 export const activeMachine = () => M;
@@ -330,11 +327,11 @@ function openMachineLive() {
       <div class="lvl-row">${LEVELS.map((l, i) => `<button class="lvl ${i === M.level ? 'on' : ''}" style="--lc:${LEVEL_COLORS[i]}" data-a="${A(() => { machAccrue(); M.level = i; saveMach(); buzz(); sh.update(); })}"><b>${l}</b><span>${['Could chat easily', 'Talking is hard', 'Can’t talk'][i]}</span></button>`).join('')}</div>
       ${sec > 0 ? `<div class="mix-bar">${M.lvlSec.map((v, i) => v ? `<i style="flex:${v};background:${LEVEL_COLORS[i]}"></i>` : '').join('')}</div>` : ''}
       <div class="run-ctrl">
-        ${!M.started ? `<button class="run-go" data-a="${A(() => { M.started = Date.now(); M.lastT = Date.now(); saveMach(); keepAwake(); buzz(); say(`${m.label} started`); sh.update(); })}"><span>Start</span></button>
+        ${!M.started ? `<button class="run-go" data-a="${A(() => { M.started = Date.now(); M.lastT = Date.now(); saveMach(); keepAwake(); buzz(); sound('start'); sh.update(); })}"><span>Start</span></button>
           <button class="link small muted" style="margin-top:10px" data-a="${A(() => { M = null; saveMach(); sh.close(); openMachines(); })}">Pick another machine</button>`
         : M.paused ? `<button class="run-btn ghost" data-a="${A(() => finishMachine(sh))}">${icon('check', 22)}<span>Finish</span></button>
-          <button class="run-btn go" data-a="${A(() => { M.paused = false; M.lastT = Date.now(); saveMach(); buzz(); sh.update(); })}">${icon('play', 26)}<span>Resume</span></button>`
-        : `<button class="run-btn" data-a="${A(() => { machAccrue(); M.paused = true; saveMach(); buzz(); sh.update(); })}">${icon('pause', 26)}<span>Pause</span></button>`}
+          <button class="run-btn go" data-a="${A(() => { M.paused = false; M.lastT = Date.now(); saveMach(); buzz(); sound('resume'); sh.update(); })}">${icon('play', 26)}<span>Resume</span></button>`
+        : `<button class="run-btn" data-a="${A(() => { machAccrue(); M.paused = true; saveMach(); buzz(); sound('pause'); sh.update(); })}">${icon('pause', 26)}<span>Pause</span></button>`}
       </div></div>`;
   }, { full: true, onClose: () => { machSheet = null; window.dispatchEvent(new Event('pf:render')); } });
   clearInterval(machTick);

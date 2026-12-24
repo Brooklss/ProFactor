@@ -8,8 +8,9 @@ globalThis.window = globalThis; globalThis.addEventListener ??= () => {}; global
 globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {} });
 globalThis.document ??= { addEventListener() {}, documentElement: { dataset: {}, style: {} }, hidden: false, querySelector: () => null, getElementById: () => null, createElement: () => ({ style: {}, setAttribute() {}, append() {}, classList: { add() {} } }), head: { append() {} }, body: { append() {} } };
 const store = await import('../public/js/store.js');
-const { suggest, finisher, index, history, setsByMuscle, setText, setPRs, blockOn, blockToClose, muscleStats, strengthSince, cutCheck, LIBRARY, exInfo } = await import('../public/js/lift.js');
-const { setValue, hardSets, setLoad, dropWeight, freshSets, matchPrev, suits, nextFinisher, pushedCount } = await import('../public/js/intensity.js');
+const { suggest, finisher, index, history, setsByMuscle, setText, setPRs, blockOn, blockToClose, muscleStats, strengthSince, cutCheck, LIBRARY, exInfo, liftReps, fixOldPartials } = await import('../public/js/lift.js');
+const S = () => store.S();
+const { setValue, hardSets, setLoad, repsOf, dropWeight, freshSets, matchPrev, suits, nextFinisher, pushedCount } = await import('../public/js/intensity.js');
 const { PHASES, phaseOf, phasePlan, proteinFor, goalAdvice, goalLabel, strengthVerdict } = await import('../public/js/goals.js');
 const { goalDelta, goalPerWeek, KCAL_PER_KG } = await import('../public/js/calc.js');
 const { ramp, holdSets, holdShare, blockWeek, blockSets, setsToday, lagging, LENGTHS } = await import('../public/js/blocks.js');
@@ -31,14 +32,15 @@ function setup(sessions, { plan = null, blocks = [], routines = [], settings = {
 const three = (w, r) => [st(w, r), st(w, r), st(w, r)];
 
 // ---------- counting ----------
-test('hard sets: drops are half, partials add a little and never more than half', () => {
+test('hard sets: a drop is half a set, and partials do not change what a set counts for', () => {
   assert.equal(setValue(st(50, 10)), 1); assert.equal(setValue(st(20, 10, { t: 'w' })), 0); assert.equal(setValue(st(50, 10, { t: 'f' })), 1);
-  assert.equal(setValue(st(40, 8, { t: 'd' })), 0.5); assert.equal(setValue(st(40, 12, { t: 'l' })), 1);
-  assert.equal(setValue(st(50, 10, { p: 3 })), 1.3); assert.equal(setValue(st(50, 10, { p: 20 })), 1.5);
-  assert.equal(hardSets([st(20, 10, { t: 'w' }), st(50, 10), st(50, 9, { p: 4 }), st(40, 6, { t: 'd' })]), 2.9);
+  assert.equal(setValue(st(40, 8, { t: 'd' })), 0.5); assert.equal(setValue(st(40, 0, { p: 12 })), 1);
+  assert.equal(setValue(st(50, 10, { p: 3 })), 1); assert.equal(setValue(st(50, 10, { p: 20 })), 1);
+  assert.equal(hardSets([st(20, 10, { t: 'w' }), st(50, 10), st(50, 9, { p: 4 }), st(40, 6, { t: 'd' })]), 2.5);
 });
-test('partials count half in the weight moved', () => {
-  assert.equal(setLoad(st(50, 10)), 500); assert.equal(setLoad(st(50, 10, { p: 4 })), 600); assert.equal(setLoad(st(50, 10, { t: 'l' })), 250); assert.equal(setLoad(st(null, 10)), 0);
+test('a partial is half a rep', () => {
+  assert.equal(repsOf(st(50, 10, { p: 4 })), 12); assert.equal(repsOf(st(50, 5, { p: 3 })), 6.5); assert.equal(repsOf(st(50, 0, { p: 6 })), 3); assert.equal(repsOf(st(50, null)), 0);
+  assert.equal(setLoad(st(50, 10)), 500); assert.equal(setLoad(st(50, 10, { p: 4 })), 600); assert.equal(setLoad(st(50, 0, { p: 10 })), 250); assert.equal(setLoad(st(null, 10)), 0);
 });
 test('drop weights are lighter, about a fifth, and loadable', () => {
   assert.equal(dropWeight(100, 2.5), 80); assert.equal(dropWeight(50, 2.5), 40); assert.equal(dropWeight(12, 2), 10); assert.equal(dropWeight(4, 2), 2); assert.equal(dropWeight(2, 2), null); assert.equal(dropWeight(null, 2), null);
@@ -49,8 +51,7 @@ test('last time’s sets line up by kind, even when drops were in the middle', (
   const now = [st(null, null), st(null, null), st(null, null), { t: 'd' }, { t: 'd' }];
   assert.deepEqual(matchPrev(now, prev).map(s => s && s.r), [10, 9, 8, 5, 5]);
   assert.deepEqual(matchPrev([{}, { t: 'd' }], prev).map(s => s && s.r), [10, 6]);
-  assert.deepEqual(matchPrev([{ t: 'l' }], undefined, [st(40, 12, { t: 'l' })])[0].r, 12);
-  assert.deepEqual(matchPrev([{}], undefined, undefined), [null]);
+  assert.deepEqual(matchPrev([{}], undefined), [null]);
 });
 test('sets after going past failure are not counted as fresh', () => {
   const s = [st(50, 12), st(40, 8, { t: 'd' }), st(50, 7), st(50, 6)];
@@ -61,23 +62,33 @@ test('sets after going past failure are not counted as fresh', () => {
 // ---------- the log ----------
 test('drops and partials flow into weekly sets, records and set text', () => {
   const n = 'Bicep Curl (Dumbbell)';
-  setup([[9, { [n]: three(12, 10) }], [1, { [n]: [st(12, 10), st(12, 10, { p: 4 }), st(10, 6, { t: 'd' }), st(20, 15, { t: 'l' })] }]]);
-  assert.equal(setsByMuscle(addDays(today(), -6)).Biceps, 3.9);
+  setup([[9, { [n]: three(12, 10) }], [1, { [n]: [st(12, 10), st(12, 10, { p: 4 }), st(10, 6, { t: 'd' }), st(20, 0, { p: 15 })] }]]);
+  assert.equal(setsByMuscle(addDays(today(), -6)).Biceps, 3.5);
+  assert.equal(liftReps(S().lifts.l1), 10 + 12 + 6 + 8, 'half a rep each, rounded'); assert.equal(history(n)[1].reps, 35.5);
   assert.equal(history(n).rec.top, 12, 'a set of partials is not a weight record');
   assert.equal(history(n)[1].lp.length, 1); assert.equal(setPRs('l1', 0, 3).length, 0);
   assert.equal(setText(st(12, 10, { p: 4 }), 'wr', 'metric'), '12 kg × 10 + 4 partials'); assert.equal(setText(st(12, 10, { p: 4 }), 'wr', 'metric', true), '12 kg × 10+4');
-  assert.equal(setText(st(20, 15, { t: 'l' }), 'wr', 'metric'), '20 kg × 15 partials');
+  assert.equal(setText(st(20, 0, { p: 15 }), 'wr', 'metric'), '20 kg × 15 partials'); assert.equal(setText(st(null, 8, { p: 1 }), 'bw', 'metric'), '8 reps + 1 partial');
 });
-test('a session of only partials does not break anything and progresses by itself', () => {
+test('a session of only partials does not break anything, and full reps come next', () => {
   const n = 'Seated Calf Raise';
-  setup([[3, { [n]: [st(40, 15, { t: 'l' }), st(40, 14, { t: 'l' })] }]]);
+  setup([[3, { [n]: [st(40, 0, { p: 15 }), st(40, 0, { p: 14 })] }]]);
   assert.equal(index().byEx.size, 1); assert.equal(history(n).rec.best, 0);
   const s = suggest(n, { lo: 10, hi: 20 });
-  assert.equal(s.lp, true); assert.equal(s.w, 40); assert.equal(s.r, 15);
-  assert.equal(suggest(n, { lo: 8, hi: 12 }).kind, 'add');
+  assert.equal(s.w, 40); assert.equal(s.r, 10); assert.match(s.msg, /full reps first/);
   assert.equal(finisher(n, s), null);
-  setup([[9, { [n]: three(50, 12) }], [3, { [n]: [st(40, 15, { t: 'l' })] }]]);
-  assert.equal(suggest(n, { lo: 10, hi: 15 }).w, 50, 'full-range advice comes from full-range sets');
+  setup([[9, { [n]: three(50, 12) }], [3, { [n]: [st(40, 0, { p: 15 })] }]]);
+  assert.equal(suggest(n, { lo: 10, hi: 15 }).w, 50, 'the advice comes from sets with full reps');
+});
+test('sets saved as "lengthened partials" become partials, wherever they come from', async () => {
+  const n = 'Seated Calf Raise', want = [st(40, 12), { ...st(40, 0), t: 'n', p: 15 }];
+  setup([[3, { [n]: [st(40, 12), st(40, 15, { t: 'l' })] }], [9, { [n]: three(40, 12) }]]);
+  S().liveLift = { active: true, ex: [{ n, sets: [st(40, 15, { t: 'l' })] }] };
+  assert.equal(history(n).rec.maxReps, 12, 'already right before they are rewritten'); assert.equal(history(n).reduce((a, h) => a + h.lp.length, 0), 1);
+  await new Promise(r => setTimeout(r, 5));
+  assert.deepEqual(JSON.parse(JSON.stringify(S().lifts.l0.ex[0].sets)), JSON.parse(JSON.stringify(want)));
+  assert.deepEqual([S().liveLift.ex[0].sets[0].t, S().liveLift.ex[0].sets[0].p], ['n', 15]);
+  const u = S().lifts.l1.u; fixOldPartials(); assert.equal(S().lifts.l1.u, u, 'other workouts are left alone');
 });
 
 // ---------- next session ----------
@@ -95,9 +106,9 @@ test('next time you get a drop or partials to beat', () => {
   const sg = suggest(n, { lo: 8, hi: 12 }); f = finisher(n, sg);
   assert.equal(sg.kind, 'add'); assert.ok(f.w >= 40 && f.w < sg.w); assert.ok(f.r <= 8);
   setup([[3, { [n]: [st(50, 10), st(50, 10, { p: 4 })] }]]);
-  f = finisher(n, suggest(n, { lo: 8, hi: 12 })); assert.equal(f.kind, 'partials'); assert.equal(f.p, 5);
+  f = finisher(n, suggest(n, { lo: 8, hi: 12 })); assert.equal(f.kind, 'partials'); assert.equal(f.p, 4, 'the same again: a full rep is worth more');
   setup([[3, { [n]: [st(50, 10), st(50, 10, { p: 9 })] }]]);
-  assert.equal(finisher(n, suggest(n, { lo: 8, hi: 12 })).p, 8, 'it stops growing');
+  assert.equal(finisher(n, suggest(n, { lo: 8, hi: 12 })).p, 8, 'more than 8 is plenty');
   setup([[3, { [n]: [st(50, 10), st(50, 10, { p: 4 })] }]], { settings: { gym: { push: false } } });
   assert.equal(finisher(n, suggest(n, { lo: 8, hi: 12 })), null, 'can be turned off');
 });

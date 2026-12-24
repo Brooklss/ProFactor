@@ -23,8 +23,8 @@ A personal nutrition coach + VO2 max trainer + friend challenges, built as an in
 - Live workout logger: routines, sets × reps × weight, warm-up/drop/failure sets, previous-session values, rest timer with beep
 - Progressive overload aimed at muscle growth: reps first, then weight, 1–2 reps short of failure; when stuck it checks weekly sets before suggesting a lighter week
 - Starting weights for exercises you have never done, estimated from your related lifts and corrected by your first set
-- Drop sets and lengthened partials: logged per set, counted as hard sets (half per drop, 0.1 per extra partial, full for an all-partials set), and turned into a target to beat next session
-- Sounds and voice: a 10-second warning, countdown beeps and a chime when rest is over, then your next set read out loud; splits and time for cardio; optional play on silent
+- Drop sets and partials: a drop counts as half a set and a partial as half a rep, and both come back as a target next session
+- A different sound for everything you’d otherwise look at the screen for: 10 seconds left, rest over, a drop, the next exercise, a PR, splits, intervals; optional play on silent
 - Specialization blocks: 4, 6 or 8 weeks of rising sets for one or two lagging muscles (the log points them out), the rest held at about half, then an easy week and a before/after result
 - Injury mode: mark what hurts and workouts offer a swap, a lighter weight or a skip; a 0–10 pain check guides the next set; the gym streak pauses; after healing, weights build back up over a few weeks
 - Personal records (est. 1RM, heaviest weight, best set volume, most reps) flagged live and in history; rep-max table per exercise
@@ -36,7 +36,7 @@ A personal nutrition coach + VO2 max trainer + friend challenges, built as an in
 - 17 workouts: Norwegian 4×4 (3/4/5 reps), 30/30s, 10×1 min, Tabata, 10-20-30, pyramid, 5×5, sprint intervals, threshold, hills, bodyweight HIIT circuit, Zone 2 (30/45/60), Cooper test
 - Outdoor runs, walks and hikes: GPS route drawn live over a street map, smoothed distance and climb, splits, and a finish card with distance, time and elevation gain. Map data © OpenStreetMap contributors, tiles from OpenFreeMap / OpenMapTiles
 - 5 multi-week programs (VO2 Max Builder, Norwegian 4×4, HIIT Starter, Time-Crunched, Polarized Base) with schedule + progress
-- Full-screen interval timer: voice cues, beeps, zone-colored screen, target heart-rate range, keeps screen awake
+- Full-screen interval timer: a different sound for hard and easy parts, zone-colored screen, target heart-rate range, keeps screen awake
 - VO2 max tests: Cooper 12-min, 1.5-mile, Rockport walk, race result (VDOT), resting HR, watch/lab value
 - VO2 max chart, fitness category, fitness age, HR zones (max HR or Karvonen), weekly zone-intensity mix and calories burned
 

@@ -1,9 +1,10 @@
-// Workout feedback: short synthesized sounds, voice, haptics, keeping the screen on, and the PR celebration.
+// Workout feedback: short synthesized sounds (the notes are in tones.js), haptics, keeping the screen on, and the PR celebration.
 // Sounds are generated with Web Audio (no files to download). Haptics use navigator.vibrate where it
 // exists (Android) and, on iPhone, the iOS 18+ trick of toggling a hidden "switch" checkbox, which
 // makes Safari play the system haptic tap.
 import { S } from './store.js';
 import { esc } from './util.js';
+import { SOUNDS, VOICES, lengthOf } from './tones.js';
 
 let ac = null;
 const AC = () => window.AudioContext || window.webkitAudioContext;
@@ -27,33 +28,22 @@ document.addEventListener('visibilitychange', () => {
   if (ac) (ac.state === 'running' ? ac.suspend() : Promise.resolve()).then(() => ac?.resume()).catch(() => { }); // back from the lock screen
 });
 
-function tone(freq, start, dur, { type = 'sine', vol = 0.18, to } = {}) {
-  const a = ac, t = a.currentTime + start, o = a.createOscillator(), g = a.createGain();
-  o.type = type; o.frequency.setValueAtTime(freq, t);
-  if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
+function play(name) {
+  const { on, notes } = SOUNDS[name], { parts, hold = 0 } = VOICES[on], t0 = ac.currentTime;
+  for (const [freq, start, len, vol, to] of notes) for (const [type, up, loud, long] of parts) {
+    const t = t0 + start, end = t + len * long, o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq * up, t);
+    if (to) o.frequency.exponentialRampToValueAtTime(to * up, end);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * loud, t + 0.012);
+    if (hold) g.gain.setValueAtTime(vol * loud, Math.max(t + 0.012, t + len * long * hold));
+    g.gain.exponentialRampToValueAtTime(0.0001, end);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(end + 0.02);
+  }
 }
-/** A clear bell that carries over gym noise. */
-const bell = (f, start, dur, vol) => { tone(f, start, dur, { type: 'triangle', vol }); tone(f * 2, start, dur * 0.6, { vol: vol * 0.35 }); };
-const SOUNDS = {
-  set: () => { tone(660, 0, 0.09, { type: 'triangle', vol: 0.16 }); tone(990, 0.06, 0.12, { type: 'triangle', vol: 0.12 }); },
-  undo: () => tone(520, 0, 0.1, { type: 'triangle', vol: 0.1, to: 380 }),
-  add: () => tone(740, 0, 0.07, { type: 'triangle', vol: 0.08 }),
-  pr: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.09, i === 3 ? 0.45 : 0.16, { type: 'triangle', vol: 0.18 })),
-  finish: () => { [392, 494, 587].forEach(f => tone(f, 0, 0.7, { vol: 0.1 })); [523, 659, 784].forEach(f => tone(f, 0.35, 0.9, { vol: 0.1 })); },
-  // the ones you listen for while looking elsewhere
-  soon: () => { bell(660, 0, 0.14, 0.3); bell(660, 0.2, 0.14, 0.3); },
-  tick: () => tone(1000, 0, 0.1, { type: 'triangle', vol: 0.35 }),
-  restDone: () => { bell(880, 0, 0.2, 0.55); bell(880, 0.24, 0.2, 0.55); bell(1320, 0.48, 0.5, 0.55); },
-  go: () => bell(1175, 0, 0.35, 0.5),
-  easy: () => bell(587, 0, 0.4, 0.45),
-  mark: () => { bell(784, 0, 0.16, 0.4); bell(1047, 0.16, 0.3, 0.4); },
-};
-const LEN = { soon: 400, restDone: 950, go: 400, easy: 450, mark: 500, tick: 100 }; // ms
 
 // "Play on silent": an iPhone mutes web apps on silent unless they play as media, which can pause your music.
-// So it plays as media only for the sounds above, and lets go right after.
+// So it plays as media only for the sounds you listen for, not the small taps, and lets go right after.
+const SMALL = ['set', 'undo', 'add'];
 let letGo = null;
 export const canPlayOnSilent = () => !!navigator.audioSession;
 function overSilent(ms) {
@@ -62,38 +52,23 @@ function overSilent(ms) {
   clearTimeout(letGo); letGo = setTimeout(release, ms);
 }
 function release() {
-  if (window.speechSynthesis?.speaking) { letGo = setTimeout(release, 400); return; }
   try { ac?.suspend().catch(() => { }); navigator.audioSession.type = 'auto'; } catch { }
 }
 
-export function sound(name) {
+/** Plays a sound from tones.js. after: wait this many ms first, so it doesn't run into the one before. */
+export function sound(name, { after = 0 } = {}) {
   if (!soundOn() || !SOUNDS[name]) return;
+  clearTimeout(later); // something newer happened: the one still waiting is old news
+  if (after) { later = setTimeout(() => sound(name), after); return; }
   try {
-    if (LEN[name]) overSilent(LEN[name] + 1400);
+    if (!SMALL.includes(name)) overSilent(lengthOf(name) + 1400);
     const a = ctx(); if (!a) return;
-    if (a.state === 'running') return SOUNDS[name]();
+    if (a.state === 'running') return play(name);
     // still waking up: play it if that takes a moment, but never minutes late
-    const t0 = Date.now(); a.resume().then(() => { if (Date.now() - t0 < 1500 && ac === a) SOUNDS[name](); }, () => { });
+    const t0 = Date.now(); a.resume().then(() => { if (Date.now() - t0 < 1500 && ac === a) play(name); }, () => { });
   } catch { }
 }
-
-// ---------- voice ----------
-let sayT = null, primed = false;
-const canSpeak = () => 'speechSynthesis' in window;
-const voiceOn = lift => canSpeak() && (lift ? set().liftVoice : set().voice) !== false;
-function speak(text, volume = 1) { const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = 1.05; u.volume = volume; speechSynthesis.speak(u); }
-/** iOS only talks on its own after it has spoken once from a tap: call this from a tap that starts something. */
-export function primeVoice(lift) { if (primed || !voiceOn(lift)) return; primed = true; try { speak(' ', 0); } catch { } }
-/** Says something. lift: part of the lifting log (its own switch). after: wait this many ms first. */
-export function say(text, { lift = false, after = 0 } = {}) {
-  if (!text || !voiceOn(lift)) return;
-  clearTimeout(sayT);
-  const go = () => { try { if (speechSynthesis.speaking) speechSynthesis.cancel(); overSilent(2000); speak(text); primed = true; } catch { } };
-  if (after) sayT = setTimeout(go, after); else go();
-}
-export function hush() { clearTimeout(sayT); try { if (canSpeak()) speechSynthesis.cancel(); } catch { } }
-/** A sound, then the words once it has finished. */
-export function cue(name, text, o = {}) { sound(name); say(text, { ...o, after: soundOn() ? LEN[name] || 0 : 0 }); }
+let later = null;
 
 // ---------- keep the screen on while something is counting (a locked phone can't play sounds) ----------
 const holds = new Set();

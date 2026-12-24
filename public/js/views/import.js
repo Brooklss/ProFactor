@@ -2,6 +2,7 @@
 import { S, put, batch } from '../store.js';
 import { A, sheet, sheetHead, toast, icon, seg } from '../ui.js';
 import { esc, num, dstr, shortDate } from '../util.js';
+import { oldPartials } from '../intensity.js';
 
 const LB = 0.45359237;
 
@@ -118,6 +119,7 @@ function liftsFrom(csv, det, unit) {
       if (nsets > 1) set._repeat = Math.min(20, nsets);
     }
     if (!ex || !isFinite(start)) continue;
+    set = oldPartials(set); // a set of only partials
     const key = `${title}|${start}`;
     let g = groups.get(key);
     if (!g) { g = { title: title || 'Workout', start, end: isFinite(end) ? end : null, ex: [], notes: set._desc }; groups.set(key, g); }

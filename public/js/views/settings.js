@@ -42,7 +42,7 @@ export function openSettings() {
       ${row('drop', 'Water goal', `${num(mlTo(set.waterGoalMl, u))} ${waterUnit(u)}`, async () => { const v = await promptBox(`Daily water goal (${waterUnit(u)})`, { type: 'number', value: r0(mlTo(set.waterGoalMl, u)) }); if (v) { setSingle('settings', { ...S().settings, waterGoalMl: toMl(Number(v), u) }); sh.update(); } })}
       ${row('walk', 'Step goal', num(set.stepGoal), async () => { const v = await promptBox('Daily step goal', { type: 'number', value: set.stepGoal }); if (v) { setSingle('settings', { ...S().settings, stepGoal: Number(v) }); sh.update(); } })}
       ${row('book', 'Meal names', (S().meals?.list || []).join(', '), () => openMeals(sh))}
-      ${row('volume', 'Sounds and voice', soundsLabel(), () => openSounds(() => sh.update()))}
+      ${row('volume', 'Sounds', soundsLabel(), () => openSounds(() => sh.update()))}
       ${row('bell', 'Notifications', set.notify ? 'On' : 'Off', () => openNotifications(sh))}
 
       <div class="section-label">Account & sync</div>

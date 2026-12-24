@@ -21,7 +21,7 @@ A personal nutrition coach + VO2 max trainer + friend challenges, built as an in
 
 **Strength training**
 - Live workout logger: routines, sets × reps × weight, warm-up/drop/failure sets, previous-session values, rest timer with beep
-- Progressive overload aimed at muscle growth: reps first, then weight, 1–2 reps short of failure; when stuck it checks weekly sets before suggesting a lighter week
+- Progressive overload aimed at muscle growth: every set gets its own target from that same set last time, reps first, then weight, 1–2 reps short of failure; when stuck it checks weekly sets before suggesting a lighter week
 - Starting weights for exercises you have never done, estimated from your related lifts and corrected by your first set
 - Drop sets and partials: a drop counts as half a set and a partial as half a rep, and both come back as a target next session
 - A different sound for everything you’d otherwise look at the screen for: 10 seconds left, rest over, a drop, the next exercise, a PR, splits, intervals; optional play on silent

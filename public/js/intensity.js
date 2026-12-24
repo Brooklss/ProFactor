@@ -73,6 +73,50 @@ export function matchPrev(sets, last = []) {
   });
 }
 
+const main = s => s.t !== 'w' && s.t !== 'd';
+/**
+ * A target for each of today's sets, going by that same set last time: [{ w, r } | null], null for warm-ups and drops.
+ * sg: from suggest(). sg.up is how many reps to add to each set (0 = match it); without it there is a new weight, the same for every set.
+ * sg.goal: the reps to reach before the weight goes up. help: on an assisted machine more weight makes it easier.
+ */
+export function setTargets(sets, last, sg, { step, round = x => x, help = false }) {
+  const same = { w: sg.w ?? null, r: sg.r ?? null }, full = (last || []).filter(s => main(s) && s.r > 0), tail = full[full.length - 1];
+  const prev = matchPrev(sets, last), top = (help ? Math.min : Math.max)(...full.map(s => s.w || 0));
+  return sets.map((s, i) => {
+    if (!main(s)) return null;
+    if (!tail) return same;
+    const p = prev[i]?.r > 0 ? prev[i] : tail; // a set you didn't have last time: the same as your last one then
+    const easier = p.w > 0 && (help ? p.w > top + 0.01 : p.w < top - 0.01); // a back-off set, or a lighter one on the way up
+    let up = sg.up;
+    if (up == null) {
+      if (!easier) return same;
+      if (sg.kind === 'hold' || sg.kind === 'deload') return { w: Math.min(p.w, same.w), r: same.r };
+      if (sg.kind !== 'add') return same;
+      up = 1; // the heavy sets get a new weight; this one is still building up
+    }
+    if (p !== prev[i]) up = 0;
+    if (!(p.w > 0)) return { w: null, r: p.r + up };
+    if (!help && sg.w > 0 && sg.w < p.w) return { w: sg.w, r: p.r + up }; // told to go lighter
+    if (!sg.goal || p.r < sg.goal) return { w: p.w, r: sg.goal ? Math.min(sg.goal, p.r + up) : p.r + up };
+    if (!easier || !up) return { w: p.w, r: p.r }; // already there: keep it until the other sets are too
+    // the easier set is ready before the heavy ones: one step harder, with just enough reps to beat last time
+    if (help) return { w: Math.max(sg.w, round(p.w - step)), r: sg.range?.lo || p.r };
+    const w = Math.min(sg.w, round(p.w + step)), beat = Math.floor(30 * (p.w * (1 + p.r / 30) / w - 1) + 1e-6) + 1;
+    return { w, r: Math.min(sg.goal, Math.max(sg.range?.lo || 1, beat)) };
+  });
+}
+/** Targets in a few words: "35 kg × 7, 6, 5", or "102.5 × 11, 10 · 100 kg × 9" when the weight changes. fmt: writes a weight. */
+export function targetText(targets, unit, fmt = String) {
+  const groups = [];
+  for (const t of targets) {
+    if (!t?.r) continue;
+    const g = groups[groups.length - 1];
+    if (g && (g.w || 0) === (t.w || 0)) g.r.push(t.r); else groups.push({ w: t.w, r: [t.r] });
+  }
+  const reps = r => (new Set(r).size === 1 ? r[0] : r.join(', '));
+  return groups.map((g, i) => (g.w > 0 ? `${fmt(g.w)}${groups.slice(i + 1).some(x => x.w > 0) ? '' : ` ${unit}`} × ${reps(g.r)}` : `${reps(g.r)} reps`)).join(' · ');
+}
+
 const DROP_FAMS = new Set(['press', 'ohp', 'fly', 'delt', 'rear', 'row', 'bi', 'tri', 'fore', 'trap', 'calf']);
 const SAFE_BAR = new Set(['bi', 'fore', 'calf', 'trap']);
 /**

@@ -3,7 +3,7 @@
 import { S, list, ver, put, setSingle, batch } from './store.js';
 import { today, addDays, dayDiff, dstr, parseD, kgTo, r1, wUnit } from './util.js';
 import { estimateMax, profileOf, weightFor, midReps, defaultRange, oneDumbbell, bodyShare } from './estimate.js';
-import { setLoad, repsOf, partialsOnly, oldPartials, hardSets, freshSets, isPushed, suits, nextFinisher } from './intensity.js';
+import { setLoad, repsOf, partialsOnly, oldPartials, hardSets, freshSets, isPushed, suits, nextFinisher, setTargets } from './intensity.js';
 import { blockWeek, ramp, FOCUS_MUSCLES } from './blocks.js';
 import { artFor } from './art.js';
 import { EXT_BASE, RAW_BASE, libPhoto, isLibPhoto, chosenPic, wordKey } from './pics.js';
@@ -565,6 +565,7 @@ function firstTime(name, target, beforeStart, todaySets) {
  * todaySets: sets already done in the running workout (only used the first time on an exercise).
  * asIs: ignore injuries (the user chose to train it normally).
  * Returns { kind: 'add'|'reps'|'sets'|'hold'|'same'|'new'|'deload', w, r, range, msg } with w in kg ('same': matching last time is the goal).
+ * w and r are the summary, going by the set with the fewest reps. What each set should aim for comes from targetsFor().
  * With an injury: 'light' (it hurts), 'near' (it works the sore area another way) or 'ease' (building back up).
  */
 export function suggest(name, target, beforeStart = Infinity, todaySets = null, { asIs = false } = {}) {
@@ -584,7 +585,13 @@ export function suggest(name, target, beforeStart = Infinity, todaySets = null, 
   const step = stepKg(info.equip, S().profile?.units || 'imperial'), sore = last.pain >= 4 && last.top > step && !assisted(name);
   const w = !(last.top > 0) ? null : assisted(name) ? Math.min(...last.work.map(s => s.w || 0)) : sore ? Math.min(last.top - step, stepDown(last.top * (last.pain >= 6 ? 0.7 : 0.85), step)) : last.top;
   const reps = last.work.filter(s => s.r > 0 && (s.w || 0) === last.top).map(s => s.r);
-  return { kind: 'near', w, r: reps.length ? Math.min(...reps) : sg.r, range: sg.range, msg: sore ? `Pain was ${last.pain} out of 10 last time, so go lighter. Stop if it hurts.` : `This also works your sore ${injuryName(risk.inj)}. Keep it the same as last time, and stop if it hurts.` };
+  return { kind: 'near', up: 0, w, r: reps.length ? Math.min(...reps) : sg.r, range: sg.range, msg: sore ? `Pain was ${last.pain} out of 10 last time, so go lighter. Stop if it hurts.` : `This also works your sore ${injuryName(risk.inj)}. Keep it the same as last time, and stop if it hurts.` };
+}
+/** A target for each of these sets: that same set last time, plus what the advice adds. See setTargets() in intensity.js. */
+export function targetsFor(name, sg, sets, beforeStart = Infinity) {
+  if (!sg) return sets.map(() => null);
+  const u = U();
+  return setTargets(sets, lastFull(name, beforeStart)?.sets || [], sg, { step: stepKg(exInfo(name).equip, u), round: kg => roundLoad(kg, u), help: assisted(name) });
 }
 /** The usual advice, with no injury in the way. */
 function nextStep(name, target, beforeStart, todaySets) {
@@ -601,8 +608,8 @@ function nextStep(name, target, beforeStart, todaySets) {
   if (!work.length) return null;
   if (info.type === 'bw' && !work.some(s => s.w > 0)) {
     const best = Math.max(...work.map(s => s.r));
-    if (best >= 20) return { kind: 'reps', r: best + 1, msg: `${best} reps is a lot. Add weight or pick a harder version so sets get tough within 6–20 reps.` };
-    return { kind: 'reps', r: best + 1, msg: `Beat last time: aim for ${best + 1}+ reps on your top set, stopping 1–2 before you would fail.` };
+    if (best >= 20) return { kind: 'reps', up: 1, r: best + 1, msg: `${best} reps is a lot. Add weight or pick a harder version so sets get tough within 6–20 reps.` };
+    return { kind: 'reps', up: 1, r: best + 1, msg: 'Beat last time by a rep on each set, stopping 1–2 before you would fail.' };
   }
   const topW = Math.max(...work.map(s => s.w || 0));
   // sets done after going past failure are tired ones: they don't decide whether you're ready for more weight
@@ -613,8 +620,8 @@ function nextStep(name, target, beforeStart, todaySets) {
   const step = stepKg(info.equip, u);
   if (assisted(name)) {
     const help = Math.min(...work.map(s => s.w || 0)), low = Math.min(...work.filter(s => (s.w || 0) === help).map(s => s.r));
-    if (help > 0 && low >= range.hi) return { kind: 'add', w: Math.max(0, roundLoad(help - step, u)), r: range.lo, range, msg: `You hit ${range.hi}+ reps on every set. Take some help off and aim for ${range.lo}–${range.hi} reps.` };
-    return { kind: 'reps', w: help, r: Math.min(range.hi, low + 1), range, msg: `Same help, one more rep. Reach ${range.hi} on every set, then take some help off.` };
+    if (help > 0 && low >= range.hi) return { kind: 'add', goal: range.hi, w: Math.max(0, roundLoad(help - step, u)), r: range.lo, range, msg: `You hit ${range.hi}+ reps on every set. Take some help off and aim for ${range.lo}–${range.hi} reps.` };
+    return { kind: 'reps', up: 1, goal: range.hi, w: help, r: Math.min(range.hi, low + 1), range, msg: `Same help, one more rep on each set. Once they all reach ${range.hi}, take some help off.` };
   }
   // no range set and the last sets were very heavy: lighter and longer sets build more muscle for the same effort
   if (!target?.lo && topW > 0 && Math.max(...lastReps) < 5 && !['w531', 'lin5'].includes(S().liftProgram?.key)) {
@@ -633,29 +640,29 @@ function nextStep(name, target, beforeStart, todaySets) {
   const recent = hist.filter(h => h.date > quiet).slice(-4);
   const stalled = recent.length >= 4 && Math.max(...recent.slice(1).map(h => h.best)) <= recent[0].best * 1.005;
   if (minR >= goal) {
-    return { kind: 'add', w: next, r: range.lo, range, msg: `You hit ${goal}+ reps on every set. Add weight and aim for ${range.lo === range.hi ? range.lo : `${range.lo}–${range.hi}`} reps.` };
+    return { kind: 'add', goal, w: next, r: range.lo, range, msg: `You hit ${goal}+ reps on every set. Add weight and aim for ${range.lo === range.hi ? range.lo : `${range.lo}–${range.hi}`} reps.` };
   }
   const rpes = topSets.map(s => +s.rpe).filter(x => x > 0);
   const failed = topSets.some(s => s.t === 'f' || isPushed(last.sets, last.sets.indexOf(s)));
   const easy = !failed && rpes.length > 0 && rpes.reduce((a, b) => a + b, 0) / rpes.length <= 7;
   if (stalled && !easy) {
     // holding strength is the win while another muscle gets the work, or while you're losing weight
-    if (blk && !focus) return { kind: 'same', w: topW, r: minR, range, msg: `Your ${blk.b.focus.join(' and ').toLowerCase()} come${blk.b.focus.length > 1 || /s$/.test(blk.b.focus[0]) ? '' : 's'} first right now. Matching last time is enough here.` };
+    if (blk && !focus) return { kind: 'same', up: 0, goal, w: topW, r: minR, range, msg: `Your ${blk.b.focus.join(' and ').toLowerCase()} come${blk.b.focus.length > 1 || /s$/.test(blk.b.focus[0]) ? '' : 's'} first right now. Matching last time is enough here.` };
     if (S().plan?.goal === 'lose' && !focus) {
       const drop = Math.round((1 - last.best / recent[0].best) * 100);
-      return { kind: 'same', w: topW, r: drop >= 5 ? minR : Math.min(goal, minR + 1), range, msg: drop >= 5 ? `Down about ${drop}% in 4 sessions while you’re losing weight. Keep the weight heavy and do one set less. If other lifts drop too, slow the cut.` : 'Holding this while you lose weight is a good sign you’re keeping muscle. Keep it heavy, and don’t add sets.' };
+      return { kind: 'same', up: drop >= 5 ? 0 : 1, goal, w: topW, r: drop >= 5 ? minR : Math.min(goal, minR + 1), range, msg: drop >= 5 ? `Down about ${drop}% in 4 sessions while you’re losing weight. Keep the weight heavy and do one set less. If other lifts drop too, slow the cut.` : 'Holding this while you lose weight is a good sign you’re keeping muscle. Keep it heavy, and don’t add sets.' };
     }
     const n = weeklySets(info.muscle);
-    if (n < 10 && focus) return { kind: 'reps', w: topW, r: Math.min(goal, minR + 1), range, msg: `Your ${info.muscle.toLowerCase()} block is adding the sets. Keep this weight and chase one more rep.` };
-    if (n < 10 && work.length < 5) return { kind: 'sets', w: topW, r: Math.min(goal, minR + 1), range, msg: `No progress in 4 sessions, and ${info.muscle.toLowerCase()} gets about ${n} set${n === 1 ? '' : 's'} a week. Add a set here: 10 or more a week grows more muscle.` };
+    if (n < 10 && focus) return { kind: 'reps', up: 1, goal, w: topW, r: Math.min(goal, minR + 1), range, msg: `Your ${info.muscle.toLowerCase()} block is adding the sets. Keep this weight and chase one more rep on each set.` };
+    if (n < 10 && work.length < 5) return { kind: 'sets', up: 1, goal, w: topW, r: Math.min(goal, minR + 1), range, msg: `No progress in 4 sessions, and ${info.muscle.toLowerCase()} gets about ${n} set${n === 1 ? '' : 's'} a week. Add a set here: 10 or more a week grows more muscle.` };
     return { kind: 'deload', w: roundLoad(topW * 0.9, u), r: range.hi, range, msg: 'No progress in 4 sessions. Go 10% lighter for higher reps this week, then build back up.' };
   }
-  const r = Math.min(goal, minR + (easy ? 2 : 1));
+  const up = easy ? 2 : 1, r = Math.min(goal, minR + up);
   const tail = target?.hi <= 5 && target.lo < target.hi ? ` ${range.lo}–${range.hi} reps is mostly for strength. For muscle, set this to 6–10 in your routine.` : '';
   const msg = easy ? `Same weight, but you had 3 or more reps left last time. Go closer to failure, with 1–2 left.`
     : goal > range.hi ? `Same weight, more reps. The next step up is a big jump (+${Math.round(jump * 100)}%), so build to ${goal} reps first.`
-      : `Same weight, one more rep. Reach ${goal} on every set before adding weight, and finish with 1–2 reps left.`;
-  return { kind: 'reps', w: topW, r, range, msg: msg + tail };
+      : `One more rep than last time on each set. Once they all reach ${goal}, add weight. Finish with 1–2 reps left.`;
+  return { kind: 'reps', up, goal, w: topW, r, range, msg: msg + tail };
 }
 
 // ---------- drop sets and partials (the model is in intensity.js) ----------

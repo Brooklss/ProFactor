@@ -1,7 +1,7 @@
 // Gym math and programs: plate loading, warm-ups, 1RM / RPE tables, strength scores and multi-week programs.
 import { S } from './store.js';
 import { KG_PER_LB } from './util.js';
-import { history, exInfo, roundLoad, suggest, e1rm } from './lift.js';
+import { history, exInfo, roundLoad, suggest, targetsFor, e1rm } from './lift.js';
 
 const U = () => S().profile?.units || 'imperial';
 const toDisp = (kg, u = U()) => u === 'metric' ? kg : kg / KG_PER_LB;
@@ -230,16 +230,17 @@ export function programWorkout(p) {
     if (!pos.deload) ex.push({ n: day.main, rest: 90, lo: 10, hi: 10, fixed: true, note: 'Boring But Big: 5×10 at 50% of training max', sets: blank(5, rx(tm * 0.5, day.main, u), 10) });
   }
   for (const e of day.ex) {
-    let sets = e.sets, w = null, r = e.hi;
+    let sets = e.sets, w = null, r = e.hi, each = null;
     if (def.kind === 'lin') {
       const nx = linearNext(e.n, e.lo, u);
       w = nx?.w ?? suggest(e.n, { lo: e.lo, hi: e.hi })?.w ?? null; r = e.lo;
     } else {
       const sg = suggest(e.n, { lo: e.lo, hi: e.hi });
       w = sg?.w ?? null; r = sg?.r || e.hi;
+      each = sg && targetsFor(e.n, sg, blank(sets)); // every set beats its own last time
     }
-    if (pos.deload) { sets = Math.max(1, Math.ceil(sets / 2)); if (w) w = rx(w * 0.85, e.n, u); r = e.lo; }
-    ex.push({ n: e.n, rest: e.rest, lo: e.lo, hi: e.hi, fixed: def.kind === 'lin' || undefined, sets: blank(sets, w, r) });
+    if (pos.deload) { sets = Math.max(1, Math.ceil(sets / 2)); if (w) w = rx(w * 0.85, e.n, u); r = e.lo; each = null; }
+    ex.push({ n: e.n, rest: e.rest, lo: e.lo, hi: e.hi, fixed: def.kind === 'lin' || undefined, sets: each ? each.map(t => ({ tw: t.w || null, tr: t.r || e.hi })) : blank(sets, w, r) });
   }
   const title = `${day.name} · W${pos.week}${pos.deload ? ' deload' : ''}`;
   return { title, pos, day, ex };

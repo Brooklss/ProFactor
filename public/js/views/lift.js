@@ -5,7 +5,7 @@ import { esc, num, today, addDays, prettyDate, shortDate, toKg, wUnit, uid, debo
 import { weekRows, dayShort } from './period.js';
 import { lineChart, barChart, donut, heatmap, sparkline } from '../charts.js';
 import {
-  LIBRARY, MUSCLES, EQUIPMENT, TEMPLATES, exInfo, guessMuscle, exerciseMap, initials, history, prsFor, setPRs, lastSession, lastFull, repMaxes, suggest, finisher, index, stepKg, roundLoad,
+  LIBRARY, MUSCLES, EQUIPMENT, TEMPLATES, exInfo, guessMuscle, exerciseMap, initials, history, prsFor, setPRs, lastSession, lastFull, repMaxes, suggest, targetsFor, finisher, index, stepKg, roundLoad,
   e1rm, isWork, isFull, bestSetOf, exPic, exGuide, loadExtLibrary, extLoaded, liftVolume, liftSets, liftMinutes, weekly, setsByMuscle, liftDays, streakWeeks, fmtLoad, fmtVol, setText, U, weekStart, muscleColor,
 } from '../lift.js';
 import { picImg, keepPics } from '../pics.js';
@@ -23,6 +23,8 @@ function exPhoto(n) {
   const im = pic.imgs.slice(0, 3);
   return `<div class="ex-photo ${pic.kind}${im.length > 1 ? ` anim n${im.length}` : ''}">${im.map((u, i) => picImg(u, { alt: i ? '' : n, last: i ? '' : pic.art?.imgs[0] })).join('')}</div>`;
 }
+/** The advice as it applies to the last set, which is where a drop starts from. */
+const atLastSet = (sg, aims) => { const w = aims.filter(Boolean).pop()?.w; return sg && w ? { ...sg, w } : sg; };
 /** What differs from the photo, and who took it. */
 function exPhotoNote(n) {
   const p = exPic(n);
@@ -30,7 +32,7 @@ function exPhotoNote(n) {
 }
 const OC = { add: 'var(--ok)', reps: 'var(--blue)', deload: 'var(--warn)', hold: 'var(--blue)', new: 'var(--blue)', sets: 'var(--blue)', light: 'var(--warn)', near: 'var(--warn)', same: 'var(--blue)', ease: 'var(--ok)', stop: 'var(--danger)' };
 import { openImport } from './import.js';
-import { setLoad, dropWeight, matchPrev, suits, fmtSets, hardSets } from '../intensity.js';
+import { setLoad, dropWeight, matchPrev, targetText, suits, fmtSets, hardSets } from '../intensity.js';
 import { setLetter, partialsOf, partialsTarget, countPartials, countingIn, stopCounting, touchSet, repsBox, countHTML, addDrop, finisherHTML, openSetInfo } from './intensity.js';
 import { focusCardHTML, focusRowHTML, applyFocus, focusLiveHTML, focusTag } from './focus.js';
 import { sound, buzz, prCelebrate, holdScreen } from '../fx.js';
@@ -319,12 +321,12 @@ export function openExercise(name) {
       const metric = { best: ['Est. 1RM', x => x.best], top: ['Heaviest', x => x.top], vol: ['Session volume', x => x.vol], reps: ['Best set reps', x => x.maxReps] }[st.metric];
       const byDay = new Map(); for (const x of hh) { const v = metric[1](x); if (!byDay.has(x.date) || v > byDay.get(x.date)) byDay.set(x.date, v); }
       const pts = [...byDay].map(([x, y]) => ({ x, y: st.metric === 'reps' ? y : +fmtLoad(y) || 0 }));
-      const sg = suggest(name, null);
+      const sg = suggest(name, null), aims = targetsFor(name, sg, lastFull(name)?.sets || [{}]);
       const first = hh[0], last = hh[hh.length - 1];
       const chg = first && last && first.best > 0 ? (last.best - first.best) / first.best * 100 : null;
       body = `${sg ? `<div class="overload" style="--oc:${OC[sg.kind] || 'var(--blue)'}"><div class="label">${icon('trend', 15)} Next session</div>
-          <div style="margin-top:4px"><b>${sg.w ? `${fmtLoad(sg.w)} ${wu} × ${sg.r}` : sg.r ? `${sg.r}+ reps` : ''}</b> ${sg.kind === 'add' ? '<span class="pill up">Add weight</span>' : sg.kind === 'deload' ? '<span class="pill" style="color:var(--warn)">Deload</span>' : sg.kind === 'sets' ? '<span class="pill" style="color:var(--blue)">Add a set</span>' : sg.kind === 'hold' ? '<span class="pill" style="color:var(--blue)">Lighter, more reps</span>' : sg.kind === 'light' ? '<span class="pill" style="color:var(--warn)">Lighter while it heals</span>' : sg.kind === 'near' || sg.kind === 'same' ? `<span class="pill" style="color:${OC[sg.kind]}">Hold steady</span>` : sg.kind === 'ease' ? '<span class="pill up">Easing back in</span>' : '<span class="pill" style="color:var(--blue)">Add reps</span>'}</div>
-          <div class="muted small" style="margin-top:3px">${esc(sg.msg)}</div>${finNext(name, sg)}</div>` : ''}
+          <div style="margin-top:4px"><b>${targetText(aims, wu, fmtLoad)}</b> ${sg.kind === 'add' ? '<span class="pill up">Add weight</span>' : sg.kind === 'deload' ? '<span class="pill" style="color:var(--warn)">Deload</span>' : sg.kind === 'sets' ? '<span class="pill" style="color:var(--blue)">Add a set</span>' : sg.kind === 'hold' ? '<span class="pill" style="color:var(--blue)">Lighter, more reps</span>' : sg.kind === 'light' ? '<span class="pill" style="color:var(--warn)">Lighter while it heals</span>' : sg.kind === 'near' || sg.kind === 'same' ? `<span class="pill" style="color:${OC[sg.kind]}">Hold steady</span>` : sg.kind === 'ease' ? '<span class="pill up">Easing back in</span>' : '<span class="pill" style="color:var(--blue)">Add reps</span>'}</div>
+          <div class="muted small" style="margin-top:3px">${esc(sg.msg)}</div>${finNext(name, sg, aims)}</div>` : ''}
         <div class="row between mt"><div class="chip-row" style="margin:0">${[['best', '1RM'], ['top', 'Heaviest'], ['vol', 'Volume'], ['reps', 'Reps']].filter(([k]) => !onlyPartials || k === 'vol').map(([k, l]) => `<button class="chip ${st.metric === k ? 'on' : ''}" data-a="${A(() => { st.metric = k; s.update(); })}">${l}</button>`).join('')}</div></div>
         <div class="card mt"><div class="row between"><div><div class="label">${metric[0]}</div><div class="tile-v">${pts.length ? num(pts[pts.length - 1].y, 1) : '–'}<small> ${st.metric === 'reps' ? 'reps' : wu}</small></div></div>
           ${chg != null && st.metric === 'best' ? `<span class="pill ${chg > 0 ? 'up' : chg < 0 ? 'down' : ''}">${chg >= 0 ? '+' : ''}${num(chg, 1)}%</span>` : ''}</div>
@@ -362,8 +364,8 @@ export function openExercise(name) {
 }
 
 /** The drop or partials to aim for next time, in the "Next session" box. */
-function finNext(name, sg) {
-  const f = finisher(name, sg);
+function finNext(name, sg, aims) {
+  const f = finisher(name, atLastSet(sg, aims));
   if (!f) return '';
   return `<div class="small" style="margin-top:8px">${icon('bolt', 13)} <b>${f.kind === 'drop' ? `Last set, then drop to ${fmtLoad(f.w)} ${wUnit(U())}${f.r ? ` × ${f.r}` : ''}` : f.kind === 'partials' ? `Last set, then ${f.p} partials` : 'Go easier on the extras'}</b> <span class="muted">${esc(f.msg)}</span></div>`;
 }
@@ -623,6 +625,7 @@ function exBlock(L, e, ei, s, u) {
     const step = stepKg(info.equip, u), w = pain.tone === 'ease' && lastDone?.w > step && !/assist/i.test(e.n) ? Math.min(lastDone.w - step, roundLoad(lastDone.w * 0.85, u)) : null;
     sg = pain.tone === 'stop' ? { kind: 'stop', msg: `Pain is ${pain.p} out of 10. Stop this one for today.` } : { kind: 'light', w, r: lastDone?.r || null, msg: `Pain is ${pain.p} out of 10, so make the next set easier.` };
   }
+  const aims = targetsFor(e.n, sg, e.sets, L.start); // what to aim for on each set
   const held = sg && ['light', 'near', 'ease'].includes(sg.kind), plan = st => (st.tw && held && sg.w ? Math.min(st.tw, sg.w) : st.tw);
   const rec = history(e.n).filter(h => h.start < L.start);
   const bestBefore = rec.length ? Math.max(...rec.map(h => h.best)) : 0;
@@ -630,13 +633,13 @@ function exBlock(L, e, ei, s, u) {
   const prevs = matchPrev(e.sets, (lastFull(e.n, L.start) || lastSession(e.n, L.start))?.sets);
   const step = stepKg(info.equip, u), reps = t === 'wr' || t === 'bw';
   const mates = L.ex.filter(x => { if (exInfo(x.n).muscle !== info.muscle) return false; const f = suits(exInfo(x.n)); return f.drop || f.partials; });
-  const fin = reps && !e.fixed && !held ? finisher(e.n, sg, { beforeStart: L.start, lastOfMuscle: mates[mates.length - 1] === e }) : null;
+  const fin = reps && !e.fixed && !held ? finisher(e.n, atLastSet(sg, aims), { beforeStart: L.start, lastOfMuscle: mates[mates.length - 1] === e }) : null;
   // partials: start at what you did on that set last time, or 4
   const count = (st, n) => { countPartials(st, n || prevs[e.sets.indexOf(st)]?.p || 4); saveLive(); s.update(); };
   const at = reps && countingIn(e);
   const rows = e.sets.map((st, si) => {
     const label = setLetter(st.t) || ++n;
-    const isW = st.t !== 'w', pw = prevs[si], use = isW ? sg : null;
+    const isW = st.t !== 'w', pw = prevs[si], use = aims[si];
     const firstDrop = st.t === 'd' && e.sets[si - 1]?.t !== 'd';
     const kg = st.t === 'd' ? dropWeight(lastW, step) : st.tw && !sg?.adj ? plan(st) : use?.w || pw?.w || null;
     const phW = fmtLoad(kg);
@@ -657,14 +660,15 @@ function exBlock(L, e, ei, s, u) {
       <td>${t === 'dur' && !st.done ? `<button class="set-ok play" aria-label="Start timer" data-a="${A(() => { const secs = st.sec || parseInt(phR) || 30; openCountdown(secs, { title: e.n, onDone: got => { st.sec = got; toggleSet(e, st, { phW, phR, t, u, timed: true }, s); } }); })}">${icon('play', 16)}</button>` : `<button class="set-ok" aria-label="Complete set" data-a="${A(() => toggleSet(e, st, { phW, phR, t, u }, s))}">${pr ? '<span class="set-pr">PR</span>' : icon('check', 18)}</button>`}</td></tr>`;
   }).join('');
   const tog = `data-a="${A(el => el.classList.toggle('open'))}"`;
-  const hint = e.fixed && !held && sg?.kind !== 'stop' ? '' : sg && (held || sg.kind === 'stop') ? `<button class="lx-hint" ${tog} style="--oc:${OC[sg.kind]}">${icon(sg.kind === 'ease' ? 'trend' : 'bandage', 14)}<span>${sg.w ? `<b>Try ${fmtLoad(sg.w)} ${wUnit(u)}${sg.r ? ` × ${sg.r}` : ''}</b> · ` : sg.r && t === 'bw' ? `<b>Try ${sg.r} reps</b> · ` : ''}${esc(sg.msg)}</span></button>`
-    : sg && sg.kind !== 'new' && t !== 'dur' && t !== 'car' ? `<button class="lx-hint" ${tog} style="--oc:${OC[sg.kind]}">${icon('trend', 14)}<span>${sg.w ? `<b>Try ${fmtLoad(sg.w)} ${wUnit(u)} × ${sg.r}</b> · ` : sg.r ? `<b>Try ${sg.r}+ reps</b> · ` : ''}${esc(sg.msg)}</span></button>`
+  const aim = targetText(aims, wUnit(u), fmtLoad);
+  const hint = e.fixed && !held && sg?.kind !== 'stop' ? '' : sg && (held || sg.kind === 'stop') ? `<button class="lx-hint" ${tog} style="--oc:${OC[sg.kind]}">${icon(sg.kind === 'ease' ? 'trend' : 'bandage', 14)}<span>${sg.w && !sg.r ? `<b>Try ${fmtLoad(sg.w)} ${wUnit(u)}</b> · ` : sg.w || (sg.r && t === 'bw') ? `<b>Try ${aim}</b> · ` : ''}${esc(sg.msg)}</span></button>`
+    : sg && sg.kind !== 'new' && t !== 'dur' && t !== 'car' ? `<button class="lx-hint" ${tog} style="--oc:${OC[sg.kind]}">${icon('trend', 14)}<span>${aim ? `<b>Try ${aim}</b> · ` : ''}${esc(sg.msg)}</span></button>`
     : sg?.kind === 'new' ? `<button class="lx-hint" ${tog} ${sg.w ? `style="--oc:${OC.new}"` : ''}>${icon(sg.w ? 'trend' : 'info', 14)}<span>${sg.w ? `<b>${sg.adj ? 'Next' : 'Start at'} ${fmtLoad(sg.w)} ${wUnit(u)} × ${sg.r}</b> · ` : ''}${esc(sg.msg)}</span></button>` : '';
   const heads = t === 'car' ? [u === 'metric' ? 'km' : 'mi', 'min'] : t === 'dur' ? [wUnit(u), 'sec'] : [t === 'bw' ? '+' + wUnit(u) : wUnit(u), 'reps'];
   return `<div class="lx${e.sup ? ' sup' : ''}${e.sup && !supFirst ? ' sup-cont' : ''}${e.sup && !supLast ? ' sup-mid' : ''}" ${e.sup ? `style="--sc:${SUP_COLORS[e.sup.charCodeAt(0) % SUP_COLORS.length]}"` : ''}>
     ${e.sup && supFirst ? `<div class="sup-tag">${icon('link', 12)} ${grp.length > 2 ? 'Circuit' : 'Superset'} · rest after the round</div>` : ''}
     <div class="lx-head">${exAva(e.n)}<button class="lx-name" data-a="${A(() => openExercise(e.n))}">${esc(e.n)}${e.lo ? ` <span class="muted small" style="font-weight:600">${e.lo === e.hi ? e.lo : e.lo + '–' + e.hi} reps</span>` : ''}</button>
-      ${barbell ? `<button class="icon-btn" aria-label="Plate calculator" data-a="${A(() => openPlates(nextW.w || nextW.tw || (sg?.w) || null))}">${icon('layers', 18)}</button>` : ''}
+      ${barbell ? `<button class="icon-btn" aria-label="Plate calculator" data-a="${A(() => openPlates(nextW.w || nextW.tw || aims[e.sets.indexOf(nextW)]?.w || sg?.w || null))}">${icon('layers', 18)}</button>` : ''}
       <button class="icon-btn" data-a="${A(() => exMenu(L, ei, s))}">${icon('dots')}</button></div>
     ${e.was && e.was !== e.n ? `<div class="muted small inj-was">Instead of ${esc(e.was)} today</div>` : ''}
     ${focusTag(e)}

@@ -12,8 +12,8 @@ import { renderFriends, setFriendsConfig, loadChallenges, handleGoogleReturn } f
 import { renderOnboarding } from './views/onboarding.js';
 import { openAdd, setConfig } from './views/add.js';
 import { diaryUI } from './views/diary.js';
-import { liveBarHTML } from './views/lift.js';
-import { setPushKey, syncTz } from './push.js';
+import { liveBarHTML, openLive } from './views/lift.js';
+import { setPushKey, syncTz, healPush } from './push.js';
 
 const TABS = [
   { id: 'today', label: 'Today', icon: 'home', render: renderToday },
@@ -22,7 +22,8 @@ const TABS = [
   { id: 'progress', label: 'Progress', icon: 'chart', render: renderProgress },
   { id: 'friends', label: 'Friends', icon: 'users', render: renderFriends },
 ];
-let tab = (location.hash.slice(1) || 'today');
+const opened = location.hash;
+let tab = (opened.slice(1) || 'today');
 if (!TABS.find(t => t.id === tab)) tab = 'today';
 
 export function go(id, sub) {
@@ -33,6 +34,14 @@ export function go(id, sub) {
   window.scrollTo(0, 0);
   if (id === 'friends' && getAuth()) loadChallenges();
 }
+
+// a tapped notification: '/#train', or '/#lift' for the workout in progress
+function follow(url) {
+  const id = String(url).split('#')[1];
+  if (id === 'lift') { if (tab !== 'train') go('train'); if (S().liveLift?.active) openLive(); }
+  else if (TABS.some(t => t.id === id) && id !== tab) go(id);
+}
+navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.open && isOnboarded()) follow(e.data.open); });
 
 const view = $('#view');
 const nav = $('#tabbar');
@@ -125,20 +134,21 @@ window.addEventListener('online', async () => {
 async function start() {
   try { const c = JSON.parse(localStorage.getItem('pf:cfg') || 'null'); if (c) { setConfig(c); setFriendsConfig(c); setPushKey(c.pushKey); } } catch { }
   render();
+  if (opened === '#lift' && isOnboarded()) follow(opened);
   try {
     const cfg = await apiFetch('/api/config');
     localStorage.setItem('pf:cfg', JSON.stringify(cfg));
     setConfig(cfg); setFriendsConfig(cfg); setPushKey(cfg.pushKey);
   } catch { /* offline: use the saved config */ }
   await handleGoogleReturn().catch(() => { });
-  if (getAuth()) { syncTz(); sync(); }
+  if (getAuth()) { syncTz(); healPush(); sync(); }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     const hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker?.register('/sw.js').then(r => { document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => { }); }); }).catch(() => { });
     // a new version finished downloading: offer to switch now (never mid-workout)
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (!hadController) return;
-      if (S().liveLift?.active) return;
+      if (S().liveLift?.active || document.body.classList.contains('timer-open')) return;
       toast('ProFactor was updated', () => location.reload(), { label: 'Refresh', ms: 12000 });
     });
   }

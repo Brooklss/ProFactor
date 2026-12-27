@@ -9,7 +9,7 @@ import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { openDB } from './db.js';
 import Anthropic from '@anthropic-ai/sdk';
-import { loadVapid, sendPush } from './push.js';
+import { loadVapid, sendPush, awayCues, awayTimers } from './push.js';
 import { AI_PROMPT, AI_SYSTEM, GEM_SCHEMA, cleanAI } from './lib/food-ai.js';
 import { applyHealth, dayNutrition } from './lib/health.js';
 
@@ -771,9 +771,9 @@ async function notify(userId, kind, msg, opts = {}) {
 }
 const nameOf = u => u.display || u.username;
 
-// Rest timer: one pending push per user, sent when the timer ends while the app is in the background.
-const restTimers = new Map();
-function cancelRest(id) { clearTimeout(restTimers.get(id)); restTimers.delete(id); }
+// Rests and interval timers: what is still to come for a user whose app is in the background, each sent on time.
+// A newer one replaces the one before it, on the phone and on its way there.
+const away = awayTimers((id, { title, body, url }) => notify(id, 'rest', { title, body, url, tag: 'rest' }, { ttl: 120, urgency: 'high', topic: 'rest' }));
 
 /** Board scores for a challenge, to spot who got passed after a sync. */
 function boardScores(c) {
@@ -868,16 +868,11 @@ async function pushRoutes(p, m, req, res, me) {
     return json(res, n ? 200 : 404, n ? { ok: true, sent: n } : { error: 'No device is subscribed yet' });
   }
   if (p === '/api/push/rest' && m === 'POST') {
-    const b = await readBody(req, 4e3);
-    const sec = Math.max(1, Math.min(1800, Number(b.in) || 0));
-    cancelRest(me.id);
-    restTimers.set(me.id, setTimeout(() => {
-      restTimers.delete(me.id);
-      notify(me.id, 'rest', { title: 'Rest is over 💪', body: String(b.body || 'Time for your next set.').slice(0, 120), tag: 'rest', url: '/#lift' }, { ttl: 120, urgency: 'high', topic: 'rest' });
-    }, sec * 1000));
-    return json(res, 200, { ok: true });
+    const cues = awayCues(await readBody(req, 4e4));
+    away.set(me.id, cues);
+    return json(res, 200, { ok: true, cues: cues.length });
   }
-  if (p === '/api/push/rest' && m === 'DELETE') { cancelRest(me.id); return json(res, 200, { ok: true }); }
+  if (p === '/api/push/rest' && m === 'DELETE') { away.clear(me.id); return json(res, 200, { ok: true }); }
   return null;
 }
 

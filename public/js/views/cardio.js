@@ -3,7 +3,8 @@
 import { S, get, add } from '../store.js';
 import { A, sheet, sheetHead, toast, icon, iconPath, seg, confirmBox } from '../ui.js';
 import { esc, num, r0, r1, dstr, uid } from '../util.js';
-import { sound, holdScreen } from '../fx.js';
+import { sound, holdScreen, startTrack, endTrack, cue } from '../fx.js';
+import { whenAway } from '../push.js';
 import { currentWeight, kcalDay } from '../calc.js';
 import { noteCalories } from './stepcal.js';
 import { feed, metres, simplify, fitView } from '../geo.js';
@@ -95,6 +96,8 @@ const RUN_KEY = 'pf:run';
 let R = (() => { try { return JSON.parse(localStorage.getItem(RUN_KEY)); } catch { return null; } })();
 const G = { watch: null, fix: null, weather: null, wxBusy: false, err: '' };
 let runSheet = null, runTick = null, lastSave = 0;
+// iPhone and Android stop GPS for a web app you leave, so say so before too much of the run is missed
+whenAway(() => (activeRun() && !R.paused ? [{ at: Date.now() + 20000, title: 'Your run isn’t being tracked', body: 'GPS stops while ProFactor isn’t on screen. Open it to carry on.', url: '/#train' }] : []));
 const saveRun = (force) => { if (!R) return; if (force || Date.now() - lastSave > 4000) { lastSave = Date.now(); try { localStorage.setItem(RUN_KEY, JSON.stringify(R)); } catch { } } };
 export const activeRun = () => (R && !R.done ? R : null);
 const movingSec = (now = Date.now()) => R ? Math.max(0, (now - R.start - R.pausedMs - (R.paused ? now - R.pausedAt : 0)) / 1000) : 0;
@@ -294,13 +297,24 @@ const MACH_KEY = 'pf:machine';
 let M = (() => { try { return JSON.parse(localStorage.getItem(MACH_KEY)); } catch { return null; } })();
 let machSheet = null, machTick = null;
 /** Every five minutes on a machine: a chime, whether or not its screen is open. */
+let machOn = false;
 setInterval(() => {
-  if (!M || !M.started || M.paused) return;
+  const on = !!M && !!M.started && !M.paused;
+  if (on !== machOn) { // with the phone locked it comes from a five-minute track that repeats
+    machOn = on;
+    if (on) startTrack('mach', [{ at: 298, name: 'mark' }], 300, { from: machSec() % 300, loop: true, title: machine(M.id).label, text: 'A sound every 5 minutes' }); else endTrack('mach');
+  }
+  if (!on) return;
   const sec = machSec(), n = Math.floor(sec / 300);
   if (n <= (M.said || 0)) return;
   M.said = n; saveMach();
-  if (sec - n * 300 < 10) sound('mark');
+  if (sec - n * 300 < 10) cue('mach', 'mark');
 }, 1000);
+whenAway(() => {
+  if (!M || !M.started || M.paused) return [];
+  const sec = machSec(), n = Math.floor(sec / 300);
+  return Array.from({ length: 12 }, (_, i) => ({ at: Date.now() + ((n + 1 + i) * 300 - sec) * 1000, title: `${(n + 1 + i) * 5} minutes`, body: machine(M.id).label, url: '/#train' }));
+});
 const saveMach = () => { if (M) localStorage.setItem(MACH_KEY, JSON.stringify(M)); else localStorage.removeItem(MACH_KEY); };
 export const activeMachine = () => M;
 function machAccrue(now = Date.now()) { if (!M || !M.started || M.paused) return; const dt = (now - M.lastT) / 1000; if (dt > 0) M.lvlSec[M.level] += dt; M.lastT = now; }

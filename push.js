@@ -54,6 +54,20 @@ export function encrypt(payload, p256dh, auth, fixed = {}) {
   return Buffer.concat([salt, rs, Buffer.from([asPublic.length]), asPublic, body]);
 }
 
+/** What a workout still has to say while the app is hidden, from the phone: [{ in: seconds, title, body, url }], checked and in order.
+ *  Older versions of the app send one { in, body } for the end of a rest. */
+export function awayCues(b) {
+  const list = Array.isArray(b?.cues) ? b.cues : [{ in: b?.in, body: b?.body }], text = (v, n, or) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : or);
+  return list.slice(0, 80).map(c => ({ in: Number(c?.in), title: text(c?.title, 60, 'Rest is over 💪'), body: text(c?.body, 120, 'Time for your next set.'), url: c?.url === '/#train' ? '/#train' : '/#lift' }))
+    .filter(c => c.in >= 0.5 && c.in <= 4 * 3600).sort((x, y) => x.in - y.in);
+}
+
+/** Keeps what is still to come for each user and hands every cue to push(user, cue) on time. A new list replaces the old one. */
+export function awayTimers(push) {
+  const timers = new Map(), clear = user => { (timers.get(user) || []).forEach(clearTimeout); timers.delete(user); };
+  return { clear, set(user, cues) { clear(user); timers.set(user, cues.map(c => setTimeout(() => push(user, c), c.in * 1000))); } };
+}
+
 /** Send one push. Resolves to the HTTP status (201 = queued, 404/410 = subscription is gone). */
 export async function sendPush(vapid, sub, data, { subject = 'mailto:noreply@profactor.app', ttl = 86400, urgency = 'normal', topic } = {}) {
   const body = encrypt(JSON.stringify(data), sub.p256dh, sub.auth);

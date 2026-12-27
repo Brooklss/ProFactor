@@ -1,12 +1,13 @@
 // Speech to text for quick logging. Uses the browser's speech recognition where it exists;
 // otherwise people can still use the microphone key on the iPhone keyboard.
+import { freeAudio } from './fx.js';
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 export const voiceSupported = () => !!SR;
 let current = null;
 /** Start listening. Calls onText(partialOrFinal, isFinal) and onEnd(finalText). Returns a stop function. */
 export function listen({ onText, onEnd, onError } = {}) {
   if (!SR) { onError?.(new Error('no-speech-api')); return () => { }; }
-  current?.abort?.();
+  current?.abort?.(); freeAudio();
   const rec = current = new SR();
   rec.lang = navigator.language || 'en-US';
   rec.interimResults = true;

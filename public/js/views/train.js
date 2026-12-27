@@ -17,7 +17,10 @@ function cardioHeat(start, end) {
 import { periodRange, prevRange, periodHeader, delta, compareNote, calendar, legendItem, monthRows, monthsIn, weekStartOf, weekRows, dayShort } from './period.js';
 import { renderLifting, startWorkout } from './lift.js';
 import { openCardioDays, dayOrder } from './week.js';
-import { buzz, sound, holdScreen } from '../fx.js';
+import { buzz, holdScreen, startTrack, seekTrack, pauseTrack, endTrack, cue } from '../fx.js';
+import { whenAway } from '../push.js';
+import { phaseCues, phasePushes } from '../cues.js';
+import { openSounds } from './sounds.js';
 
 export function renderTrain() {
   const p = S().profile || {};
@@ -173,10 +176,27 @@ function compressPhases(phases) {
 }
 
 // ---------------- interval timer ----------------
+// Saved as it goes, so it carries on if iPhone closes the app in the background.
+const TIMER_KEY = 'pf:timer';
+let running = null; // { t, w } while a session is on screen
+whenAway(() => {
+  if (!running?.t.started || running.t.paused) return [];
+  const { t, w } = running;
+  return phasePushes(w.phases, t.idx, t.phaseStart + w.phases[t.idx].sec * 1000, w.name, mmss);
+});
+setTimeout(() => {
+  try {
+    const r = JSON.parse(localStorage.getItem(TIMER_KEY)); if (!r) return;
+    const at = r.t.paused ? r.t.pausedAt : r.t.phaseStart;
+    if (!running && WORKOUTS[r.id]?.phases[r.t.idx] && Date.now() - at < 4 * 36e5) startTimer(r.id, { ...r.opts, saved: r.t }); else localStorage.removeItem(TIMER_KEY);
+  } catch { }
+}, 0);
 export function startTimer(id, opts = {}) {
   const w = WORKOUTS[id];
   const phases = w.phases;
-  const t = { idx: 0, phaseStart: 0, paused: true, pausedAt: 0, startedAt: 0, done: false, lastBeep: null, zoneSec: [0, 0, 0, 0, 0, 0], started: false };
+  const t = { idx: 0, phaseStart: 0, paused: true, pausedAt: 0, startedAt: 0, done: false, lastBeep: null, zoneSec: [0, 0, 0, 0, 0, 0], started: false, ...opts.saved };
+  const save = () => { try { if (t.started && !t.done) localStorage.setItem(TIMER_KEY, JSON.stringify({ id, t, opts: { programKey: opts.programKey } })); } catch { } };
+  running = { t, w };
   const el = document.createElement('div');
   el.className = 'timer-screen';
   document.body.appendChild(el);
@@ -185,21 +205,24 @@ export function startTimer(id, opts = {}) {
   const lock = () => holdScreen('timer', true);
 
   const elapsedInPhase = () => ((t.paused ? t.pausedAt : Date.now()) - t.phaseStart) / 1000;
+  // with the phone locked, the sounds come from one track of the whole session
+  const play = () => startTrack('timer', phaseCues(phases), totalSec + 1.7, { from: totalElapsed(), title: w.name, text: 'Interval timer', on: { play: () => { if (t.paused) togglePause(); }, pause: () => { if (!t.paused) togglePause(); } } });
   function announce() {
     const p = phases[t.idx];
-    sound(p.kind === 'work' ? 'go' : 'easy'); buzz(p.kind === 'work' ? 'heavy' : 'success');
+    cue('timer', p.kind === 'work' ? 'go' : 'easy'); buzz(p.kind === 'work' ? 'heavy' : 'success');
     try { navigator.vibrate?.([200, 80, 200]); } catch { }
   }
   function goto(i, { carry = 0, silent = false } = {}) {
     // credit time spent in the phase we're leaving
     const p = phases[t.idx];
     if (t.started && p) t.zoneSec[p.zone] += Math.min(p.sec, Math.max(0, elapsedInPhase()));
-    if (i >= phases.length) return finish();
+    if (i >= phases.length) return finish(silent);
     t.idx = Math.max(0, i);
     t.phaseStart = (t.paused ? t.pausedAt : Date.now()) - carry * 1000;
     t.lastBeep = null;
+    if (!carry && !t.paused) seekTrack('timer', totalElapsed()); // skipped here by hand
     if (!silent) announce();
-    draw();
+    save(); draw();
   }
   function tick() {
     if (t.done) return;
@@ -212,8 +235,8 @@ export function startTimer(id, opts = {}) {
       }
       if (t.done) return;
       const left = Math.ceil(phases[t.idx].sec - e);
-      if (left <= 3 && left >= 1 && t.lastBeep !== left) { t.lastBeep = left; sound('tick'); buzz('light'); }
-      if (left === 10 && t.lastBeep !== 10 && phases[t.idx].sec >= 60) { t.lastBeep = 10; if (phases[t.idx + 1]) sound('soon'); }
+      if (left <= 3 && left >= 1 && t.lastBeep !== left) { t.lastBeep = left; cue('timer', 'tick'); buzz('light'); }
+      if (left === 10 && t.lastBeep !== 10 && phases[t.idx].sec >= 60) { t.lastBeep = 10; if (phases[t.idx + 1]) cue('timer', 'soon'); }
     }
     updateLive();
     requestAnimationFrame(() => setTimeout(tick, 200));
@@ -250,21 +273,22 @@ export function startTimer(id, opts = {}) {
         <button class="t-btn big" data-a="${A(togglePause)}">${icon(t.paused ? 'play' : 'pause', 34)}</button>
         <button class="t-btn" data-a="${A(() => goto(t.idx + 1))}">${icon('skip', 26)}</button>
       </div>
-      ${!t.started ? '<div class="t-hint">Tap play to begin. Keep this screen open: the timer talks and beeps you through each interval.</div>' : ''}`);
+      ${!t.started ? '<div class="t-hint">Tap play to begin. A sound marks every change.</div>' : ''}
+      ${!t.started ? `<button class="link small" style="margin:12px auto 0;position:relative" data-a="${A(() => openSounds())}">Sounds and notifications</button>` : ''}`);
     updateLive();
   }
   function togglePause() {
     if (!t.started) {
       t.started = true; t.paused = false; t.startedAt = Date.now(); t.phaseStart = Date.now();
-      announce(); lock(); draw(); return;
+      play(); announce(); lock(); save(); draw(); return;
     }
-    if (t.paused) { const pausedFor = Date.now() - t.pausedAt; t.phaseStart += pausedFor; t.paused = false; lock(); }
-    else { t.paused = true; t.pausedAt = Date.now(); holdScreen('timer', false); }
-    draw();
+    if (t.paused) { const pausedFor = Date.now() - t.pausedAt; t.phaseStart += pausedFor; t.paused = false; play(); lock(); }
+    else { t.paused = true; t.pausedAt = Date.now(); pauseTrack('timer'); holdScreen('timer', false); }
+    save(); draw();
   }
   function cleanup() {
-    t.done = true;
-    holdScreen('timer', false);
+    t.done = true; running = null; localStorage.removeItem(TIMER_KEY);
+    endTrack('timer'); holdScreen('timer', false);
     el.remove(); document.body.classList.remove('timer-open');
   }
   async function quit() {
@@ -277,12 +301,13 @@ export function startTimer(id, opts = {}) {
       openLogSession({ workoutId: id, minutes: Math.max(1, r0(sum(t.zoneSec) / 60)), zoneSec: t.zoneSec, programKey: opts.programKey, partial: true });
     } else if (!wasPaused) togglePause();
   }
-  function finish() {
+  function finish(silent) {
     if (t.done) return;
-    cleanup();
-    sound('finish'); buzz('success');
+    if (!silent) cue('timer', 'finish');
+    cleanup(); buzz('success');
     openLogSession({ workoutId: id, minutes: Math.max(1, r0(sum(t.zoneSec) / 60)), zoneSec: t.zoneSec, programKey: opts.programKey });
   }
+  if (t.started && !t.paused) { lock(); play(); }
   draw();
   tick();
 }

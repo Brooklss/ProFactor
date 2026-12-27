@@ -2,7 +2,9 @@
 import { S, setSingle, add, getAuth, apiFetch } from '../store.js';
 import { voiceSupported, listen } from '../voice.js';
 import { A, sheet, sheetHead, toast, icon, seg, confirmBox, mount } from '../ui.js';
-import { sound, buzz, holdScreen } from '../fx.js';
+import { buzz, holdScreen, startTrack, seekTrack, pauseTrack, endTrack, cue } from '../fx.js';
+import { whenAway } from '../push.js';
+import { countCues } from '../cues.js';
 import { esc, num, KG_PER_LB, today, addDays } from '../util.js';
 import { currentWeight } from '../calc.js';
 import { U, fmtLoad, exInfo, history, index, LIBRARY, exerciseMap, setsByMuscle } from '../lift.js';
@@ -238,37 +240,41 @@ function openProgramSetup(key, existing) {
 }
 
 // ---------- countdown for timed sets ----------
+let counting = null; // the countdown on screen
+whenAway(() => (counting && !counting.st.paused ? [{ at: counting.st.end, title: 'Time’s up', body: counting.title, url: '/#lift' }] : []));
 export function openCountdown(sec, { title = 'Timer', onDone } = {}) {
   // five seconds to put the phone down and get into position, then it starts by itself
   const st = { ready: Date.now() + 5000, end: Date.now() + 5000 + sec * 1000, total: sec, paused: 0, last: 0 };
   let t = null;
-  holdScreen('count', true);
-  const begin = () => { const now = Date.now(); st.ready = 0; st.end = now + st.total * 1000; st.last = 0; sound('go'); buzz('medium'); s.update(); };
+  holdScreen('count', true); counting = { st, title };
+  const play = ready => startTrack('count', countCues(sec, ready), ready + sec + 1.3, { title, text: `${sec} seconds` });
+  play(5);
+  const begin = early => { const now = Date.now(); st.ready = 0; st.end = now + st.total * 1000; st.last = 0; if (early) play(0); cue('count', 'go'); buzz('medium'); s.update(); };
   const remain = () => Math.max(0, (st.paused ? st.end - st.paused : st.end - Date.now()) / 1000);
   const s = sheet(s => { const r = Math.ceil(remain());
     if (st.ready) return `${sheetHead(title, s)}<div class="pad center">
       <div class="count-ring" style="--p:0"><span class="count-n">${Math.max(1, Math.ceil((st.ready - Date.now()) / 1000))}</span><small>get ready</small></div>
-      <button class="btn block mt" data-a="${A(begin)}">Start now</button></div>`;
+      <button class="btn block mt" data-a="${A(() => begin(true))}">Start now</button></div>`;
     return `${sheetHead(title, s)}<div class="pad center">
       <div class="count-ring" style="--p:${(1 - remain() / st.total) * 100}"><span class="count-n">${r}</span><small>seconds</small></div>
-      <div class="row gap mt"><button class="btn ghost grow" data-a="${A(() => { if (st.paused) { st.end += Date.now() - st.paused; st.paused = 0; } else st.paused = Date.now(); s.update(); })}">${st.paused ? 'Resume' : 'Pause'}</button>
+      <div class="row gap mt"><button class="btn ghost grow" data-a="${A(() => { if (st.paused) { st.end += Date.now() - st.paused; st.paused = 0; play(0); seekTrack('count', st.total - remain()); } else { st.paused = Date.now(); pauseTrack('count'); } s.update(); })}">${st.paused ? 'Resume' : 'Pause'}</button>
         <button class="btn grow" data-a="${A(() => { const done = Math.round(st.total - remain()); clearInterval(t); s.close(); onDone?.(Math.max(1, done)); })}">Done</button></div></div>`; },
-    { onClose: () => { clearInterval(t); holdScreen('count', false); } });
+    { onClose: () => { clearInterval(t); counting = null; endTrack('count'); holdScreen('count', false); } });
   t = setInterval(() => {
     if (s.closed) return clearInterval(t);
     if (st.ready) {
       const g = Math.ceil((st.ready - Date.now()) / 1000);
       if (g <= 0) return begin();
       const el = s.body.querySelector('.count-n'); if (el) el.textContent = g;
-      if (g <= 3 && st.last !== g) { st.last = g; sound('tick'); buzz('light'); }
+      if (g <= 3 && st.last !== g) { st.last = g; cue('count', 'tick'); buzz('light'); }
       return;
     }
     const r = Math.ceil(remain());
     const ring = s.body.querySelector('.count-ring'); if (ring) { ring.style.setProperty('--p', (1 - remain() / st.total) * 100); ring.querySelector('.count-n').textContent = r; }
-    if (!st.paused && !st.half && st.total >= 40 && remain() <= st.total / 2) { st.half = true; sound('half'); }
-    if (!st.paused && !st.soon && st.total >= 25 && r <= 10 && r > 6) { st.soon = true; sound('soon'); }
-    if (r <= 3 && r > 0 && st.last !== r && !st.paused) { st.last = r; sound('tick'); buzz('light'); }
-    if (r <= 0 && !st.paused) { clearInterval(t); sound('time'); buzz('success'); s.close(); onDone?.(st.total); }
+    if (!st.paused && !st.half && st.total >= 40 && remain() <= st.total / 2) { st.half = true; cue('count', 'half'); }
+    if (!st.paused && !st.soon && st.total >= 25 && r <= 10 && r > 6) { st.soon = true; cue('count', 'soon'); }
+    if (r <= 3 && r > 0 && st.last !== r && !st.paused) { st.last = r; cue('count', 'tick'); buzz('light'); }
+    if (r <= 0 && !st.paused) { clearInterval(t); cue('count', 'time'); buzz('success'); s.close(); onDone?.(st.total); }
   }, 200);
 }
 

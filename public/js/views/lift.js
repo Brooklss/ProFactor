@@ -35,11 +35,11 @@ import { openImport } from './import.js';
 import { setLoad, dropWeight, matchPrev, targetText, suits, fmtSets, hardSets } from '../intensity.js';
 import { setLetter, partialsOf, partialsTarget, countPartials, countingIn, stopCounting, touchSet, repsBox, countHTML, addDrop, finisherHTML, openSetInfo } from './intensity.js';
 import { focusCardHTML, focusRowHTML, applyFocus, focusLiveHTML, focusTag } from './focus.js';
-import { sound, buzz, prCelebrate, holdScreen } from '../fx.js';
-import { nextSet, shownSet } from '../cues.js';
-import { openSounds } from './sounds.js';
+import { sound, buzz, prCelebrate, holdScreen, startTrack, endTrack, cue } from '../fx.js';
+import { nextSet, shownSet, restCues } from '../cues.js';
+import { openSounds, soundCardHTML, checkAway } from './sounds.js';
 import { openRecap, shareRecap } from './recap.js';
-import { setRestPush } from '../push.js';
+import { whenAway } from '../push.js';
 import { openPhotoPicker } from './photos.js';
 import { recoveryCardHTML } from './body.js';
 import { weekPlanHTML, dayChipsHTML, dayOrder } from './week.js';
@@ -541,10 +541,13 @@ let liveSheet = null, tick = null, restTick = null;
 const REST_KEY = 'pf:rest';
 const rest = { end: 0, total: 0, from: -1 }; // from: the exercise you just did
 const setPlan = new WeakMap(); // set → its number, weight and reps as shown in its row, for the notification
+const upNext = () => { const nx = nextSet(live()?.ex || [], rest.from); return nx ? shownSet(nx.e.n, setPlan.get(nx.st)) : 'Time for your next set.'; };
+whenAway(() => (rest.end && live() ? [{ at: rest.end, title: 'Rest is over 💪', body: upNext(), url: '/#lift' }] : []));
 /** Call after every change to `rest`: starts or stops the countdown (it also runs while the workout is minimized),
- *  keeps the screen on, and keeps the background push in step. */
+ *  keeps the screen on, and keeps the track that plays with the phone locked in step. */
 function restSync() {
-  setRestPush(rest.end, () => { const nx = nextSet(live()?.ex || [], rest.from); return nx ? shownSet(nx.e.n, setPlan.get(nx.st)) : 'Time for your next set.'; });
+  const left = (rest.end - Date.now()) / 1000;
+  if (left > 0) startTrack('rest', restCues(left, rest.total), left + 1.3, { title: 'Rest', text: upNext() }); else endTrack('rest');
   holdScreen('rest', rest.end > 0 && S().settings.restAwake !== false);
   try { if (rest.end) localStorage.setItem(REST_KEY, JSON.stringify({ end: rest.end, total: rest.total, from: rest.from, id: live()?.id })); else localStorage.removeItem(REST_KEY); } catch { }
   clearInterval(restTick); restTick = null;
@@ -563,11 +566,11 @@ function tickRest() {
   if (!live()) { rest.end = 0; restSync(); return; }
   paintRest();
   if (left > 12) rest.warned = false;
-  if (left <= 10 && left > 6 && rest.total >= 25 && !rest.warned) { rest.warned = true; sound('soon'); }
-  if (left > 0 && left <= 3 && rest.lastTick !== left) { rest.lastTick = left; sound('tick'); buzz('light'); }
+  if (left <= 10 && left > 6 && rest.total >= 25 && !rest.warned) { rest.warned = true; cue('rest', 'soon'); }
+  if (left > 0 && left <= 3 && rest.lastTick !== left) { rest.lastTick = left; cue('rest', 'tick'); buzz('light'); }
   if (ms > 0) return;
   rest.end = 0; rest.lastTick = 0; restSync();
-  if (ms > -4000) sound('rest'); // not when you come back to the app long after it ended
+  if (ms > -4000) cue('rest', 'rest'); // not when you come back to the app long after it ended
   buzz('success');
   if (liveSheet && !liveSheet.closed) liveSheet.update();
 }
@@ -578,6 +581,7 @@ setTimeout(() => {
 export function openLive() {
   if (liveSheet && !liveSheet.closed) return;
   const s = liveSheet = sheet(s => liveHTML(s), { full: true, onClose: () => { liveSheet = null; rerender(); } });
+  checkAway().then(changed => { if (changed && !s.closed) s.update(); });
   clearInterval(tick);
   tick = setInterval(() => {
     if (s.closed) { clearInterval(tick); return; }
@@ -598,6 +602,7 @@ function liveHTML(s) {
       <input class="input grow" style="background:none;font-weight:800;font-size:18px;padding:6px 4px;min-height:0" value="${esc(L.title)}" data-in="${A(el => { live().title = el.value; saveLiveSoon(); })}">
       <button class="btn sm ghost" data-a="${A(() => finishLive(s))}">Finish</button></div>
     <div class="live">
+      ${soundCardHTML(() => { restSync(); s.update(); })}
       ${focusLiveHTML(L, { blank: blankSet, save: () => { saveLive(); s.update(); } })}
       ${L.ex.map((e, ei) => exBlock(L, e, ei, s, u)).join('')}
       ${!L.ex.length ? `<div class="empty">Add your first exercise to get started.</div>` : ''}

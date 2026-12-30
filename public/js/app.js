@@ -1,4 +1,5 @@
 // App shell: routing, tab bar, render loop, startup.
+import { inApp, app, hear, say, hello } from './native.js'; // first: the others look for what it adds
 import { S, subscribe, isOnboarded, getAuth, sync, setSummariesProvider, apiFetch, hasUnsynced, syncStatus } from './store.js';
 import { A, mount, icon, topSheet, toast, DESK_MQ } from './ui.js';
 import { openSettings } from './views/settings.js';
@@ -13,6 +14,7 @@ import { renderOnboarding } from './views/onboarding.js';
 import { openAdd, setConfig } from './views/add.js';
 import { diaryUI } from './views/diary.js';
 import { liveBarHTML, openLive } from './views/lift.js';
+import { openRunLive } from './views/cardio.js';
 import { setPushKey, syncTz, healPush } from './push.js';
 
 const TABS = [
@@ -39,8 +41,21 @@ export function go(id, sub) {
 function follow(url) {
   const id = String(url).split('#')[1];
   if (id === 'lift') { if (tab !== 'train') go('train'); if (S().liveLift?.active) openLive(); }
+  else if (id === 'run') { if (tab !== 'train') go('train'); openRunLive(); }
   else if (TABS.some(t => t.id === id) && id !== tab) go(id);
 }
+// the Android app was opened from a notification, or by the browser after signing in with Google
+function openLink(url) {
+  if (!url.includes('#gauth')) { if (isOnboarded()) follow(url); return; }
+  history.replaceState(null, '', url.slice(url.indexOf('#'))); handleGoogleReturn().catch(() => { });
+}
+hear('link', m => openLink(m.url));
+hear('back', () => {
+  if (topSheet()) return topSheet().close();
+  if (document.body.classList.contains('timer-open')) return document.querySelector('.timer-screen .icon-btn')?.click();
+  if (tab !== 'today' && isOnboarded()) return go('today');
+  say('leave');
+});
 navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.open && isOnboarded()) follow(e.data.open); });
 
 const view = $('#view');
@@ -97,6 +112,7 @@ function applyTheme() {
   const dark = th === 'dark' || (th === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#000000' : '#ffffff');
+  if (inApp && app.dark !== dark) { app.dark = dark; say('theme', { dark }); }
 }
 
 // live ticking for fasting timer on Today
@@ -109,7 +125,7 @@ setInterval(() => {
 // day rollover + periodic sync
 let lastDay = new Date().toDateString();
 setInterval(() => { if (new Date().toDateString() !== lastDay) { lastDay = new Date().toDateString(); render(); } }, 60000);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { sync(); render(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { sync(); render(); if (inApp) hello(); } });
 setInterval(() => { if (document.visibilityState === 'visible') sync(); }, 5 * 60000);
 
 setSummariesProvider(() => dailySummaries(120));
@@ -141,6 +157,7 @@ async function start() {
     setConfig(cfg); setFriendsConfig(cfg); setPushKey(cfg.pushKey);
   } catch { /* offline: use the saved config */ }
   await handleGoogleReturn().catch(() => { });
+  if (inApp) { const m = await hello(); if (m.link) openLink(m.link); }
   if (getAuth()) { syncTz(); healPush(); sync(); }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     const hadController = !!navigator.serviceWorker.controller;

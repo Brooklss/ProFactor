@@ -542,7 +542,7 @@ const REST_KEY = 'pf:rest';
 const rest = { end: 0, total: 0, from: -1 }; // from: the exercise you just did
 const setPlan = new WeakMap(); // set → its number, weight and reps as shown in its row, for the notification
 const upNext = () => { const nx = nextSet(live()?.ex || [], rest.from); return nx ? shownSet(nx.e.n, setPlan.get(nx.st)) : 'Time for your next set.'; };
-whenAway(() => (rest.end && live() ? [{ at: rest.end, title: 'Rest is over 💪', body: upNext(), url: '/#lift' }] : []));
+whenAway(() => (rest.end && live() ? [{ at: rest.end, title: 'Rest is over 💪', body: upNext(), url: '/#lift', now: 'Rest' }] : []));
 /** Call after every change to `rest`: starts or stops the countdown (it also runs while the workout is minimized),
  *  keeps the screen on, and keeps the track that plays with the phone locked in step. */
 function restSync() {

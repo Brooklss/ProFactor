@@ -3,3 +3,9 @@ node_modules/
 # study photos stay local (benchmark photos are re-downloadable; your own meal photos are personal)
 study/data/*/photos/
 .env
+# the key that signs the Android app, and what Gradle makes
+/android/signing/
+/android/.gradle/
+/android/**/build/
+/shots/
+/out/

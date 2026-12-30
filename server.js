@@ -126,6 +126,15 @@ const readForm = req => new Promise((resolve, reject) => {
   req.on('error', reject);
 });
 const redirect = (res, to) => { res.writeHead(303, { Location: to, 'Cache-Control': 'no-store' }); res.end(); };
+const APK = 'https://github.com/Brooklss/ProFactor/releases/latest/download/ProFactor.apk';
+/** A page that opens the Android app at this #hash. Useless to anyone else: finishing needs the secret the app kept (nonce). */
+function toApp(res, hash) {
+  const url = `intent://app/${hash.replace('#', '?')}#Intent;scheme=profactor;package=io.github.brooklss.profactor;end`.replace(/[^\w\-.~:/?#=&;%]/g, encodeURIComponent).replace(/&/g, '&amp;');
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+  res.end(`<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ProFactor</title>
+<style>body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#000;color:#fff;font:16px system-ui,sans-serif}a{padding:16px 28px;border-radius:16px;background:#fff;color:#000;font-weight:700;text-decoration:none}</style>
+<p>Almost done.</p><a id="go" href="${url}">Back to ProFactor</a><script>location.href = document.getElementById('go').href</script></html>`);
+}
 const suggestName = g => {
   const base = String(g.email || g.name || 'user').split('@')[0].toLowerCase().replace(/[^a-z0-9_.-]/g, '').slice(0, 18) || 'user';
   let n = base.length >= 3 ? base : base + 'fit';
@@ -980,16 +989,18 @@ async function api(req, res, url) {
 
   if (p === '/api/auth/google' && m === 'POST') {
     // Google posts the ID token here (response_mode=form_post), then we send the browser back to the app
-    if (!rateLimit('gauth:' + ipOf(req), 30, 9e5)) return redirect(res, '/#gauth-error=' + encodeURIComponent('Too many attempts, try later'));
-    const f = await readForm(req);
-    if (f.error) return redirect(res, '/#gauth-error=' + encodeURIComponent(f.error === 'access_denied' ? 'Google sign-in was cancelled' : 'Google sign-in failed'));
+    const f = await readForm(req), state = String(f.state || '').slice(0, 100);
+    // the Android app signs in through the browser, so there the answer has to open the app again
+    const back = hash => (state.startsWith('app.') ? toApp(res, hash) : redirect(res, '/' + hash));
+    if (!rateLimit('gauth:' + ipOf(req), 30, 9e5)) return back('#gauth-error=' + encodeURIComponent('Too many attempts, try later'));
+    if (f.error) return back('#gauth-error=' + encodeURIComponent(f.error === 'access_denied' ? 'Google sign-in was cancelled' : 'Google sign-in failed'));
     try {
       const g = await verifyGoogle(f.id_token);
       const ticket = newToken();
       gTickets.set(ticket, { sub: String(g.sub), email: g.email || '', name: g.name || g.given_name || '', nonce: g.nonce || '', exp: Date.now() + 10 * 6e4 });
       for (const [k, v] of gTickets) if (v.exp < Date.now()) gTickets.delete(k);
-      return redirect(res, `/#gauth=${ticket}&state=${encodeURIComponent(String(f.state || '').slice(0, 100))}`);
-    } catch (e) { return redirect(res, '/#gauth-error=' + encodeURIComponent(e.message)); }
+      return back(`#gauth=${ticket}&state=${encodeURIComponent(state)}`);
+    } catch (e) { return back('#gauth-error=' + encodeURIComponent(e.message)); }
   }
   if (p === '/api/auth/google/finish' && m === 'POST') {
     if (!rateLimit('gfin:' + ipOf(req), 30, 9e5)) return json(res, 429, { error: 'Too many attempts, try later' });
@@ -1293,6 +1304,7 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   try {
     if (url.pathname.startsWith('/api/')) return await api(req, res, url);
+    if (url.pathname === '/android') return redirect(res, APK);
     if (url.pathname === '/vendor/zxing.min.js') return serveFile(res, path.join(here, 'node_modules/@zxing/library/umd/index.min.js'), 'public, max-age=604800', req);
     let rel = decodeURIComponent(url.pathname);
     if (rel === '/' || !path.extname(rel)) rel = '/index.html';

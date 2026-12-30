@@ -10,7 +10,9 @@ import { openImport } from './import.js';
 import { openHealth, usesHealth } from './health.js';
 import { openStepCals, activityLabel } from './stepcal.js';
 import { openSounds, soundsLabel } from './sounds.js';
-import { pushStatus, enablePush, disablePush, testPush, syncTz } from '../push.js';
+import { pushStatus, enablePush, disablePush, testPush, syncTz, NOTIFY_WHERE } from '../push.js';
+import { inApp } from '../native.js';
+import { wantsApp, oldApp, openAndroidApp } from './android.js';
 
 const acct = { me: null, at: 0 };
 export function openSettings() {
@@ -66,7 +68,7 @@ export function openSettings() {
       ${row('chart', 'Export diary (CSV)', '', exportCSV)}
       <button class="row-btn" data-a="${A(() => openImport())}">${icon('upload', 18)}<span class="grow">Import CSV (Hevy, Strong, MyFitnessPal…)</span>${icon('chevR', 16)}</button>
       <label class="row-btn">${icon('sync', 18)}<span class="grow">Import backup</span>${icon('chevR', 16)}<input type="file" accept="application/json,.json" hidden data-ch="${A(el => importBackup(el.files[0]))}"></label>
-      ${row('info', 'Add to iPhone home screen', '', openInstallHelp)}
+      ${wantsApp() ? row('upload', 'Get the Android app', '', openAndroidApp) : oldApp() ? row('upload', 'Update the Android app', '<span class="warn-text">New version</span>', openAndroidApp) : inApp ? '' : row('info', 'Add to iPhone home screen', '', openInstallHelp)}
       <button class="row-btn danger-text" data-a="${A(async () => { if (await confirmBox('Erase ALL data on this device? Synced data stays on the server.', { ok: 'Erase', danger: true })) { resetAll(); location.reload(); } })}">${icon('trash', 18)}<span class="grow">Erase data on this device</span></button>
       <p class="muted tiny center mt">ProFactor · personal nutrition & fitness coach</p>
       <p class="muted tiny center credits">Exercise photos: <a href="https://github.com/yuhonas/free-exercise-db" target="_blank" rel="noopener">Free Exercise DB</a> (public domain) and <a href="https://github.com/Brooklss/ProFactor/blob/master/public/ex/CREDITS.md" target="_blank" rel="noopener">Wikimedia Commons</a>, shown in black and white. Drawings: <a href="https://github.com/bryllim/workout-guide" target="_blank" rel="noopener">Workout Guide</a> by Bryl Lim, based on <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic</a>, and <a href="https://github.com/AlexMollard/Open-Exercise-Art" target="_blank" rel="noopener">Open Exercise Art</a> by Alex Mollard. <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>, cropped and recoloured.</p>
@@ -208,7 +210,7 @@ function openNotifications(parent) {
     signin: 'Sign in (Settings › Account) first. Notifications are sent by the server, so it needs to know which phone is yours.',
     install: 'On iPhone, notifications only work in the home-screen app. In Safari tap Share › Add to Home Screen, open ProFactor from there, then come back here.',
     unsupported: 'This browser can’t receive push notifications. On iPhone use the home-screen app (iOS 16.4 or newer).',
-    denied: 'Notifications are blocked for ProFactor. Turn them on in iPhone Settings › Notifications › ProFactor, then reopen the app.',
+    denied: `Notifications are blocked for ProFactor. Turn them on in ${NOTIFY_WHERE}, then reopen the app.`,
     off: 'Not turned on for this phone yet.',
     ok: 'On for this phone.',
   };
@@ -232,7 +234,7 @@ function openNotifications(parent) {
       ${timeRow('workout', 'dumbbell', 'Workout', 'If you haven’t trained today')}
       ${n.workout ? `<div class="chip-row" style="margin:6px 0 0 30px">${DOW.map((d, i) => `<button class="chip ${n.workoutDays.includes(i) ? 'on' : ''}" data-a="${A(() => save({ workoutDays: n.workoutDays.includes(i) ? n.workoutDays.filter(x => x !== i) : [...n.workoutDays, i] }))}">${d}</button>`).join('')}</div>
         <p class="muted tiny" style="margin:4px 0 0 30px">${n.workoutDays.length ? 'Only on the days picked.' : 'Every day. Pick days to limit it.'}</p>` : ''}
-      <p class="muted tiny mt">Notifications come through the server, so this phone needs the app open from its home-screen icon on the same address. If the address of the app changes, turn them on again here.</p>
+      ${inApp ? '' : '<p class="muted tiny mt">Notifications come through the server, so this phone needs the app open from its home-screen icon on the same address. If the address of the app changes, turn them on again here.</p>'}
     </div>`;
   }, { full: true });
   refresh();

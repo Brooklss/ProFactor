@@ -5,6 +5,7 @@ import { esc, num, today, addDays, prettyDate, shortDate, ago, dayDiff, uid, deb
 import { exAva } from './lift.js';
 import { streakWeeks, e1rm, U } from '../lift.js';
 import { buzz } from '../fx.js';
+import { inApp, say } from '../native.js';
 import { loggingStreak } from '../calc.js';
 import { flameSVG, openStreaks } from './streaks.js';
 
@@ -319,10 +320,11 @@ export function startGoogle(mode = 'login') {
   const id = state.cfg?.googleClientId;
   if (!id) { toast(navigator.onLine ? 'Google sign-in isn’t set up on this server' : 'You’re offline'); return; }
   const rnd = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
-  const g = { state: rnd(), nonce: rnd(), mode, at: Date.now() };
+  const g = { state: (inApp ? 'app.' : '') + rnd(), nonce: rnd(), mode, at: Date.now() };
   localStorage.setItem('pf:gauth', JSON.stringify(g));
   const q = new URLSearchParams({ client_id: id, redirect_uri: location.origin + '/api/auth/google', response_type: 'id_token', scope: 'openid email profile', nonce: g.nonce, state: g.state, response_mode: 'form_post', prompt: 'select_account' });
-  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + q;
+  const url = 'https://accounts.google.com/o/oauth2/v2/auth?' + q;
+  if (inApp) say('open', { url }); else location.href = url; // Google doesn't allow signing in inside an app's window
 }
 /** Called at startup: finish a Google sign-in if we just came back from Google. */
 export async function handleGoogleReturn() {

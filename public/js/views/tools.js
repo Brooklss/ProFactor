@@ -241,7 +241,7 @@ function openProgramSetup(key, existing) {
 
 // ---------- countdown for timed sets ----------
 let counting = null; // the countdown on screen
-whenAway(() => (counting && !counting.st.paused ? [{ at: counting.st.end, title: 'Time’s up', body: counting.title, url: '/#lift' }] : []));
+whenAway(() => (counting && !counting.st.paused ? [{ at: counting.st.end, title: 'Time’s up', body: counting.title, url: '/#lift', now: counting.title }] : []));
 export function openCountdown(sec, { title = 'Timer', onDone } = {}) {
   // five seconds to put the phone down and get into position, then it starts by itself
   const st = { ready: Date.now() + 5000, end: Date.now() + 5000 + sec * 1000, total: sec, paused: 0, last: 0 };

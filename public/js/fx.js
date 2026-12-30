@@ -5,6 +5,7 @@ import { S } from './store.js';
 import { esc } from './util.js';
 import { SOUNDS } from './tones.js';
 import { samples, wav, track } from './synth.js';
+import { inApp, app } from './native.js';
 
 const set = () => S().settings || {};
 const soundOn = () => set().sounds !== false;
@@ -123,8 +124,8 @@ function stopTrack() {
 }
 /** Ends it, but lets a last sound that is already playing finish. */
 export function endTrack(key) { if (now.key === key && !(trackOn() && !now.loop && now.sec - long.currentTime < 1.9)) stopTrack(); }
-/** A sound that is also in the track with this key: plays only if the track isn't doing it. */
-export const cue = (key, name) => { if (!trackOn(key)) sound(name); };
+/** A sound that is also in the track with this key: plays only if the track isn't doing it. The Android app rings by itself while it is away. */
+export const cue = (key, name) => { if (!trackOn(key) && !(inApp && document.hidden && app.notify)) sound(name); };
 
 // ---------- keep the screen on while something is counting ----------
 const holds = new Set();

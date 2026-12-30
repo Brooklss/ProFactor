@@ -1,0 +1,42 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace = 'io.github.brooklss.profactor'
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = 'io.github.brooklss.profactor'
+        minSdk = 26
+        targetSdk = 35
+        versionCode = 1 // raise NEWEST in public/js/native.js with it
+        versionName = '1.0'
+    }
+    signingConfigs {
+        release { // the key is a secret of the GitHub repository (see README)
+            storeFile = System.getenv('KEYSTORE_FILE') ? file(System.getenv('KEYSTORE_FILE')) : null
+            storePassword = System.getenv('KEYSTORE_PASSWORD')
+            keyAlias = 'profactor'
+            keyPassword = System.getenv('KEYSTORE_PASSWORD')
+        }
+    }
+    buildTypes {
+        release {
+            buildConfigField 'String', 'SITE', '"https://profactor.onrender.com"'
+            signingConfig = signingConfigs.release
+            minifyEnabled = false
+        }
+        debug { // the tests: a server on this computer, reached through the cable (adb reverse)
+            buildConfigField 'String', 'SITE', '"http://localhost:3000"'
+        }
+    }
+    buildFeatures { buildConfig = true }
+    compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.17.0'
+    implementation 'androidx.webkit:webkit:1.14.0'
+    // Web Push straight to the phone, the same kind browsers get, so the server needs nothing extra
+    implementation 'org.unifiedpush.android:connector:3.3.6'
+    implementation 'org.unifiedpush.android:embedded-fcm-distributor:3.1.0'
+}

@@ -1,0 +1,83 @@
+# Builds the Android app and tries it on virtual phones: GPS with the phone locked, timers, notifications.
+# Run it by hand with "publish" on to put the signed app on the Releases page.
+name: Android app
+on:
+  push:
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+    inputs:
+      publish: { description: 'Put the app on the Releases page', type: boolean, default: false }
+permissions: { contents: read }
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with: { path: ~/.gradle/caches, key: "gradle-${{ hashFiles('android/**/*.gradle', 'android/gradle.properties') }}" }
+      - name: Build
+        working-directory: android
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/release.p12
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+        run: |
+          echo "$KEYSTORE" | base64 -d > "$KEYSTORE_FILE"
+          JAVA_HOME=$JAVA_HOME_21_X64 gradle --no-daemon assembleDebug assembleRelease
+          rm "$KEYSTORE_FILE"
+          mkdir ../out
+          cp app/build/outputs/apk/release/app-release.apk ../out/ProFactor.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../out/debug.apk
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/3* | sort -V | tail -1)
+          "$tools/apksigner" verify --verbose --print-certs ../out/ProFactor.apk | head -8
+          "$tools/aapt2" dump badging ../out/ProFactor.apk | grep -E "^package|sdkVersion|targetSdk|uses-permission"
+          ls -l ../out
+      - uses: actions/upload-artifact@v4
+        with: { name: apk, path: out }
+
+  phone:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: { api: [31, 36] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: out }
+      - name: Start a phone (Android API ${{ matrix.api }})
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sdk=$ANDROID_HOME/cmdline-tools/latest/bin image="system-images;android-${{ matrix.api }};google_apis;x86_64"
+          (yes || true) | "$sdk/sdkmanager" --install emulator platform-tools "$image" > /dev/null
+          echo no | "$sdk/avdmanager" create avd -n phone -k "$image" -d pixel_5
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back emulated -memory 4096 -cores 4 > emulator.log 2>&1 &
+          "$ANDROID_HOME/platform-tools/adb" wait-for-device
+          timeout 400 bash -c 'until [ "$("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+      - run: npm ci --omit=dev
+      - name: Try the app
+        run: node android/test/phone.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: "phone-${{ matrix.api }}", path: "shots" }
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish
+    needs: [build, phone]
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk, path: out }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          v=$(grep -oP "versionName = '\K[^']+" android/app/build.gradle)
+          gh release create "android-$v" out/ProFactor.apk --target "$GITHUB_SHA" --latest --title "ProFactor $v for Android" --notes-file android/RELEASE.md

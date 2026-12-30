@@ -40,10 +40,10 @@ export function phaseCues(phases) {
 }
 /** The same session as notifications: one for each change still to come. end: when the current phase ends (ms). */
 export function phasePushes(phases, idx, end, name, len) {
-  const out = [];
+  const out = [], kind = p => (p.kind === 'work' ? 'Go' : 'Ease off');
   for (let i = idx + 1, at = end; i <= phases.length; at += (phases[i]?.sec || 0) * 1000, i++) {
-    const p = phases[i];
-    out.push(p ? { at, title: `${p.kind === 'work' ? 'Go' : 'Ease off'}: ${p.label}`, body: `${len(p.sec)}${p.cue ? ` · ${p.cue}` : ''}`, url: '/#train' } : { at, title: `${name} is done`, body: 'Open ProFactor to save it.', url: '/#train' });
+    const p = phases[i], now = `${kind(phases[i - 1])}: ${phases[i - 1].label}`;
+    out.push(p ? { at, now, next: `Next: ${p.label}`, title: `${kind(p)}: ${p.label}`, body: `${len(p.sec)}${p.cue ? ` · ${p.cue}` : ''}`, url: '/#train' } : { at, now, next: 'The last part', title: `${name} is done`, body: 'Open ProFactor to save it.', url: '/#train' });
   }
   return out;
 }

@@ -3,7 +3,7 @@ import { S, setSingle } from '../store.js';
 import { A, sheet, sheetHead, icon, seg, toast } from '../ui.js';
 import { sound, cue, startTrack, isPhoneAudio, soundMode } from '../fx.js';
 import { SOUNDS } from '../tones.js';
-import { pushStatus, enablePush, whenAway } from '../push.js';
+import { awayStatus, enableAway, whenAway, NOTIFY_WHERE } from '../push.js';
 
 const on = k => S().settings?.[k] !== false;
 const save = patch => setSingle('settings', { ...S().settings, ...patch });
@@ -18,22 +18,22 @@ const MODES = [
 ];
 
 // ---------- outside the app ----------
-let away = ''; // pushStatus of this phone
+let away = ''; // awayStatus of this phone
 /** Looks up whether notifications are on. Resolves to true if that changed. */
-export const checkAway = () => pushStatus().then(v => { const was = away; away = v; return v !== was; }, () => false);
+export const checkAway = () => awayStatus().then(v => { const was = away; away = v; return v !== was; }, () => false);
 const AWAY = {
   ok: 'You get a notification when rest is over or an interval changes',
   off: 'Get a notification when rest is over or an interval changes',
-  denied: 'Notifications are blocked. Allow them in iPhone Settings › Notifications › ProFactor',
+  denied: `Notifications are blocked. Allow them in ${NOTIFY_WHERE}`,
   signin: 'Sign in to get a notification when rest is over',
   install: 'Add ProFactor to your home screen to get a notification when rest is over',
 };
 async function turnOn(done) {
-  try { await enablePush(); if (S().settings.notify?.rest === false) save({ notify: { ...S().settings.notify, rest: true } }); toast('Notifications are on'); } catch (e) { toast(e.message); }
+  try { await enableAway(); if (S().settings.notify?.rest === false) save({ notify: { ...S().settings.notify, rest: true } }); toast('Notifications are on'); } catch (e) { toast(e.message); }
   await checkAway(); done?.();
 }
 let testAt = 0;
-whenAway(() => (testAt > Date.now() ? [{ at: testAt, title: 'It works', body: 'This is how you’ll know rest is over.', url: '/#train' }] : []));
+whenAway(() => (testAt > Date.now() ? [{ at: testAt, title: 'It works', body: 'This is how you’ll know rest is over.', url: '/#train', now: 'Sound test' }] : []));
 function tryAway() {
   testAt = Date.now() + 10000;
   startTrack('test', [{ at: 10, name: 'rest' }], 11.3, { title: 'Sound test', text: 'Plays after 10 seconds' });

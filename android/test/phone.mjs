@@ -167,7 +167,8 @@ await step('timer', async () => {
   await peek('10-countdown');
   const alert = await until('the alert', () => notes().find(n => n.channel === 'cues'), 15);
   check('rings on time while locked', Math.abs(alert.at - due) < 1500, `${alert.at - due} ms late`);
-  await peek('11-alert');
+  await sleep(1500); await peek('11-alert');
+  check('the alert stays until you open the app', notes().some(n => n.channel === 'cues'));
   await unlock(); await sleep(1500);
   check('clears it when you are back', !notes().length, JSON.stringify(notes()));
 });

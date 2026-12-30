@@ -315,7 +315,7 @@ input[type=date].input { min-height: 46px; }
 .sheet .seg { background: var(--bg); } [data-theme="light"] .sheet .seg { background: var(--card); }
 .confirm-msg { font-size: 17px; text-align: center; margin: 10px 0 18px; }
 
-.toast { position: fixed; left: 50%; bottom: calc(160px + var(--safe-b)); transform: translate(-50%, 20px); background: var(--text); color: var(--bg); padding: 11px 16px; border-radius: 14px; font-size: 14px; font-weight: 650; display: flex; gap: 14px; align-items: center; opacity: 0; transition: .25s; z-index: 100; pointer-events: none; max-width: 90vw; }
+.toast { position: fixed; left: 50%; bottom: calc(160px + var(--safe-b)); transform: translate(-50%, 20px); background: var(--text); color: var(--bg); padding: 11px 16px; border-radius: 14px; font-size: 14px; font-weight: 650; display: flex; gap: 14px; align-items: center; opacity: 0; transition: .25s; z-index: 100; pointer-events: none; width: max-content; max-width: 90vw; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 .toast button { color: var(--bg); font-weight: 800; text-decoration: underline; }
 

@@ -159,7 +159,7 @@ async function start() {
   await handleGoogleReturn().catch(() => { });
   if (inApp) {
     const m = await hello(); if (m.link) openLink(m.link);
-    if (m.died) toast('Your phone closed ProFactor during your run, so a part may be missing. Set its battery use to Unrestricted.', () => say('settings', { page: 'app' }), { label: 'Settings', ms: 12000 });
+    if (m.died) toast('Your phone closed ProFactor during your run. Set its battery use to Unrestricted.', () => say('settings', { page: 'app' }), { label: 'Settings', ms: 12000 });
   }
   if (getAuth()) { syncTz(); healPush(); sync(); }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {

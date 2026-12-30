@@ -17,7 +17,7 @@ const until = async (what, fn, sec = 20) => {
 let bad = 0;
 const check = (name, ok, more = '') => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${more !== '' ? ` (${more})` : ''}`); };
 const part = process.argv[2] || '';
-const step = async (name, fn) => { if (part && name !== 'opens' && (name === 'gps') !== (part === 'run')) return; try { await fn(); } catch (e) { check(name, false, e.message.slice(0, 500)); shot('fail-' + name.replace(/\W+/g, '-')); } };
+const step = async (name, fn) => { if (part && name !== 'opens' && (name === 'gps') !== (part === 'run')) return; sh('input keyevent 224'); try { await fn(); } catch (e) { check(name, false, e.message.slice(0, 500)); shot('fail-' + name.replace(/\W+/g, '-')); } };
 
 // ---------- what is on the phone's screen ----------
 const screen = () => { sh('uiautomator dump /sdcard/ui.xml'); return sh('cat /sdcard/ui.xml'); };
@@ -121,9 +121,9 @@ await step('gps', async () => {
   await unlock();
   sh('input keyevent 187'); await sleep(2500);
   const [W, H] = sh('wm size').match(/(\d+)x(\d+)/).slice(1).map(Number);
-  sh(`input swipe ${W >> 1} ${H >> 1} ${W >> 1} ${Math.round(H * 0.05)} 150`); await sleep(2500);
+  sh(`input swipe ${W >> 1} ${Math.round(H * 0.45)} ${W >> 1} 1 300`); await sleep(2500);
   const open_ = () => /ActivityRecord\{[^}]*profactor/.test(sh('dumpsys activity activities'));
-  if (open_()) { shot('fail-swipe'); const id = sh('am stack list').match(/taskId=(\d+): io\.github\.brooklss/)?.[1]; if (id) sh(`am stack remove ${id}`); await sleep(1500); } // what the swipe does
+  if (open_()) { shot('fail-swipe'); const l = sh('am stack list'), id = l.match(/taskId=(\d+): io\.github\.brooklss/)?.[1]; if (!id) console.log(l.slice(0, 1500)); if (id) sh(`am stack remove ${id}`); await sleep(1500); } // what the swipe does
   const gone = !open_(); ws?.close(); ws = null;
   check('the app can be swiped away', gone);
   const c = walked; await sleep(30000);

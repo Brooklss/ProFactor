@@ -137,6 +137,8 @@ async function grabScreen() {
   if (!holds.size) dropScreen();
 }
 function dropScreen() { try { lock?.release(); } catch { } lock = null; }
+/** False if the phone wouldn't keep the screen on (Low Power Mode, or an older iPhone). */
+export const screenHeld = () => !!lock && !lock.released;
 export function holdScreen(key, on) {
   if (on) holds.add(key); else holds.delete(key);
   if (holds.size) grabScreen(); else dropScreen();

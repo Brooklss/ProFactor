@@ -1,13 +1,14 @@
 // Cardio: GPS runs (pick a run type, one Start button, live distance/time/pace/calories),
 // cardio machines with an intensity timer, and a shareable finish card with the route on a street map.
 import { S, get, add } from '../store.js';
-import { A, sheet, sheetHead, toast, icon, iconPath, seg, confirmBox } from '../ui.js';
+import { A, mount, sheet, sheetHead, toast, icon, iconPath, seg, confirmBox } from '../ui.js';
 import { esc, num, r0, r1, dstr, uid } from '../util.js';
-import { sound, holdScreen, startTrack, endTrack, cue } from '../fx.js';
+import { sound, holdScreen, screenHeld, startTrack, endTrack, cue } from '../fx.js';
 import { whenAway } from '../push.js';
 import { currentWeight, kcalDay } from '../calc.js';
 import { noteCalories } from './stepcal.js';
 import { feed, metres, simplify, fitView } from '../geo.js';
+import { gps, startGPS, stopGPS, wakeGPS, checkGPS, gpsState, gpsHelp, phoneKind } from '../gps.js';
 import { drawStreets, drawRoute, drawRouteMap, liveMap, MAP_CREDIT } from '../map.js';
 
 // ---------- units + formatting ----------
@@ -83,10 +84,13 @@ async function fetchWeather(lat, lon) {
 
 // ---------- screen stays on during a session ----------
 const keepAwake = () => holdScreen('cardio', true), letSleep = () => holdScreen('cardio', false);
+let leftAt = 0;
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible') { saveRun(true); return; }
+  if (document.visibilityState !== 'visible') { leftAt = Date.now(); saveRun(true); return; }
   if (R || M) keepAwake();
-  if (activeRun()) { stopGPS(); startGPS(); } // iPhone can leave location asleep after the phone was locked
+  wakeGPS(); // also when it was blocked: they may be back from the settings
+  const away = (Date.now() - leftAt) / 1000;
+  if (activeRun() && !R.paused && leftAt && away > 30) toast(`GPS was off for ${fmtTime(away)} while you were away. That part is a straight line.`, null, { ms: 7000 });
 });
 
 // =====================================================================
@@ -94,7 +98,7 @@ document.addEventListener('visibilitychange', () => {
 // =====================================================================
 const RUN_KEY = 'pf:run';
 let R = (() => { try { return JSON.parse(localStorage.getItem(RUN_KEY)); } catch { return null; } })();
-const G = { watch: null, fix: null, weather: null, wxBusy: false, err: '' };
+const G = { weather: null, wxBusy: false };
 let runSheet = null, runTick = null, lastSave = 0;
 // iPhone and Android stop GPS for a web app you leave, so say so before too much of the run is missed
 whenAway(() => (activeRun() && !R.paused ? [{ at: Date.now() + 20000, title: 'Your run isn’t being tracked', body: 'GPS stops while ProFactor isn’t on screen. Open it to carry on.', url: '/#train' }] : []));
@@ -102,24 +106,12 @@ const saveRun = (force) => { if (!R) return; if (force || Date.now() - lastSave 
 export const activeRun = () => (R && !R.done ? R : null);
 const movingSec = (now = Date.now()) => R ? Math.max(0, (now - R.start - R.pausedMs - (R.paused ? now - R.pausedAt : 0)) / 1000) : 0;
 
-function startGPS() {
-  if (G.watch != null) return;
-  if (!('geolocation' in navigator)) { G.err = 'This device has no GPS access.'; return; }
-  G.watch = navigator.geolocation.watchPosition(onFix, e => {
-    G.err = e.code === 1 ? 'Location is blocked. Allow it for ProFactor in Settings › Privacy › Location Services (Safari Websites).' : 'Looking for GPS…';
-    refreshRun();
-  }, { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
-}
-function stopGPS() { if (G.watch != null) navigator.geolocation.clearWatch(G.watch); G.watch = null; }
-
-function onFix(pos) {
-  const c = pos.coords, t = pos.timestamp || Date.now();
-  G.fix = { acc: c.accuracy, t, lat: c.latitude, lon: c.longitude }; G.err = '';
-  if (!G.weather && !G.wxBusy) { G.wxBusy = true; fetchWeather(c.latitude, c.longitude).then(w => { G.weather = w; G.wxBusy = false; if (R && !R.weather) R.weather = w; refreshRun(); }); }
-  if (!R || R.done || R.paused || t < R.start) { refreshRun(); return; }
-  if (c.accuracy > 40) { refreshRun(); return; }
-  const t0 = runType(R.type), last = R.pts[R.pts.length - 1];
-  const step = feed(R, { t, lat: c.latitude, lon: c.longitude, acc: c.accuracy, alt: c.altitude, altAcc: c.altitudeAccuracy }, { walk: !!t0.walk, last, restart: !!R.brk });
+/** use: good enough for the route. Without a fix, only something about GPS changed. */
+function onFix(fix, use) {
+  if (fix && !G.weather && !G.wxBusy) { G.wxBusy = true; fetchWeather(fix.lat, fix.lon).then(w => { G.weather = w; G.wxBusy = false; if (R && !R.weather) R.weather = w; refreshRun(); }); }
+  if (!fix || !use || !R || R.done || R.paused || fix.t < R.start) { refreshRun(); return; }
+  const t = fix.t, t0 = runType(R.type), last = R.pts[R.pts.length - 1];
+  const step = feed(R, fix, { walk: !!t0.walk, last, restart: !!R.brk });
   R.brk = false;
   if (!step) { refreshRun(); return; } // standing still, or a GPS jump
   const { p, d, dt } = step;
@@ -143,30 +135,54 @@ const buzz = () => { try { if (S().settings.haptics !== false) navigator.vibrate
 /** Ask for the run type, warm up GPS, then one Start button. */
 export function openRunSetup() {
   if (activeRun()) return openRunLive();
-  startGPS();
+  startGPS(onFix);
   const st = { type: localStorage.getItem('pf:runType') || 'easy' };
   const s = sheet(sh => {
-    const f = G.fix, ok = f && f.acc <= 25 && Date.now() - f.t < 15000;
-    const gps = G.err ? `<span class="gps bad">${esc(G.err)}</span>` : ok ? `<span class="gps ok">GPS ready · ±${r0(f.acc)} m</span>` : `<span class="gps wait">Finding GPS${f ? ` · ±${r0(f.acc)} m` : '…'}</span>`;
     return `${sheetHead('Outdoor run', sh)}<div class="pad">
-      <div class="row between" style="margin-bottom:10px">${gps}<span class="muted small">${G.weather ? `${tempTxt(G.weather.c)} · ${WX(G.weather.code)}` : ''}</span></div>
+      <div class="row between" style="margin-bottom:10px"><span class="gps wait">Finding GPS…</span><span class="muted small gps-wx"></span></div>
+      <div class="gps-help"></div>
       <div class="section-label">What kind of run?</div>
       <div class="run-types">${RUN_TYPES.map(t => `<button class="run-type ${t.id === st.type ? 'on' : ''}" data-a="${A(() => { st.type = t.id; sh.update(); })}"><b>${t.label}</b><span>${t.desc}</span></button>`).join('')}</div>
       <div class="run-go-dock"><button class="run-go" data-a="${A(() => { localStorage.setItem('pf:runType', st.type); sh.close(); beginRun(st.type); })}"><span>Start</span></button></div>
-      <p class="muted tiny center">Keep ProFactor open while you run. The screen stays on so GPS keeps tracking. iPhone pauses location for web apps when the screen locks.</p></div>`;
+      <p class="muted tiny center">Don’t lock your phone or switch apps while you run, because GPS stops when you do. The screen stays on by itself. For your pocket, tap Pocket after you start.</p></div>`;
   }, { full: true, onClose: () => { if (!activeRun()) setTimeout(() => { if (!activeRun()) stopGPS(); }, 300); } });
-  runSheet = s;
-  clearInterval(runTick); runTick = setInterval(() => { if (s.closed) { clearInterval(runTick); return; } if (!activeRun()) s.update(); }, 2000);
+  runSheet = s; s.afterRender = () => paintSetup(s.body);
+  clearInterval(runTick); runTick = setInterval(() => { if (s.closed) { clearInterval(runTick); return; } if (!activeRun()) { checkGPS(); paintSetup(s.body); } }, 1000);
+}
+/** Only the GPS line changes while you choose. Redrawing the whole page took the Start button away from under your finger. */
+function paintSetup(root) {
+  const sign = root.querySelector('.gps'), f = gps.fix, state = gpsState(), h = gpsNote(); if (!sign) return;
+  sign.className = 'gps ' + GPS_CLS[state];
+  sign.textContent = state === 'bad' ? h.title : state === 'ok' ? `GPS ready · ±${r0(f.acc)} m` : `Finding GPS${f ? ` · ±${r0(f.acc)} m` : '…'}`;
+  root.querySelector('.gps-wx').textContent = G.weather ? `${tempTxt(G.weather.c)} · ${WX(G.weather.code)}` : '';
+  paintHelp(root);
+}
+const GPS_CLS = { ok: 'ok', weak: 'wait', bad: 'bad' };
+/** What is wrong and what to do about it: GPS first, then a screen that won't stay on. */
+function gpsNote() {
+  const h = gpsHelp(gps.problem, navigator.userAgent, navigator.maxTouchPoints);
+  if (h || !activeRun() || R.paused || Date.now() - screenAt < 4000 || screenHeld()) return h;
+  const kind = phoneKind(navigator.userAgent, navigator.maxTouchPoints);
+  return kind === 'computer' ? null : { title: 'Your screen may turn off', steps: kind === 'iphone'
+    ? ['GPS stops when it does. Open iPhone Settings › Display & Brightness › Auto-Lock and choose Never while you run.', 'Turn off Low Power Mode too.']
+    : ['GPS stops when it does. In your phone’s settings, open Display › Screen timeout and choose the longest time.', 'Turn off Battery Saver too.'] };
+}
+let screenAt = 0; // when we last began holding the screen on
+function paintHelp(root) {
+  const box = root.querySelector('.gps-help'), h = gpsNote(), key = h?.title || ''; if (!box || box.dataset.k === key) return;
+  box.dataset.k = key;
+  mount(box, () => (h ? `<div class="card gps-card"><b>${esc(h.title)}</b>${h.steps.length > 1 ? `<ol>${h.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : `<p>${esc(h.steps[0])}</p>`}
+    ${gps.problem === 'blocked' ? `<button class="btn sm" data-a="${A(() => { gps.problem = ''; wakeGPS(); refreshRun(); })}">Try again</button>` : ''}</div>` : ''));
 }
 
 function beginRun(type) {
   R = { id: 'run' + Date.now().toString(36), type, start: Date.now(), pts: [], dist: 0, gain: 0, kcal: 0, splits: [], laps: [], paused: false, pausedAt: 0, pausedMs: 0, weather: G.weather || null, brk: false };
-  saveRun(true); startGPS(); keepAwake(); buzz();
+  saveRun(true); startGPS(onFix); keepAwake(); buzz();
   sound('start');
   openRunLive();
 }
 
-function refreshRun() { if (runSheet && !runSheet.closed && R) paintRun(runSheet.body); else if (runSheet && !runSheet.closed && !R) runSheet.update?.(); }
+function refreshRun() { if (runSheet && !runSheet.closed) (activeRun() ? paintRun : paintSetup)(runSheet.body); }
 function currentPace() {
   if (!R || R.pts.length < 2) return null;
   const now = R.pts[R.pts.length - 1][0];
@@ -186,8 +202,9 @@ function paintRun(root) {
   set('.rn-avg', fmtPace(sec, km));
   set('.rn-kcal', num(liveKcal()));
   set('.rn-gain', R.alt ? num(metric() ? R.gain : R.gain * 3.281) : '–');
-  const f = G.fix, gEl = root.querySelector('.rn-gps');
-  if (gEl) { const ok = f && f.acc <= 25 && Date.now() - f.t < 15000; gEl.className = 'rn-gps gps ' + (G.err ? 'bad' : ok ? 'ok' : 'wait'); gEl.textContent = G.err ? 'GPS off' : ok ? 'GPS' : 'Weak GPS'; }
+  const f = gps.fix, gEl = root.querySelector('.rn-gps'), state = gpsState();
+  if (gEl) { gEl.className = 'rn-gps gps ' + GPS_CLS[state]; gEl.textContent = { ok: 'GPS', weak: f ? 'Weak GPS' : 'Finding GPS', bad: 'GPS off' }[state]; }
+  paintHelp(root); paintPocket();
   const sig = `${R.splits.length}/${R.laps.length}`;
   if (root.dataset.sig && root.dataset.sig !== sig && runSheet && !runSheet.closed) { root.dataset.sig = sig; runSheet.update(); return; }
   root.dataset.sig = sig;
@@ -197,7 +214,7 @@ function paintRun(root) {
     // the dot is the smoothed position, so it sits on the line instead of jumping around it
     const at = R.paused ? null : R.flt && R.pts.length ? [R.flt.lat, R.flt.lon] : f ? [f.lat, f.lon] : null;
     map.classList.toggle('on', live.paint(map, R.pts.map(p => [p[1], p[2], p[4] || 0]), at, isLight()));
-    set('.rn-empty span', G.err || 'Finding you on the map…');
+    set('.rn-empty span', state === 'bad' ? 'No GPS, so no route' : 'Finding you on the map…');
     set('.map-note', live.note);
   }
 }
@@ -207,7 +224,7 @@ const creditHTML = `<a class="map-credit" href="https://www.openstreetmap.org/co
 
 export function openRunLive() {
   if (!R) return;
-  startGPS(); keepAwake();
+  startGPS(onFix); keepAwake(); screenAt = Date.now();
   const t = runType(R.type);
   const s = runSheet = sheet(sh => {
     const sec = movingSec();
@@ -217,6 +234,7 @@ export function openRunLive() {
       <div class="row between run-top"><button class="icon-btn" aria-label="Minimize" data-a="${A(() => sh.close())}">${icon('chevD', 22)}</button>
         <span class="pill">${esc(t.label)}</span><span class="rn-gps gps wait">GPS</span></div>
       <div class="rn-hero"><div class="rn-dist">${num(toU(R.dist / 1000), 2)}</div><div class="muted">${metric() ? 'kilometers' : 'miles'}</div></div>
+      <div class="gps-help"></div>
       <div class="rn-grid">
         <div><b class="rn-time">${fmtTime(sec)}</b><span>Time</span></div>
         <div><b class="rn-avg">${fmtPace(sec, R.dist / 1000)}</b><span>Avg pace /${distU()}</span></div>
@@ -233,14 +251,39 @@ export function openRunLive() {
         ${R.paused
         ? `<button class="run-btn ghost" data-a="${A(() => finishRun(sh))}">${icon('check', 22)}<span>Finish</span></button>
            <button class="run-btn go" data-a="${A(() => { R.pausedMs += Date.now() - R.pausedAt; R.paused = false; R.brk = true; saveRun(true); buzz(); sound('resume'); sh.update(); })}">${icon('play', 26)}<span>Resume</span></button>`
-        : `${t.laps ? `<button class="run-btn ghost" data-a="${A(() => { R.laps.push({ t: Math.round(movingSec()), d: R.dist }); saveRun(true); buzz(); sound('lap'); sh.update(); })}">${icon('timer', 22)}<span>Lap</span></button>` : ''}
+        : `<button class="run-btn ghost" data-a="${A(openPocket)}">${icon('lock', 22)}<span>Pocket</span></button>
+           ${t.laps ? `<button class="run-btn ghost" data-a="${A(() => { R.laps.push({ t: Math.round(movingSec()), d: R.dist }); saveRun(true); buzz(); sound('lap'); sh.update(); })}">${icon('timer', 22)}<span>Lap</span></button>` : ''}
            <button class="run-btn" data-a="${A(() => { R.paused = true; R.pausedAt = Date.now(); saveRun(true); buzz(); sound('pause'); sh.update(); })}">${icon('pause', 26)}<span>Pause</span></button>`}
       </div></div>`;
   }, { full: true, onClose: () => { runSheet = null; window.dispatchEvent(new Event('pf:render')); } });
   s.afterRender = () => paintRun(s.body);
   paintRun(s.body);
   clearInterval(runTick);
-  runTick = setInterval(() => { if (s.closed) { clearInterval(runTick); return; } paintRun(s.body); saveRun(); }, 1000);
+  let n = 0;
+  runTick = setInterval(() => { if (s.closed) { clearInterval(runTick); return; } checkGPS(); if (++n % 10 === 0 && !screenHeld()) keepAwake(); paintRun(s.body); saveRun(); }, 1000);
+}
+
+/** For a pocket: GPS needs the app on screen, so the screen stays on but black, and touches do nothing until you hold the button. */
+let pocket = null;
+function openPocket() {
+  if (pocket) return;
+  const el = pocket = document.createElement('div');
+  el.className = 'pocket';
+  el.innerHTML = '<div class="pk-now"><b class="pk-dist"></b><span class="pk-time"></span></div><button class="pk-hold"><i></i><span>Hold to unlock</span></button>';
+  const btn = el.querySelector('.pk-hold'); let hold = null;
+  const free = () => { clearTimeout(hold); btn.classList.remove('on'); };
+  btn.addEventListener('pointerdown', () => { btn.classList.add('on'); clearTimeout(hold); hold = setTimeout(() => { buzz(); closePocket(); }, 1200); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => btn.addEventListener(ev, free));
+  el.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+  el.addEventListener('contextmenu', e => e.preventDefault());
+  document.body.append(el); buzz(); paintPocket();
+}
+function closePocket() { pocket?.remove(); pocket = null; }
+function paintPocket() {
+  if (!pocket) return;
+  if (!activeRun()) return closePocket();
+  pocket.querySelector('.pk-dist').textContent = `${num(toU(R.dist / 1000), 2)} ${distU()}`;
+  pocket.querySelector('.pk-time').textContent = gpsState() === 'bad' ? 'GPS off. Unlock to see why' : fmtTime(movingSec());
 }
 
 async function finishRun(sh) {
@@ -266,7 +309,7 @@ async function finishRun(sh) {
 }
 function endRun() { R = null; live = null; localStorage.removeItem(RUN_KEY); stopGPS(); letSleep(); clearInterval(runTick); window.dispatchEvent(new Event('pf:render')); }
 // the app was closed or reloaded in the middle of a run: carry on recording without waiting for a tap
-if (activeRun() && !R.paused) { startGPS(); keepAwake(); }
+if (activeRun() && !R.paused) { startGPS(onFix); keepAwake(); }
 
 // =====================================================================
 // CARDIO MACHINES

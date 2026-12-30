@@ -45,7 +45,7 @@ export function feed(run, { t, lat, lon, acc, alt = null, altAcc = null }, { wal
   if (mark) p[4] = mark;
   if (!last || mark === 1) return { p, d: count && last && mark !== 1 ? metres(last[1], last[2], p[1], p[2]) : 0, dt: 0 };
   const d = metres(last[1], last[2], p[1], p[2]);
-  if (d < Math.max(4, Math.min(12, acc * 0.4)) && !mark) return null; // standing still
+  if (d < (acc > 40 ? acc : Math.max(4, Math.min(12, acc * 0.4))) && !mark) return null; // standing still
   return { p, d, dt: (t - last[0]) / 1000 };
 }
 

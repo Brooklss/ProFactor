@@ -1035,3 +1035,15 @@ input[type=date].input { min-height: 46px; }
 .snd-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .snd-list button { display: flex; align-items: center; gap: 9px; min-height: 42px; padding: 6px 12px; border-radius: 11px; background: var(--card2); font-size: 13.5px; font-weight: 650; text-align: left; line-height: 1.2; } .snd-list button:active { opacity: .6; } .snd-list svg { color: var(--muted); flex-shrink: 0; }
 .snd-card { padding: 14px; margin-bottom: 14px; } .snd-card p { margin: 4px 0 12px; } .snd-card > button { display: block; width: 100%; text-align: left; margin-top: 8px; padding: 11px 13px; border-radius: 12px; background: var(--bg); } .snd-card > button b { display: block; font-size: 15px; } .snd-card > button span { color: var(--muted); font-size: 13px; line-height: 1.4; }
 .snd-hint { margin: -6px 2px 8px; }
+
+/* GPS help, and the black screen for a pocket */
+.gps-card { margin: 0 0 14px; padding: 14px 16px; background: var(--card2); }
+.run-live .gps-card { background: var(--card); }
+.gps-card b { font-size: 15px; } .gps-card ol { margin: 8px 0 0; padding-left: 20px; } .gps-card p { margin: 6px 0 0; }
+.gps-card li, .gps-card p { font-size: 13.5px; line-height: 1.45; color: var(--muted); } .gps-card li + li { margin-top: 6px; }
+.gps-card .btn { margin-top: 12px; }
+.pocket { position: fixed; inset: 0; z-index: 200; background: #000; color: #8e8e93; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: calc(var(--safe-t) + 22vh) 24px calc(var(--safe-b) + 60px); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.pk-now { text-align: center; } .pk-now b { display: block; font-size: 44px; font-weight: 800; font-variant-numeric: tabular-nums; } .pk-now span { display: block; margin-top: 6px; font-size: 20px; font-variant-numeric: tabular-nums; }
+.pk-hold { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; width: 220px; height: 56px; border-radius: 99px; background: #1c1c1e; color: #aeaeb2; font-size: 15px; font-weight: 700; touch-action: none; }
+.pk-hold i { position: absolute; inset: 0; background: #48484a; transform: scaleX(0); transform-origin: left; transition: transform .15s; } .pk-hold span { position: relative; }
+.pk-hold.on i { transform: scaleX(1); transition: transform 1.2s linear; }

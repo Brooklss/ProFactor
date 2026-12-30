@@ -35,7 +35,7 @@ const lock = async () => { sh('input keyevent 3'); await sleep(700); sh('input k
 const peek = async name => { sh('input keyevent 224; cmd statusbar expand-notifications'); await sleep(1200); shot(name); sh('cmd statusbar collapse; input keyevent 223'); await sleep(500); };
 const unlock = async () => { sh('input keyevent 224'); await sleep(700); sh('wm dismiss-keyguard'); open(); await sleep(1500); };
 const notes = () => sh('dumpsys notification --noredact').split('NotificationRecord(').slice(1).filter(n => n.includes(`pkg=${PKG}`))
-  .map(n => ({ title: n.match(/android\.title=\w+ \((.*)\)/)?.[1] || '', text: n.match(/android\.text=\w+ \((.*)\)/)?.[1] || '', channel: n.match(/channel=(\w+)/)?.[1] || '' }));
+  .map(n => ({ title: n.match(/android\.title=\w+ \((.*)\)/)?.[1] || '', text: n.match(/android\.text=\w+ \((.*)\)/)?.[1] || '', channel: n.match(/channel=(\w+)/)?.[1] || '', at: Number(n.match(/mCreationTimeMs=(\d+)/)?.[1]) }));
 
 // ---------- the page inside the app ----------
 let ws, seq = 0; const calls = new Map();
@@ -155,13 +155,13 @@ await step('timer', async () => {
   await sleep(1500); shot('9-sounds');
   if (Number(sh('getprop ro.build.version.sdk')) >= 33) { await press('Turn on'); await tap(/permission_allow_button|^Allow$/); await sleep(1500); }
   await press('Test it with your phone locked');
+  const due = await page('return Date.now()') + 10000;
   await sleep(1500); await lock(); await sleep(2500);
   const n = notes().find(n => n.channel === 'going');
   check('counts down on the lock screen', !!n, n && `${n.title}: ${n.text}`);
   await peek('10-countdown');
-  check('says nothing too early', !notes().some(n => n.channel === 'cues'));
-  const at = Date.now(); await until('the alert', () => notes().some(n => n.channel === 'cues'), 12);
-  check('rings on time while locked', true, `${((Date.now() - at) / 1000).toFixed(1)} s after looking`);
+  const alert = await until('the alert', () => notes().find(n => n.channel === 'cues'), 15);
+  check('rings on time while locked', Math.abs(alert.at - due) < 1500, `${alert.at - due} ms late`);
   await peek('11-alert');
   await unlock(); await sleep(1500);
   check('clears it when you are back', !notes().length, JSON.stringify(notes()));
@@ -180,6 +180,9 @@ await step('back', async () => {
 await step('files', async () => {
   const m = await page(`const n = await import('/js/native.js'); return n.ask('save', { name: 'test.txt', type: 'text/plain', data: btoa('hello') })`);
   check('saves files to Downloads', m.where === 'Downloads' && sh('cat /sdcard/Download/test.txt') === 'hello', JSON.stringify(m));
+  await page(`(await import('/js/views/settings.js')).backupNow()`); await sleep(2000);
+  const kept = sh('cat /sdcard/Download/profactor-backup-*.json');
+  check('saves a backup', /"profile"/.test(kept) && !!JSON.parse(kept), `${kept.length} characters`);
   await page(`navigator.share({ title: 'T', files: [new File(['x'], 'a.png', { type: 'image/png' })] })`); await sleep(2500);
   check('opens the share menu', /mCurrentFocus=.*(Chooser|Resolver|intentresolver)/i.test(sh('dumpsys window'))); shot('12-share');
   sh('input keyevent 4'); await sleep(1000);
@@ -208,9 +211,13 @@ await step('push', async () => {
   const m = await page(`return (await import('/js/native.js')).ask('pushOn', { key: '${key.publicKey}' })`);
   check('signs up for reminders', /^https:\/\/fcm\.googleapis\.com\//.test(m.endpoint || ''), m.error || String(m.endpoint).slice(0, 50));
   if (!m.endpoint) return;
-  const r = await sendPush(key, m, { title: 'Hello', body: 'From the server', url: '/#today', tag: 'x' }, { urgency: 'high' });
-  await until('the reminder', () => notes().some(n => n.channel === 'news' && n.title === 'Hello'), 30);
-  check('a reminder arrives', true, JSON.stringify(r));
+  // a phone that has just been set up can take a while to connect to Google
+  const from = Date.now(), said = []; let got = false;
+  for (let i = 0; i < 4 && !got; i++) {
+    said.push(await sendPush(key, m, { title: `Hello ${i}`, body: 'From the server', url: '/#today', tag: 'x' }, { urgency: 'high' }));
+    got = await until('the reminder', () => notes().find(n => n.channel === 'news' && n.title.startsWith('Hello')), 25).catch(() => null);
+  }
+  check('a reminder arrives', !!got, `${got?.title}, Google said ${said}, ${Math.round((Date.now() - from) / 1000)} s`);
 });
 
 // ---------- the app people download, on the real website ----------

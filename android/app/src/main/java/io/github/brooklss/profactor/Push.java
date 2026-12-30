@@ -52,7 +52,7 @@ public class Push extends PushService {
     @Override public void onRegistrationFailed(FailedReason why, String instance) { Log.w("ProFactor", "push: " + why); MainActivity.pushAnswer(false); }
     @Override public void onUnregistered(String instance) { store(this).edit().clear().apply(); }
     @Override public void onMessage(PushMessage m, String instance) {
-        if (!m.getDecrypted()) return;
+        if (!m.getDecrypted()) { Log.w("ProFactor", "push: could not decrypt"); return; }
         try {
             JSONObject j = new JSONObject(new String(m.getContent(), StandardCharsets.UTF_8));
             Notes.news(this, j.optString("title", "ProFactor"), j.optString("body"), j.optString("url", "/#today"), j.optString("tag", "news"));

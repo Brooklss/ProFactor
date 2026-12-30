@@ -30,10 +30,10 @@ const tap = (re, sec = 15) => until(`button ${re}`, () => {
     sh(`input tap ${(x1 + x2) >> 1} ${(y1 + y2) >> 1}`); return true;
   }
 }, sec);
-const lock = async () => { sh('input keyevent 223'); await sleep(1500); };
-/** The lock screen, as you see it when you press the power button. */
-const peek = async name => { sh('input keyevent 224'); await sleep(1500); shot(name); sh('input keyevent 223'); await sleep(1000); };
-const unlock = async () => { sh('input keyevent 224'); await sleep(700); sh('wm dismiss-keyguard'); await sleep(1500); };
+const lock = async () => { sh('input keyevent 3'); await sleep(700); sh('input keyevent 223'); await sleep(1500); };
+/** Turns the screen on without opening the app, to see its notification. */
+const peek = async name => { sh('input keyevent 224; cmd statusbar expand-notifications'); await sleep(1200); shot(name); sh('cmd statusbar collapse; input keyevent 223'); await sleep(500); };
+const unlock = async () => { sh('input keyevent 224'); await sleep(700); sh('wm dismiss-keyguard'); open(); await sleep(1500); };
 const notes = () => sh('dumpsys notification --noredact').split('NotificationRecord(').slice(1).filter(n => n.includes(`pkg=${PKG}`))
   .map(n => ({ title: n.match(/android\.title=\w+ \((.*)\)/)?.[1] || '', text: n.match(/android\.text=\w+ \((.*)\)/)?.[1] || '', channel: n.match(/channel=(\w+)/)?.[1] || '' }));
 

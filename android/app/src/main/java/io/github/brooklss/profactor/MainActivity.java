@@ -313,12 +313,24 @@ public class MainActivity extends Activity {
     }
     private void pushOn(int id, String key) {
         if (!Notes.allowed(this)) { send(json("id", id, "notify", false)); return; }
-        pushId = id; pushKey = key;
+        pushId = id; pushKey = key; pushTries = 0;
         boolean can = Push.register(this, key);
         if (!can || Push.endpoint(this).length() > 0) { pushAnswer(can); return; }
         main.postDelayed(() -> { if (pushId == id) pushAnswer(false); }, 25000);
     }
     private String pushKey = "";
+    private int pushTries;
+    /** Google can be busy for a moment, such as while it updates itself. Then ask again a few times before giving up. */
+    static void pushFailed(boolean busy) {
+        MainActivity a = live;
+        if (a == null) return;
+        a.main.post(() -> {
+            int id = a.pushId;
+            if (id == 0) return;
+            if (!busy || a.pushTries >= 3) { pushAnswer(false); return; }
+            a.main.postDelayed(() -> { if (a.pushId == id) Push.register(a, a.pushKey); }, 3000L * ++a.pushTries);
+        });
+    }
     /** Google answered, or didn't. */
     static void pushAnswer(boolean ok) {
         MainActivity a = live;
@@ -327,7 +339,7 @@ public class MainActivity extends Activity {
             if (a.pushId == 0) return;
             try {
                 JSONObject j = ok ? Push.address(a, a.pushKey) : null;
-                if (j == null) j = new JSONObject().put("error", "This phone couldn’t sign up for reminders. Workout alerts still work.");
+                if (j == null) j = new JSONObject().put("error", Push.possible(a) ? "Google didn’t answer. Try again in a few minutes. Workout alerts still work." : "Reminders need Google Play services, which this phone doesn’t have. Workout alerts still work.");
                 a.send(j.put("id", a.pushId).put("notify", true).toString());
                 a.pushId = 0;
             } catch (JSONException e) { Log.w(TAG, "push", e); }

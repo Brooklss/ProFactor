@@ -29,10 +29,11 @@ public class Push extends PushService {
         if (!s.contains("endpoint") || !key.equals(s.getString("key", ""))) return null;
         return new JSONObject().put("endpoint", s.getString("endpoint", "")).put("p256dh", s.getString("p256dh", "")).put("auth", s.getString("auth", ""));
     }
+    static boolean possible(Context c) { return UnifiedPush.getDistributors(c).contains(c.getPackageName()); }
     /** Asks for an address; it arrives in onNewEndpoint. False if this phone can't have one. */
     static boolean register(Context c, String key) {
         try {
-            if (!UnifiedPush.getDistributors(c).contains(c.getPackageName())) return false;
+            if (!possible(c)) return false;
             if (!key.equals(store(c).getString("key", ""))) store(c).edit().clear().putString("key", key).apply();
             UnifiedPush.saveDistributor(c, c.getPackageName());
             UnifiedPush.register(c, ConstantsKt.INSTANCE_DEFAULT, null, key);
@@ -49,7 +50,7 @@ public class Push extends PushService {
         store(this).edit().putString("endpoint", e.getUrl()).putString("p256dh", e.getPubKeySet().getPubKey()).putString("auth", e.getPubKeySet().getAuth()).apply();
         MainActivity.pushAnswer(true);
     }
-    @Override public void onRegistrationFailed(FailedReason why, String instance) { Log.w("ProFactor", "push: " + why); MainActivity.pushAnswer(false); }
+    @Override public void onRegistrationFailed(FailedReason why, String instance) { Log.w("ProFactor", "push: " + why); MainActivity.pushFailed(why == FailedReason.NETWORK || why == FailedReason.INTERNAL_ERROR); }
     @Override public void onUnregistered(String instance) { store(this).edit().clear().apply(); }
     @Override public void onMessage(PushMessage m, String instance) {
         if (!m.getDecrypted()) { Log.w("ProFactor", "push: could not decrypt"); return; }

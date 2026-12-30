@@ -214,7 +214,9 @@ await step('sign in', async () => {
 
 await step('push', async () => {
   const key = loadVapid('', { get: () => null, set() { } });
-  const m = await page(`return (await import('/js/native.js')).ask('pushOn', { key: '${key.publicKey}' })`);
+  // Google's services crash and restart by themselves on some virtual phones. So try again after a while, as the app tells people to.
+  let m, tries = 0;
+  do { if (tries) { console.log('     ' + m.error); await sleep(60000); } m = await page(`return (await import('/js/native.js')).ask('pushOn', { key: '${key.publicKey}' })`); } while (!m.endpoint && ++tries < 5);
   check('signs up for reminders', /^https:\/\/fcm\.googleapis\.com\//.test(m.endpoint || ''), m.error || String(m.endpoint).slice(0, 50));
   if (!m.endpoint) return;
   // a phone that has just been set up can take a while to connect to Google

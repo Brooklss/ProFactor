@@ -43,7 +43,7 @@ jobs:
     timeout-minutes: 30
     strategy:
       fail-fast: false
-      matrix: { api: [31, 36] }
+      matrix: { api: [31, 36], part: [run, rest] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -51,22 +51,23 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: apk, path: out }
       - name: Start a phone (Android API ${{ matrix.api }})
+        env: { ANDROID_AVD_HOME: "${{ github.workspace }}/avd" }
         run: |
+          mkdir -p "$ANDROID_AVD_HOME" shots
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           sdk=$ANDROID_HOME/cmdline-tools/latest/bin image="system-images;android-${{ matrix.api }};google_apis;x86_64"
           (yes || true) | "$sdk/sdkmanager" --install emulator platform-tools "$image" > /dev/null
           echo no | "$sdk/avdmanager" create avd -n phone -k "$image" -d pixel_5
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back emulated -memory 4096 -cores 4 > emulator.log 2>&1 &
-          "$ANDROID_HOME/platform-tools/adb" wait-for-device
-          timeout 400 bash -c 'until [ "$("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 2; done'
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back emulated -memory 4096 -cores 4 > shots/emulator.log 2>&1 &
+          timeout 240 bash -c 'until [ "$("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 2; done' || { cat shots/emulator.log; exit 1; }
       - run: npm ci --omit=dev
       - name: Try the app
-        run: node android/test/phone.mjs
+        run: timeout 900 node android/test/phone.mjs ${{ matrix.part }}
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: "phone-${{ matrix.api }}", path: "shots" }
+        with: { name: "phone-${{ matrix.api }}-${{ matrix.part }}", path: "shots" }
 
   publish:
     if: github.event_name == 'workflow_dispatch' && inputs.publish

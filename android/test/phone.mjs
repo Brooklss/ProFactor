@@ -1,5 +1,5 @@
 // Tries the Android app on the phone that adb sees: a real run with the phone locked and the app closed, timers, notifications, files.
-// Needs out/debug.apk and out/ProFactor.apk. Screenshots go to shots/.
+// Needs out/debug.apk and out/ProFactor.apk. Screenshots go to shots/. `run` tries only the run, `rest` everything else.
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -16,7 +16,8 @@ const until = async (what, fn, sec = 20) => {
 };
 let bad = 0;
 const check = (name, ok, more = '') => { if (!ok) bad++; console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${more !== '' ? ` (${more})` : ''}`); };
-const step = async (name, fn) => { try { await fn(); } catch (e) { check(name, false, e.message.slice(0, 500)); shot('fail-' + name.replace(/\W+/g, '-')); } };
+const part = process.argv[2] || '';
+const step = async (name, fn) => { if (part && name !== 'opens' && (name === 'gps') !== (part === 'run')) return; try { await fn(); } catch (e) { check(name, false, e.message.slice(0, 500)); shot('fail-' + name.replace(/\W+/g, '-')); } };
 
 // ---------- what is on the phone's screen ----------
 const screen = () => { sh('uiautomator dump /sdcard/ui.xml'); return sh('cat /sdcard/ui.xml'); };

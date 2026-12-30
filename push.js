@@ -68,6 +68,15 @@ export function awayTimers(push) {
   return { clear, set(user, cues) { clear(user); timers.set(user, cues.map(c => setTimeout(() => push(user, c), c.in * 1000))); } };
 }
 
+/** Google can say a phone is gone for the first seconds after it signed up. So for a new one, ask again before believing it. */
+export async function patiently(send, isNew, waits = [4000, 8000, 15000]) {
+  let st = await send();
+  for (const ms of waits) {
+    if (!isNew || (st !== 404 && st !== 410)) break;
+    await new Promise(r => setTimeout(r, ms)); st = await send();
+  }
+  return st;
+}
 /** Send one push. Resolves to the HTTP status (201 = queued, 404/410 = subscription is gone). */
 export async function sendPush(vapid, sub, data, { subject = 'mailto:noreply@profactor.app', ttl = 86400, urgency = 'normal', topic } = {}) {
   const body = encrypt(JSON.stringify(data), sub.p256dh, sub.auth);

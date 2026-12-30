@@ -9,7 +9,7 @@ import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { openDB } from './db.js';
 import Anthropic from '@anthropic-ai/sdk';
-import { loadVapid, sendPush, awayCues, awayTimers } from './push.js';
+import { loadVapid, sendPush, patiently, awayCues, awayTimers } from './push.js';
 import { AI_PROMPT, AI_SYSTEM, GEM_SCHEMA, cleanAI } from './lib/food-ai.js';
 import { applyHealth, dayNutrition } from './lib/health.js';
 
@@ -770,7 +770,7 @@ async function notify(userId, kind, msg, opts = {}) {
   let ok = 0;
   await Promise.all(subs.map(async s => {
     try {
-      const st = await sendPush(VAPID, s, { tag: kind, url: '/#today', ...msg }, { ttl: opts.ttl ?? 86400, urgency: opts.urgency || 'normal', topic: opts.topic });
+      const st = await patiently(() => sendPush(VAPID, s, { tag: kind, url: '/#today', ...msg }, { ttl: opts.ttl ?? 86400, urgency: opts.urgency || 'normal', topic: opts.topic }), Date.now() - s.created < 6e5);
       if (st === 404 || st === 410) db.prepare('DELETE FROM push_subs WHERE endpoint = ?').run(s.endpoint);
       else if (st < 300) ok++;
       else console.warn('push', kind, st);

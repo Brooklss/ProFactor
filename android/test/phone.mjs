@@ -119,16 +119,21 @@ await step('gps', async () => {
 
   // swiping the app away closes the page. The service goes on and the page catches up later.
   await unlock();
-  sh('input keyevent 187'); await sleep(2500);
-  const [W, H] = sh('wm size').match(/(\d+)x(\d+)/).slice(1).map(Number);
-  sh(`input swipe ${W >> 1} ${Math.round(H * 0.45)} ${W >> 1} 1 300`); await sleep(2500);
-  const open_ = () => /ActivityRecord\{[^}]*profactor/.test(sh('dumpsys activity activities'));
-  if (open_()) { shot('fail-swipe'); const l = sh('am stack list'), id = l.match(/taskId=(\d+): io\.github\.brooklss/)?.[1]; if (!id) console.log(l.slice(0, 1500)); if (id) sh(`am stack remove ${id}`); await sleep(1500); } // what the swipe does
-  const gone = !open_(); ws?.close(); ws = null;
-  check('the app can be swiped away', gone);
+  await page('window.sameWindow = true');
+  sh('input keyevent 187'); await sleep(3000);
+  const [W, H] = sh('wm size').match(/(\d+)x(\d+)/).slice(1).map(Number), x = W >> 1, open_ = () => /ActivityRecord\{[^}]*profactor/.test(sh('dumpsys activity activities'));
+  const y = [0.55, 0.5, 0.42, 0.3, 0.15, 0.02].map(k => Math.round(H * k));
+  sh(`input motionevent DOWN ${x} ${y[0]}; ${y.slice(1).map(v => `input motionevent MOVE ${x} ${v}`).join('; ')}; input motionevent UP ${x} ${y[5]}`);
+  await until('closing', () => !open_(), 6).catch(() => { });
+  if (open_()) { // what the swipe does
+    shot('fail-swipe'); const l = sh('am stack list'), id = l.match(/taskId=(\d+): io\.github\.brooklss/)?.[1];
+    console.log('     swipe did nothing, so by command:', id, id ? sh(`am stack remove ${id} 2>&1`) : l.slice(0, 1200));
+  }
+  ws?.close(); ws = null;
   const c = walked; await sleep(30000);
   open(); await connect(); await sleep(4000);
-  const d = await run();
+  const d = await run(), gone = !(await page('return !!window.sameWindow'));
+  check('the app can be swiped away', gone);
   check('tracks with the app closed', gone && d.dist - b.dist > (walked - c) * 0.8 && Math.abs(d.dist - walked) < walked * 0.12, `${Math.round(d.dist)} of ${Math.round(walked)} m, longest gap ${Math.round(d.gap / 1000)} s`);
 
   // some phones close apps to save battery. Android starts the service again and it goes on by itself.

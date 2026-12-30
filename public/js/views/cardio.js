@@ -105,7 +105,7 @@ const G = { weather: null, wxBusy: false };
 let runSheet = null, runTick = null, lastSave = 0;
 // iPhone and Android stop GPS for a web app you leave, so say so before too much of the run is missed
 whenAway(() => (!inApp && activeRun() && !R.paused ? [{ at: Date.now() + 20000, title: 'Your run isn’t being tracked', body: 'GPS stops while ProFactor isn’t on screen. Open it to carry on.', url: '/#train' }] : []));
-const saveRun = (force) => { if (!R) return; if (force || Date.now() - lastSave > 4000) { lastSave = Date.now(); try { localStorage.setItem(RUN_KEY, JSON.stringify(R)); } catch { } } };
+const saveRun = (force) => { if (!R || gps.more) return; if (force || Date.now() - lastSave > 4000) { lastSave = Date.now(); try { localStorage.setItem(RUN_KEY, JSON.stringify(R)); } catch { } } };
 export const activeRun = () => (R && !R.done ? R : null);
 const movingSec = (now = Date.now()) => R ? Math.max(0, (now - R.start - R.pausedMs - (R.paused ? now - R.pausedAt : 0)) / 1000) : 0;
 
@@ -194,7 +194,8 @@ function beginRun(type) {
   openRunLive();
 }
 
-function refreshRun() { if (gps.more) return; keepTracking(); if (runSheet && !runSheet.closed && !document.hidden) (activeRun() ? paintRun : paintSetup)(runSheet.body); }
+let caughtUp = false; // the app handed over a stretch it recorded without us
+function refreshRun() { if (gps.more) { caughtUp = true; return; } if (caughtUp) { caughtUp = false; saveRun(true); } keepTracking(); if (runSheet && !runSheet.closed && !document.hidden) (activeRun() ? paintRun : paintSetup)(runSheet.body); }
 function currentPace() {
   if (!R || R.pts.length < 2) return null;
   const now = R.pts[R.pts.length - 1][0];

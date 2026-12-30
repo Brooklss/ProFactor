@@ -1,4 +1,6 @@
 // Small shared helpers: DOM, formatting, dates, units.
+// iPhones before iOS 15.4 and Android phones with an old browser don't have this one, and showed an empty screen
+if (![].at) for (const T of [Array, String]) Object.defineProperty(T.prototype, 'at', { value(i) { return this[i < 0 ? this.length + i : i]; }, configurable: true, writable: true });
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 

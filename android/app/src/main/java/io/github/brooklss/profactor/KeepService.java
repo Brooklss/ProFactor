@@ -4,6 +4,7 @@ import android.app.Notification;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.Handler;
@@ -24,21 +25,26 @@ public class KeepService extends Service {
     }
     private static final long HOURS_6 = 6 * 3600 * 1000L;
     private static KeepService live;
-    private static boolean starting, run;
+    private static boolean starting, run, died;
     private static String runTitle = "", runText = "";
     private static final ArrayList<Cue> cues = new ArrayList<>();
 
     private final Handler clock = new Handler(Looper.getMainLooper());
     private PowerManager.WakeLock awake;
+    private int shown = -1; // what Android was told this is for
 
     static boolean running() { return run; }
     static void track(Context c, boolean on, String title, String text) {
+        SharedPreferences s = c.getSharedPreferences("app", MODE_PRIVATE);
+        if (on && !run && s.contains("run")) died = true;
         boolean news = on != run || !title.equals(runTitle);
         run = on; runTitle = title; runText = text;
-        if (news) c.getSharedPreferences("app", MODE_PRIVATE).edit().putString("run", on ? title : null).apply();
+        if (news) s.edit().putString("run", on ? title : null).apply();
         Gps.it.keep(c, on);
         update(c);
     }
+    /** Did the phone close the app in the middle of the run? Says so once. */
+    static boolean died() { boolean d = died && run; died = false; return d; }
     /** Everything the timers still have to say while the app is away, in order. An empty list when it is back. */
     static void setCues(Context c, ArrayList<Cue> list) {
         cues.clear(); cues.addAll(list);
@@ -63,7 +69,7 @@ public class KeepService extends Service {
     @Override public int onStartCommand(Intent i, int flags, int id) {
         if (i == null && !run) { // Android closed the whole app to free memory, and started this again: carry on with the run
             String title = getSharedPreferences("app", MODE_PRIVATE).getString("run", null);
-            if (title != null) { run = true; runTitle = title; runText = ""; Gps.it.keep(this, true); Gps.it.start(this); }
+            if (title != null) { run = died = true; runTitle = title; runText = ""; Gps.it.keep(this, true); Gps.it.start(this); }
         }
         show(); // Android wants the notification within seconds, also if it is over already
         refresh();
@@ -85,10 +91,12 @@ public class KeepService extends Service {
     private void show() {
         Cue c = cues.isEmpty() ? null : cues.get(0);
         Notification n = Notes.going(this, tracking(this) ? runTitle : null, runText, c);
+        int kind = Build.VERSION.SDK_INT < 29 ? 0 : (tracking(this) ? ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION : 0)
+                | (Build.VERSION.SDK_INT >= 34 && (c != null || !tracking(this)) ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : 0);
+        if (kind == shown) { Notes.update(this, n); return; }
         try {
-            if (Build.VERSION.SDK_INT >= 34) startForeground(Notes.GOING, n, (tracking(this) ? ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION : 0) | (c != null || !tracking(this) ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : 0));
-            else if (Build.VERSION.SDK_INT >= 29) startForeground(Notes.GOING, n, tracking(this) ? ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION : 0);
-            else startForeground(Notes.GOING, n);
+            if (Build.VERSION.SDK_INT >= 29) startForeground(Notes.GOING, n, kind); else startForeground(Notes.GOING, n);
+            shown = kind;
         } catch (RuntimeException e) { Log.w("ProFactor", "not allowed to keep going", e); }
     }
 }

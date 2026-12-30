@@ -157,7 +157,10 @@ async function start() {
     setConfig(cfg); setFriendsConfig(cfg); setPushKey(cfg.pushKey);
   } catch { /* offline: use the saved config */ }
   await handleGoogleReturn().catch(() => { });
-  if (inApp) { const m = await hello(); if (m.link) openLink(m.link); }
+  if (inApp) {
+    const m = await hello(); if (m.link) openLink(m.link);
+    if (m.died) toast('Your phone closed ProFactor during your run, so a part may be missing. Set its battery use to Unrestricted.', () => say('settings', { page: 'app' }), { label: 'Settings', ms: 12000 });
+  }
   if (getAuth()) { syncTz(); healPush(); sync(); }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     const hadController = !!navigator.serviceWorker.controller;

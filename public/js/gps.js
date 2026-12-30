@@ -88,7 +88,7 @@ export function checkGPS(now = Date.now()) {
   const quiet = now - heard;
   if (quiet > 15000 && !gps.problem) { gps.problem = 'searching'; tell(null); }
   // a permission question may still be on the screen before the first fix, so wait longer then
-  if (now - Math.max(heard, began) > (ever ? 20000 : 60000)) {
+  if (now - Math.max(heard, began) > (inApp ? 90000 : ever ? 20000 : 60000)) {
     began = now;
     if (inApp) return say('gps', { on: true, since: gps.fix?.t || 0, quiet: true });
     const old = watch; watch = listen(); navigator.geolocation.clearWatch(old);

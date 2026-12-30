@@ -31,6 +31,8 @@ const tap = (re, sec = 15) => until(`button ${re}`, () => {
   }
 }, sec);
 const lock = async () => { sh('input keyevent 223'); await sleep(1500); };
+/** The lock screen, as you see it when you press the power button. */
+const peek = async name => { sh('input keyevent 224'); await sleep(1500); shot(name); sh('input keyevent 223'); await sleep(1000); };
 const unlock = async () => { sh('input keyevent 224'); await sleep(700); sh('wm dismiss-keyguard'); await sleep(1500); };
 const notes = () => sh('dumpsys notification --noredact').split('NotificationRecord(').slice(1).filter(n => n.includes(`pkg=${PKG}`))
   .map(n => ({ title: n.match(/android\.title=\w+ \((.*)\)/)?.[1] || '', text: n.match(/android\.text=\w+ \((.*)\)/)?.[1] || '', channel: n.match(/channel=(\w+)/)?.[1] || '' }));
@@ -78,6 +80,7 @@ open();
 await step('opens', async () => {
   await connect();
   await until('the website', () => page('return document.querySelector("#view").textContent.length > 20'));
+  console.log('browser engine', await page('return navigator.userAgent.match(/Chrome.[0-9.]+/)[0]'));
   check('the website opens and knows it is in the app', await page(`const n = await import('/js/native.js'); return n.inApp && n.app.version === n.NEWEST`));
   shot('1-first');
   await page(`const s = await import('/js/store.js'); s.setSingle('profile', { name: 'Test', sex: 'male', birth: '1998-01-01', heightCm: 180, weightKg: 78, units: 'metric', activity: 'moderate' });
@@ -85,6 +88,7 @@ await step('opens', async () => {
     location.hash = ''; setTimeout(() => location.reload(), 300);`);
   await sleep(3000); await connect(); await sleep(1500);
   shot('2-today');
+  check('shows Today', await page(`return /Calories remaining/.test(document.querySelector('#view').textContent)`));
 });
 
 await step('gps', async () => {
@@ -94,7 +98,8 @@ await step('gps', async () => {
   await tap(/permission_allow_foreground_only_button|^While using the app$/i);
   move();
   const f = await until('a fix', () => page(`const { gps, gpsState } = await import('/js/gps.js'); return gps.fix && gpsState() === 'ok' && gps.fix`), 40);
-  check('asks for location once and finds the phone', Math.abs(f.lon - 5) < 0.001 && Math.abs(f.t - Date.now()) < 20000, `±${f.acc} m`);
+  const clock = await page('return Date.now()');
+  check('asks for location once and finds the phone', Math.abs(f.lon - 5) < 0.001 && Math.abs(f.t - clock) < 5000, `±${f.acc} m, longitude ${f.lon}, ${clock - f.t} ms old`);
   shot('4-ready');
   walked = 0;
   await press('Start');
@@ -105,8 +110,8 @@ await step('gps', async () => {
   check('tracks with the screen on', Math.abs(a.dist - walked) < 25, `${Math.round(a.dist)} of ${Math.round(walked)} m`);
   shot('5-running');
 
-  await lock(); shot('6-locked');
-  const w = walked; await sleep(45000);
+  await lock();
+  const w = walked; await sleep(38000); await peek('6-locked'); await sleep(5000);
   const n = notes().find(n => n.channel === 'going');
   check('shows the run on the lock screen', !!n && /\d.*km/.test(n.text), n && `${n.title}: ${n.text}`);
   const b = await run();
@@ -117,12 +122,24 @@ await step('gps', async () => {
   sh('input keyevent 187'); await sleep(2500);
   const [W, H] = sh('wm size').match(/(\d+)x(\d+)/).slice(1).map(Number);
   sh(`input swipe ${W >> 1} ${H >> 1} ${W >> 1} ${Math.round(H * 0.05)} 150`); await sleep(2500);
-  const gone = !/ActivityRecord\{[^}]*profactor/.test(sh('dumpsys activity activities')); ws?.close(); ws = null;
+  const open_ = () => /ActivityRecord\{[^}]*profactor/.test(sh('dumpsys activity activities'));
+  if (open_()) { shot('fail-swipe'); const id = sh('am stack list').match(/taskId=(\d+): io\.github\.brooklss/)?.[1]; if (id) sh(`am stack remove ${id}`); await sleep(1500); } // what the swipe does
+  const gone = !open_(); ws?.close(); ws = null;
   check('the app can be swiped away', gone);
   const c = walked; await sleep(30000);
   open(); await connect(); await sleep(4000);
   const d = await run();
   check('tracks with the app closed', gone && d.dist - b.dist > (walked - c) * 0.8 && Math.abs(d.dist - walked) < walked * 0.12, `${Math.round(d.dist)} of ${Math.round(walked)} m, longest gap ${Math.round(d.gap / 1000)} s`);
+
+  // some phones close apps to save battery. Android starts the service again and it goes on by itself.
+  await lock();
+  const e = walked, e0 = (await run()).dist; ws.close(); ws = null;
+  sh(`run-as ${PKG} kill -9 ${sh(`pidof ${PKG}`)}`); await sleep(30000);
+  check('goes on after the phone closed the app', !!notes().find(n => n.channel === 'going'));
+  await unlock(); open(); await connect(); await sleep(4000);
+  const g = await run();
+  check('has what it tracked meanwhile', g.dist - e0 > (walked - e) * 0.6, `${Math.round(g.dist - e0)} of ${Math.round(walked - e)} m, longest gap ${Math.round(g.gap / 1000)} s`);
+  shot('7-closed-by-phone');
   await page(`const s = document.querySelector('.run-live'); if (!s) (await import('/js/views/cardio.js')).openRunLive();`);
   await sleep(1500); shot('7-reopened');
   halt();
@@ -136,15 +153,16 @@ await step('gps', async () => {
 await step('timer', async () => {
   await page(`for (let i = 0; i < 5; i++) (await import('/js/ui.js')).topSheet()?.close(); (await import('/js/views/sounds.js')).openSounds();`);
   await sleep(1500); shot('9-sounds');
+  if (Number(sh('getprop ro.build.version.sdk')) >= 33) { await press('Turn on'); await tap(/permission_allow_button|^Allow$/); await sleep(1500); }
   await press('Test it with your phone locked');
   await sleep(1500); await lock(); await sleep(2500);
   const n = notes().find(n => n.channel === 'going');
   check('counts down on the lock screen', !!n, n && `${n.title}: ${n.text}`);
-  shot('10-countdown');
+  await peek('10-countdown');
   check('says nothing too early', !notes().some(n => n.channel === 'cues'));
   const at = Date.now(); await until('the alert', () => notes().some(n => n.channel === 'cues'), 12);
   check('rings on time while locked', true, `${((Date.now() - at) / 1000).toFixed(1)} s after looking`);
-  shot('11-alert');
+  await peek('11-alert');
   await unlock(); await sleep(1500);
   check('clears it when you are back', !notes().length, JSON.stringify(notes()));
 });

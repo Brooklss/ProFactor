@@ -9,7 +9,6 @@ import android.content.ContentValues;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
-import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.net.Uri;
@@ -101,7 +100,8 @@ public class MainActivity extends Activity {
                 return WindowInsets.CONSUMED;
             });
         }
-        link = linkOf(getIntent());
+        // reopened from the recent apps, Android hands over the old link again
+        link = saved == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0 ? linkOf(getIntent()) : null;
         try { makePage(); } catch (RuntimeException e) { Log.e(TAG, "no WebView", e); web = null; }
         if (web == null) { trouble("Update Android System WebView in the Play Store, then open ProFactor again.", null); return; }
         ProgressBar p = new ProgressBar(this);
@@ -209,7 +209,6 @@ public class MainActivity extends Activity {
             getWindow().getDecorView().setSystemUiVisibility(dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         }
     }
-    @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); }
 
     // ---------- talking with the page ----------
     private void send(String json) { if (page != null) try { page.postMessage(json); } catch (RuntimeException e) { Log.w(TAG, "page is gone", e); } }
@@ -247,7 +246,7 @@ public class MainActivity extends Activity {
     }
     private void hello(int id) {
         ready = true;
-        send(json("id", id, "notify", Notes.allowed(this), "blocked", blocked(), "push", Push.endpoint(this), "link", link == null ? "" : link));
+        send(json("id", id, "notify", Notes.allowed(this), "blocked", blocked(), "push", Push.endpoint(this), "link", link == null ? "" : link, "died", KeepService.died()));
         link = null;
     }
     private void screen(boolean on) { if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); }

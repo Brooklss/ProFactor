@@ -50,6 +50,7 @@ final class Notes {
     static void cue(Context c, KeepService.Cue q) {
         manager(c).notify(CUE, make(c, "cues", q.title, q.body, q.url).setAutoCancel(true).setCategory(Notification.CATEGORY_ALARM).setTimeoutAfter(20 * 60000).build());
     }
+    static void update(Context c, Notification going) { manager(c).notify(GOING, going); }
     static void clearCue(Context c) { manager(c).cancel(CUE); }
     static void news(Context c, String title, String body, String url, String tag) {
         manager(c).notify(tag, NEWS, make(c, "news", title, body, url).setAutoCancel(true).build());

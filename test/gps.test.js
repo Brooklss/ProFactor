@@ -71,3 +71,12 @@ test('every problem comes with the right steps for the phone', () => {
   assert.match(gpsHelp('blocked', IPHONE + ' Instagram 350.0').steps[0], /Safari/);
   assert.equal(gpsHelp('', IPHONE), null);
 });
+
+test('the Android app points to its own settings, never to Chrome', () => {
+  const app = ANDROID.replace('Chrome/143', 'Version/4.0 Chrome/143').replace('Pixel 9)', 'Pixel 9; wv)') + ' ProFactorApp/1';
+  for (const [problem, fix] of [['blocked', 'app'], ['vague', 'app'], ['off', 'location']]) {
+    const h = gpsHelp(problem, app, 5);
+    assert.equal(h.fix, fix); assert.ok(h.label && h.steps.length); assert.ok(!/Chrome|inside another app/.test(h.title + h.steps.join()));
+  }
+  assert.match(gpsHelp('blocked', app.replace(' ProFactorApp/1', ''), 5).title, /doesn’t work in here/);
+});

@@ -95,8 +95,10 @@ final class Gps implements LocationListener {
         long now = SystemClock.elapsedRealtime();
         if (LocationManager.GPS_PROVIDER.equals(l.getProvider())) { if (l.getAccuracy() <= 30) satellite = now; }
         else if (satellite > 0 && now - satellite < 10000) return; // two sources at once would make the route jump between them
-        // the time on a fix comes from the satellites or the phone, and either can be wrong. How long ago it was made can't.
-        long t = System.currentTimeMillis() - (SystemClock.elapsedRealtimeNanos() - l.getElapsedRealtimeNanos()) / 1000000;
+        // The time on a fix comes from the satellites or the phone, and either can be wrong. How long ago it was made is better, if it
+        // makes sense: some phones fill in nonsense there too, and then it is from just now.
+        long age = (SystemClock.elapsedRealtimeNanos() - l.getElapsedRealtimeNanos()) / 1000000;
+        long t = System.currentTimeMillis() - (age >= 0 && age < 600000 ? age : 0);
         String fix = "[" + t + "," + l.getLatitude() + "," + l.getLongitude() + "," + Math.round(l.getAccuracy() * 10) / 10.0 + ","
                 + (l.hasAltitude() ? Math.round(l.getAltitude() * 10) / 10.0 : "null") + "," + (l.hasVerticalAccuracy() ? Math.round(l.getVerticalAccuracyMeters() * 10) / 10.0 : "null") + "]";
         if (keeping) {

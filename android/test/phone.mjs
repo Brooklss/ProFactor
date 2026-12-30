@@ -134,7 +134,7 @@ await step('gps', async () => {
   // some phones close apps to save battery. Android starts the service again and it goes on by itself.
   await lock();
   const e = walked, e0 = (await run()).dist; ws.close(); ws = null;
-  sh(`run-as ${PKG} kill -9 ${sh(`pidof ${PKG}`)}`); await sleep(30000);
+  sh(`su 0 kill -9 ${sh(`pidof ${PKG}`)}`); await sleep(30000);
   check('goes on after the phone closed the app', !!notes().find(n => n.channel === 'going'));
   await unlock(); open(); await connect(); await sleep(4000);
   const g = await run();

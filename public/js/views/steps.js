@@ -17,9 +17,7 @@ export function openPhoneSteps() {
     const connect = way => async () => {
       if (asking) return;
       asking = true;
-      const was = phone.on;
       await connectSteps(way).finally(() => { asking = false; });
-      if (phone.on && !was) toast('Your steps are connected');
     };
     const big = (label, fn) => `<button class="btn block big mt" data-a="${A(fn)}">${label}</button>`;
     const ghost = (label, fn) => `<button class="btn ghost block mt" data-a="${A(fn)}">${label}</button>`;

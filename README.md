@@ -45,7 +45,7 @@ A personal nutrition coach + VO2 max trainer + friend challenges, built as an in
 - Challenges with invite codes: points, logging streak, protein days, calorie adherence, weight loss %, weight gain %, steps, water, strength workouts, lifting volume, HIIT sessions, cardio minutes, VO2 max gain
 - Leaderboards, streaks, chat and cheers. Only daily summaries are shared, never food diaries
 
-**Calories from activity**: each cardio session raises that day's target, and with Apple Health connected so do steps above your usual (slow days even out the next day). Usual cardio and walking are already in the learned burn, a run's steps count as cardio only, and a session recorded by both the watch and ProFactor counts once.
+**Calories from activity**: each cardio session raises that day's target, and with Apple Health or the Android app connected so do steps above your usual (slow days even out the next day). Usual cardio and walking are already in the learned burn, a run's steps count as cardio only, and a session recorded by both the watch and ProFactor counts once.
 
 **Also**: water, steps, body measurements, body fat, progress photos (stay on device), fasting timer, badges, dark/light theme, JSON backup/import, CSV export, works offline.
 
@@ -88,9 +88,11 @@ To move existing data, put the two `TURSO_…` lines in this PC's `.env` and run
 
 [Download ProFactor.apk](https://github.com/Brooklss/ProFactor/releases/latest/download/ProFactor.apk) (Android 8 or newer).
 
-The app in `android/` opens the live website in a window of its own and adds what a web page can't do: GPS with the phone locked, rest and interval timers that ring on time, reminders, a share menu and saving files. A change to the website is in the app straight away, so a new version is only needed when something in `android/` changes.
+The app in `android/` opens the live website in a window of its own and adds what a web page can't do: GPS with the phone locked, rest and interval timers that ring on time, reminders, a share menu, saving files, and steps. A change to the website is in the app straight away, so a new version is only needed when something in `android/` changes.
 
-GitHub builds it and tries it on two virtual phones (`.github/workflows/android.yml`): a run with the phone locked and the app closed, a timer, a reminder, the camera. To publish a version, raise `versionCode` and `versionName` in `android/app/build.gradle` and `NEWEST` in `public/js/native.js`, then run that workflow with *publish* on. The signing key is in the repository's Actions secrets, `ANDROID_KEYSTORE` and `ANDROID_KEYSTORE_PASSWORD`. Keep a copy of it: an app signed with another key can't update this one.
+Steps come from Health Connect, which is part of Android 14 and newer and has the counts of watches and other apps, or from the phone's own counter where there is no Health Connect. The app reads them each time it is opened and saves them the way the iPhone Shortcut does (`Steps.kt`, `public/js/steps.js`).
+
+GitHub builds it and tries it on two virtual phones (`.github/workflows/android.yml`): a run with the phone locked and the app closed, a timer, a reminder, the camera, and steps from a stand-in watch app. To publish a version, raise `versionCode` and `versionName` in `android/app/build.gradle` and `NEWEST` in `public/js/native.js`, then run that workflow with *publish* on. The signing key is in the repository's Actions secrets, `ANDROID_KEYSTORE` and `ANDROID_KEYSTORE_PASSWORD`. Keep a copy of it: an app signed with another key can't update this one.
 
 ## Environment variables
 

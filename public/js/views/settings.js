@@ -8,11 +8,12 @@ import { openGoal } from './goal.js';
 import { authHTML, signOut, showRecovery, startGoogle } from './friends.js';
 import { openImport } from './import.js';
 import { openHealth, usesHealth } from './health.js';
+import { phoneStepsLabel } from './steps.js';
 import { openStepCals, activityLabel } from './stepcal.js';
 import { openSounds, soundsLabel } from './sounds.js';
 import { pushStatus, enablePush, disablePush, testPush, syncTz, NOTIFY_WHERE } from '../push.js';
 import { inApp } from '../native.js';
-import { wantsApp, oldApp, openAndroidApp } from './android.js';
+import { wantsApp, oldApp, onAndroid, openAndroidApp } from './android.js';
 
 const acct = { me: null, at: 0 };
 export function openSettings() {
@@ -60,7 +61,7 @@ export function openSettings() {
         <div class="row-btn">${icon('users', 18)}<span class="grow">Post to my feed<br><span class="muted small">${set.shareWorkouts !== false ? 'Friends see your workouts, cardio, wins and routines' : 'Off: nothing is posted and your profile is private'}</span></span><input type="checkbox" class="toggle" ${set.shareWorkouts !== false ? 'checked' : ''} data-ch="${A(el => setFeedOn(el.checked, sh))}"></div>` : ''}
 
       <div class="section-label">Connections</div>
-      ${row('heart', 'Connect Apple Health', usesHealth() ? 'Connected' : '', openHealth)}
+      ${onAndroid() ? row('walk', 'Steps from your phone', phoneStepsLabel(), openHealth) : row('heart', 'Connect Apple Health', usesHealth() ? 'Connected' : '', openHealth)}
 
       <div class="section-label">Data</div>
       ${backupCardHTML(sh)}

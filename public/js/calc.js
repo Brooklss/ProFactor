@@ -449,7 +449,7 @@ export function activityCals(date = today()) {
 
 // ---------- calories from steps ----------
 // What you burn is learned from your food and weight, so your usual walking is already in it. Only steps above or below
-// that usual change a day's calories. Extra steps add calories the same day, as they arrive from Apple Health; what's only
+// that usual change a day's calories. Extra steps add calories the same day, as they arrive from the phone; what's only
 // known once the day is over (a slow day, or steps that arrived the next morning) goes onto the next day.
 const STEP_MIN = 500; // fewer than this and the phone was probably left at home
 const STEP_DAYS = 5, STEP_WARM = 14;
@@ -516,7 +516,7 @@ export function stepCals(date = today()) {
     return { kcal: now + carry, today: now, carry, usual: Math.round(usualOn(date) / 100) * 100, steps: w ? w.n : null, before: carry && wy ? wy.n : null, foot: w ? Math.min(w.n, foot(date, w.at)) : 0, beforeFoot: carry && wy ? Math.min(wy.n, foot(y)) : 0, per1000: per * 1000 };
   });
 }
-/** Newest day with steps from Apple Health, or null. */
+/** Newest day with steps from the phone (Apple Health, Health Connect), or null. */
 export const lastHealthSteps = () => Object.keys(S().steps).filter(d => healthSteps(d)).sort().pop() || null;
 
 export function checkinDue() {

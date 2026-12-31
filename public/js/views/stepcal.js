@@ -6,20 +6,24 @@ import { esc, num, r0, today, addDays, dayDiff, prettyDate } from '../util.js';
 import { stepCals, activityCals, targetsOn, baseTargetsOn, recommendTargets, latestCheckin, lastHealthSteps } from '../calc.js';
 import { goalLabel } from '../goals.js';
 import { openHealth } from './health.js';
+import { onAndroid } from './android.js';
+import { stepSource } from '../steps.js';
 
 const sgn = n => `${n > 0 ? '+' : n < 0 ? '−' : ''}${num(Math.abs(n))}`;
 const manual = () => S().plan?.program === 'manual';
 const stepsOn = () => S().settings.stepCals !== false;
 const cardioOn = () => S().settings.cardioCals !== false;
-/** Days since steps last arrived from Apple Health (null if they never have). */
+/** Days since steps last arrived from the phone (null if they never have). */
 const quiet = () => { const l = lastHealthSteps(); return l ? dayDiff(l, today()) : null; };
 
-/** Short state of the steps part, for the Apple Health screen. */
+/** Steps come from an Android phone. On a computer, the last ones tell. */
+const android = () => onAndroid() || !!S().steps[lastHealthSteps()]?.source;
+/** Short state of the steps part, for the screen where steps are connected. */
 export function stepCalsLabel() {
   if (manual()) return 'Coached only';
   if (!stepsOn()) return 'Off';
   const q = quiet();
-  if (q == null) return 'Needs Apple Health';
+  if (q == null) return android() ? 'Not connected' : 'Needs Apple Health';
   const k = stepCals();
   return k?.learning ? `Learning ${k.have}/${k.need} days` : q > 2 ? 'No new steps' : 'On';
 }
@@ -72,7 +76,7 @@ export function openStepCals(parent, date = today()) {
       ${shift ? row('Calorie shifting', `${sgn(shift)} kcal`) : ''}
       ${c?.usual ? row('Usual cardio', `${sgn(-c.usual)} kcal`, 'your daily average, taken out so each session counts in full on its day') : ''}
       ${c ? (c.sessions.length ? c.sessions.map(({ w, net }) => row(esc(w.name || 'Cardio'), `${sgn(Math.round(net / 10) * 10) || '0'} kcal`, `${num(r0(w.minutes || 0))} min${w.date < date ? `, ${now ? 'yesterday' : prettyDate(w.date)}` : ''}${w.kcal && w.kcal - net >= 5 ? ` · ${num(w.kcal)} kcal, less what you’d burn resting` : ''}`)).join('') : row(`Cardio ${day}`, '0 kcal', now ? 'nothing logged yet' : 'nothing logged')) : ''}
-      ${ready ? `${row(`Steps ${day}`, `${sgn(k.today) || '0'} kcal`, k.steps == null ? 'nothing from Apple Health yet' : k.today ? walked(k.steps, k.foot) : `${walked(k.steps, k.foot)}${now ? ' so far' : ''}. Calories go up after ${num(k.usual + Math.round(k.foot / 100) * 100)}`)}
+      ${ready ? `${row(`Steps ${day}`, `${sgn(k.today) || '0'} kcal`, k.steps == null ? `nothing from ${android() ? 'your phone' : 'Apple Health'} yet` : k.today ? walked(k.steps, k.foot) : `${walked(k.steps, k.foot)}${now ? ' so far' : ''}. Calories go up after ${num(k.usual + Math.round(k.foot / 100) * 100)}`)}
         ${k.carry ? row(`Steps ${now ? 'yesterday' : prettyDate(prev)}`, `${sgn(k.carry)} kcal`, `${walked(k.before, k.beforeFoot)}, ${vs(k.before - k.beforeFoot)}`) : ''}` : ''}
       ${held ? row('Minimum', `${num(targetsOn(date).cal)} kcal`, 'a quiet day never takes you below this') : ''}
       ${row(now ? 'Eat today' : prettyDate(date), `${num(targetsOn(date).cal)} kcal`)}</div>`;
@@ -83,14 +87,14 @@ export function openStepCals(parent, date = today()) {
       ${manual() ? note('You’re on manual targets, so your calories stay exactly as you set them. Switch to Coached in Settings › Program to have them follow your steps and cardio.')
         : `${toggle('heart', 'Follow my cardio', 'Each session you log or sync adds its calories to that day', 'cardioCals', cardioOn())}
         ${toggle('walk', 'Follow my steps', 'Walk more than usual and you can eat more', 'stepCals', stepsOn())}
-        ${!stepsOn() ? '' : q == null ? note('No steps from Apple Health yet. Connect it and steps start to count by themselves.', connect('Connect Apple Health'))
-          : `${q > 2 ? note(`The last steps came in ${q} days ago, so they don’t change today’s calories. Check that your Shortcut still runs.`, connect('Open Apple Health')) : ''}
+        ${!stepsOn() ? '' : q == null ? note(`No steps from ${android() ? 'your phone' : 'Apple Health'} yet. Connect it and steps start to count by themselves.`, connect(android() ? 'Connect your phone' : 'Connect Apple Health'))
+          : `${q > 2 ? note(`The last steps came in ${q} days ago, so they don’t change today’s calories. ${android() ? 'Open ProFactor on your Android phone, and check that it may still read them.' : 'Check that your Shortcut still runs.'}`, connect(android() ? 'Steps from your phone' : 'Open Apple Health')) : ''}
           ${k?.learning ? note(`Learning your usual steps: day ${k.have} of ${k.need}. After that your calories start to follow them.`) : ''}`}
         ${cardioOn() && !c ? note('Your next cardio session starts this. Its calories go onto the day you do it.') : ''}
         ${math}`}
       ${c ? `<p class="muted small">A run’s steps count as cardio, not as steps, so nothing is counted twice. The same session from your watch and ProFactor counts once. Lifting doesn’t change the day: it’s already in what you burn.</p>` : ''}
       ${ready ? `<p class="muted small">For your size, 1,000 steps are about ${num(k.per1000)} kcal. Your usual steps are already in what you burn, so only the difference counts. A slow day comes off the next day, never the same day.</p>
-        <p class="muted small">Steps and watch workouts reach ProFactor when your Shortcut runs. If it only runs in the morning, today’s count tomorrow. To see calories go up during the day, add the same automation at noon, 5 PM and 9 PM.</p>` : ''}
+        <p class="muted small">${android() ? 'New steps come in each time you open ProFactor on your phone.' : 'Steps and watch workouts reach ProFactor when your Shortcut runs. If it only runs in the morning, today’s count tomorrow. To see calories go up during the day, add the same automation at noon, 5 PM and 9 PM.'}</p>` : ''}
     </div>`;
   });
 }

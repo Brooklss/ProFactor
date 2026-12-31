@@ -16,6 +16,7 @@ import { diaryUI } from './views/diary.js';
 import { liveBarHTML, openLive } from './views/lift.js';
 import { openRunLive } from './views/cardio.js';
 import { setPushKey, syncTz, healPush } from './push.js';
+import { pullSteps } from './steps.js';
 
 const TABS = [
   { id: 'today', label: 'Today', icon: 'home', render: renderToday },
@@ -125,8 +126,8 @@ setInterval(() => {
 // day rollover + periodic sync
 let lastDay = new Date().toDateString();
 setInterval(() => { if (new Date().toDateString() !== lastDay) { lastDay = new Date().toDateString(); render(); } }, 60000);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { sync(); render(); if (inApp) hello(); } });
-setInterval(() => { if (document.visibilityState === 'visible') sync(); }, 5 * 60000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { sync(); render(); if (inApp) hello(); pullSteps(); } });
+setInterval(() => { if (document.visibilityState === 'visible') { sync(); pullSteps(); } }, 5 * 60000);
 
 setSummariesProvider(() => dailySummaries(120));
 
@@ -162,6 +163,7 @@ async function start() {
     if (m.died) toast('Your phone closed ProFactor during your run. Set its battery use to Unrestricted.', () => say('settings', { page: 'app' }), { label: 'Settings', ms: 12000 });
   }
   if (getAuth()) { syncTz(); healPush(); sync(); }
+  pullSteps();
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     const hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker?.register('/sw.js').then(r => { document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => { }); }); }).catch(() => { });

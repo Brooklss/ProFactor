@@ -1,10 +1,14 @@
-// Apple Health: a web app can't read HealthKit, so an iOS Shortcut does it once a day and posts the data
+// Apple Health (Android phones have their own screen, see steps.js): a web app can't read HealthKit, so an iOS Shortcut does it once a day and posts the data
 // to the server, which merges it into this account; it arrives here with the next sync.
 // This screen holds the Shortcut's key, the address to post to, and the build steps.
 import { S, list, getAuth, apiFetch, sync } from '../store.js';
 import { A, sheet, sheetHead, toast, icon, confirmBox } from '../ui.js';
 import { lastHealthSteps } from '../calc.js';
 import { openStepCals, stepCalsLabel } from './stepcal.js';
+import { onAndroid, openAndroidApp } from './android.js';
+import { canStep } from '../steps.js';
+import { openPhoneSteps } from './steps.js';
+import { phoneKind } from '../gps.js';
 import { esc, num, today, addDays, prettyDate, ago, kgTo, wUnit } from '../util.js';
 
 const hs = { key: null, last: null, at: 0, err: '' };
@@ -64,6 +68,7 @@ const TYPES = [
 ];
 
 export function openHealth() {
+  if (onAndroid()) return canStep() ? openPhoneSteps() : openAndroidApp();
   const a = getAuth();
   const sh = sheet(s => {
     if (!a) return `${sheetHead('Apple Health', s)}<div class="pad"><p class="muted">Sign in first (Settings › Account & sync). The Shortcut sends your Health data to your account, and it syncs to this phone from there.</p></div>`;
@@ -76,7 +81,7 @@ export function openHealth() {
     const lastWo = list('workouts').filter(w => w.src === 'health').sort((x, y) => (x.date < y.date ? 1 : -1))[0];
     const step = (title, body) => `<li><div class="hk-t">${title}</div>${body ? `<div class="small muted">${body}</div>` : ''}</li>`;
     return `${sheetHead('Apple Health', s)}<div class="pad">
-      <p class="muted small" style="margin-top:0">A web app can’t read Apple Health directly, so an iPhone <b>Shortcut</b> reads it once a day and sends it to ProFactor. Your steps, weight, body fat, water, workouts, VO2 max, sleep, resting heart rate and HRV then show up here after the next sync.</p>
+      <p class="muted small" style="margin-top:0">A web app can’t read Apple Health directly, so an iPhone <b>Shortcut</b> reads it once a day and sends it to ProFactor. Your steps, weight, body fat, water, workouts, VO2 max, sleep, resting heart rate and HRV then show up here after the next sync.${phoneKind(navigator.userAgent, navigator.maxTouchPoints) ? '' : ' On Android, the ProFactor app gets your steps by itself.'}</p>
 
       <div class="card"><div class="label">${icon('key', 15)} Your Health key</div>
         ${hs.err ? `<p class="small warn-text">${esc(hs.err)}</p>` : ''}
@@ -142,6 +147,3 @@ export function openHealth() {
   if (a && (!hs.key || Date.now() - hs.at > 3e4)) load(sh);
   return sh;
 }
-
-/** One line for the steps tile etc.: "from Apple Health" when the value came from the Shortcut. */
-export const fromHealth = rec => rec?.src === 'health';

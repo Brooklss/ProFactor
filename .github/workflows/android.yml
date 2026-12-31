@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
-        with: { path: ~/.gradle/caches, key: "gradle-${{ hashFiles('android/**/*.gradle', 'android/gradle.properties') }}" }
+        with: { path: ~/.gradle/caches, key: "gradle-${{ hashFiles('android/**/*.gradle', 'android/gradle.properties') }}", restore-keys: gradle- }
       - name: Build
         working-directory: android
         env:

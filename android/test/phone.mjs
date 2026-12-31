@@ -1,5 +1,5 @@
 // Tries the Android app on the phone that adb sees: a real run with the phone locked and the app closed, timers, notifications, files.
-// Needs out/debug.apk and out/ProFactor.apk. Screenshots go to shots/. `run` tries only the run, `rest` everything else.
+// Needs out/debug.apk, out/fake.apk (writes steps like a watch's app) and out/ProFactor.apk. Screenshots go to shots/. `run` tries only the run, `rest` everything else.
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -201,6 +201,45 @@ await step('camera', async () => {
   await page(`window.cam = navigator.mediaDevices.getUserMedia({ video: true }).then(s => { const n = s.getTracks().length; s.getTracks().forEach(t => t.stop()); return n; }, e => e.name)`);
   await tap(/permission_allow_foreground_only_button|^While using the app$/i);
   check('the barcode camera opens', (await page('return window.cam')) === 1, String(await page('return window.cam')));
+});
+
+// Android 14 and newer have Health Connect; before that it is an app these phones don't have, so they use their own counter.
+await step('steps', async () => {
+  const connect = Number(sh('getprop ro.build.version.sdk')) >= 34;
+  const count = () => page(`const { S } = await import('/js/store.js'), { phone } = await import('/js/steps.js'); return { ...phone, steps: Object.values(S().steps) }`);
+  const watch = async days => {
+    sh('logcat -c'); sh(`am start -n ${PKG}.fake/${PKG}.Fake --es days '${days}'`);
+    return until('the fake watch', async () => { const l = sh('logcat -d -s ProFactor:*'); if (/fake watch wrote/.test(l)) return true; if (/fake watch/.test(l)) throw new Error(l); await allow(); }, 40);
+  };
+  // Health Connect's own question: a switch per kind of data, then Allow
+  const allow = async () => {
+    const at = re => { for (const m of screen().matchAll(/<node [^>]*>/g)) { const t = m[0].match(/ text="([^"]*)"/)[1]; if (re.test(t)) { const [x1, y1, x2, y2] = m[0].match(/bounds="([^"]*)"/)[1].match(/\d+/g).map(Number); return [(x1 + x2) >> 1, (y1 + y2) >> 1]; } } };
+    const all = at(/^(Allow all|Steps)$/i); if (all) { sh(`input tap ${all.join(' ')}`); await sleep(800); }
+    const ok = at(/^Allow$/); if (ok) { sh(`input tap ${ok.join(' ')}`); await sleep(800); }
+    return !!ok;
+  };
+  if (connect) { adb('install', '-r', 'out/fake.apk'); await watch('0:2000,1:9100,2:7300,3:8200,4:6400,5:7700,6:8800,7:300'); open(); await sleep(1000); }
+  await page(`(await import('/js/views/health.js')).openHealth()`); await sleep(1500); shot('15-steps');
+  const c = await count(); console.log('     ', JSON.stringify({ ...c, steps: c.steps.length }));
+  check('knows how this phone counts', connect ? c.connect === 'yes' : c.connect === 'get', `Health Connect ${c.connect || 'no'}, own counter ${c.counter || 'no'}, counts by itself ${c.counts}`);
+  if (!connect && c.counter !== 'yes') return console.log('      this virtual phone has an old Google Play services, so its counter can not be tried');
+  await press(connect ? 'Connect' : 'Count with this phone'); await sleep(1500); shot('16-steps-question');
+  if (connect) await until('the question', allow, 20); else await tap(/permission_allow_button|^Allow$/);
+  await until('steps to be connected', async () => (await count()).on, 20).catch(() => { });
+  await sleep(1500); shot('17-steps-connected');
+  const d = await count(), n = d.steps.map(s => s.n);
+  if (!connect) { check('counts with the phone itself', d.on && !d.error, `${JSON.stringify({ ...d, steps: n })}`); return; }
+  check('gets the steps of the last days', d.on && d.steps.length === 8 && [2000, 9100, 7300, 300].every(x => n.includes(x)) && d.steps.every(s => s.src === 'health'), JSON.stringify({ ...d, steps: n }));
+  await watch('0:3000'); open(); await sleep(1500);
+  const e = await until('the new steps', async () => { const s = (await count()).steps.find(s => s.live); return s.n === 5000 && s; }, 15).catch(e => e.message);
+  check('new steps come in when you open it', e.n === 5000, JSON.stringify(e));
+  await page(`for (let i = 0; i < 5; i++) (await import('/js/ui.js')).topSheet()?.close(); location.hash = '#today'; dispatchEvent(new HashChangeEvent('hashchange')); scrollTo(0, 500)`); await sleep(1000); shot('18-steps-today');
+  await page(`(await import('/js/native.js')).say('settings', { page: 'steps' })`); await sleep(3000); shot('19-steps-settings');
+  check('opens the place where it can be changed', /mCurrentFocus=.*(health|permissioncontroller)/i.test(sh('dumpsys window')), sh('dumpsys window').match(/mCurrentFocus=.*/)?.[0]);
+  open(); await sleep(1000); sh(`am start -n ${PKG}/.Why`); await sleep(1500); shot('20-steps-why'); sh('input keyevent 4'); await sleep(800);
+  await page(`(await import('/js/steps.js')).stopSteps()`);
+  const off = await count(); check('can be turned off, and the days stay', !off.on && !off.way && off.steps.length === 8);
+  adb('uninstall', `${PKG}.fake`);
 });
 
 await step('sign in', async () => {

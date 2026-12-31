@@ -5,7 +5,7 @@ export const inApp = !!port;
 /** version: the installed app. notify: it may show notifications. push: this phone's address for them. */
 export const app = { version: Number(/ProFactorApp\/(\d+)/.exec(navigator.userAgent)?.[1]) || 0, notify: false, push: '' };
 /** The newest app there is. Raise it together with versionCode in android/app/build.gradle. */
-export const NEWEST = 1;
+export const NEWEST = 2;
 
 const ears = {}, waiting = new Map();
 let n = 0;

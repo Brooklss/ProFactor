@@ -8,6 +8,9 @@ import { openGoal } from './goal.js';
 import { authHTML, signOut, showRecovery, startGoogle } from './friends.js';
 import { openImport } from './import.js';
 import { openHealth, usesHealth } from './health.js';
+import { openPhoneSteps, phoneStepsLabel, viaGoogle } from './steps.js';
+import { canGoogle } from '../steps.js';
+import { phoneKind } from '../gps.js';
 import { openStepCals, activityLabel } from './stepcal.js';
 import { openSounds, soundsLabel } from './sounds.js';
 import { pushStatus, enablePush, disablePush, testPush, syncTz, NOTIFY_WHERE } from '../push.js';
@@ -60,7 +63,8 @@ export function openSettings() {
         <div class="row-btn">${icon('users', 18)}<span class="grow">Post to my feed<br><span class="muted small">${set.shareWorkouts !== false ? 'Friends see your workouts, cardio, wins and routines' : 'Off: nothing is posted and your profile is private'}</span></span><input type="checkbox" class="toggle" ${set.shareWorkouts !== false ? 'checked' : ''} data-ch="${A(el => setFeedOn(el.checked, sh))}"></div>` : ''}
 
       <div class="section-label">Connections</div>
-      ${row('heart', 'Connect Apple Health', usesHealth() ? 'Connected' : '', openHealth)}
+      ${viaGoogle() || (canGoogle() && phoneKind(navigator.userAgent, navigator.maxTouchPoints) === 'computer') ? row('walk', viaGoogle() ? 'Steps from your phone' : 'Steps from an Android phone', phoneStepsLabel(), openPhoneSteps) : ''}
+      ${viaGoogle() && !usesHealth() ? '' : row('heart', 'Connect Apple Health', usesHealth() ? 'Connected' : '', openHealth)}
 
       <div class="section-label">Data</div>
       ${backupCardHTML(sh)}

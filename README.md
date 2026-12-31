@@ -45,7 +45,7 @@ A personal nutrition coach + VO2 max trainer + friend challenges, built as an in
 - Challenges with invite codes: points, logging streak, protein days, calorie adherence, weight loss %, weight gain %, steps, water, strength workouts, lifting volume, HIIT sessions, cardio minutes, VO2 max gain
 - Leaderboards, streaks, chat and cheers. Only daily summaries are shared, never food diaries
 
-**Calories from activity**: each cardio session raises that day's target, and with Apple Health connected so do steps above your usual (slow days even out the next day). Usual cardio and walking are already in the learned burn, a run's steps count as cardio only, and a session recorded by both the watch and ProFactor counts once.
+**Calories from activity**: each cardio session raises that day's target, and with Apple Health or Google Health connected so do steps above your usual (slow days even out the next day). Usual cardio and walking are already in the learned burn, a run's steps count as cardio only, and a session recorded by both the watch and ProFactor counts once.
 
 **Also**: water, steps, body measurements, body fat, progress photos (stay on device), fasting timer, badges, dark/light theme, JSON backup/import, CSV export, works offline.
 
@@ -92,6 +92,19 @@ The app in `android/` opens the live website in a window of its own and adds wha
 
 GitHub builds it and tries it on two virtual phones (`.github/workflows/android.yml`): a run with the phone locked and the app closed, a timer, a reminder, the camera. To publish a version, raise `versionCode` and `versionName` in `android/app/build.gradle` and `NEWEST` in `public/js/native.js`, then run that workflow with *publish* on. The signing key is in the repository's Actions secrets, `ANDROID_KEYSTORE` and `ANDROID_KEYSTORE_PASSWORD`. Keep a copy of it: an app signed with another key can't update this one.
 
+## Android steps
+
+A website can't read the steps on an Android phone. Google keeps them in the person's own account through its free Google Health app (formerly Fitbit), from a watch, the phone itself or apps like Samsung Health, and ProFactor asks Google for each day's total (`lib/ghealth.js`). Steps then count like the ones from Apple Health. Each person taps Connect once, in Settings › Steps from your phone.
+
+The person who runs the server sets this up once, in the [Google Cloud](https://console.cloud.google.com) project that has the web client for "Sign in with Google":
+1. **Enable** the [Google Health API](https://console.cloud.google.com/apis/library/health.googleapis.com).
+2. **Data Access** ([open](https://console.cloud.google.com/auth/scopes)): Add or remove scopes, tick `.../auth/googlehealth.activity_and_fitness.readonly`, Update, Save.
+3. **Audience** ([open](https://console.cloud.google.com/auth/audience)): user type External, publishing status **In production**. While it says Testing, Google ends each connection after 7 days.
+4. **Clients** ([open](https://console.cloud.google.com/auth/clients)): open the web client. Its redirect addresses must include `https://<your-app>/api/auth/google` (sign-in uses the same one). Copy the client secret, or add one.
+5. Put it in the server's environment as `GOOGLE_CLIENT_SECRET` and restart. Until then nobody sees the option.
+
+Google shows a warning before connecting, because the project isn't verified, and allows 100 people in total. More need Google's review. The privacy page Google asks for is at `/privacy`.
+
 ## Environment variables
 
 | Var | Purpose |
@@ -101,4 +114,5 @@ GitHub builds it and tries it on two virtual phones (`.github/workflows/android.
 | `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | optional: mirror the database to Turso so it survives restarts on free hosts |
 | `ANTHROPIC_API_KEY` | turns on AI meal estimates |
 | `AI_MODEL` | default `claude-opus-5-5` |
+| `GOOGLE_CLIENT_SECRET` | turns on steps from Google Health (see Android steps) |
 | `FDC_API_KEY` | USDA FoodData Central key (default `DEMO_KEY`) |

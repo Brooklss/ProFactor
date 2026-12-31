@@ -7,6 +7,7 @@ import { lastHealthSteps } from '../calc.js';
 import { openStepCals, stepCalsLabel } from './stepcal.js';
 import { esc, num, today, addDays, prettyDate, ago, kgTo, wUnit } from '../util.js';
 
+const fromApple = rec => rec?.src === 'health' && !rec.source;
 const hs = { key: null, last: null, at: 0, err: '' };
 const origin = () => location.origin;
 const IMPORT = () => `${origin()}/api/health/import`;
@@ -19,7 +20,7 @@ function latestHealth(days = 3) {
   for (let i = 0; i < days; i++) { const d = addDays(today(), -i); const h = healthOn(d); if (h) return { ...h, date: d }; }
   return null;
 }
-export const usesHealth = () => list('health').length > 0 || list('workouts').some(w => w.src === 'health') || list('steps').some(s => s.src === 'health');
+export const usesHealth = () => list('health').length > 0 || list('workouts').some(w => w.src === 'health') || list('steps').some(s => s.src === 'health' && !s.source);
 
 async function copy(text, what) {
   try { await navigator.clipboard.writeText(text); toast(`${what} copied`); }
@@ -92,8 +93,8 @@ export function openHealth() {
         ${L ? `<div class="small"><b>${ago(L.at)}</b> · ${L.changed ? `${num(L.changed)} new or updated` : 'nothing new'}${saved ? ` <span class="muted">(${saved})</span>` : ''}</div>
           ${L.ignored?.length ? `<details class="how-to"><summary class="small muted"><span>${L.ignored.length} value${L.ignored.length === 1 ? '' : 's'} skipped</span>${icon('chevD', 14)}</summary><ul class="steps small muted">${L.ignored.map(x => `<li>${esc(x)}</li>`).join('')}</ul></details>` : ''}`
         : '<p class="muted small" style="margin:0">Nothing received yet. Build the Shortcut below and run it once.</p>'}
-        ${h || steps?.src === 'health' || wt || lastWo ? `<div class="mt">
-          ${steps?.src === 'health' ? `<div class="row between recov-row"><span>Steps today</span><b>${num(steps.n)}</b></div>` : ''}
+        ${h || fromApple(steps) || wt || lastWo ? `<div class="mt">
+          ${fromApple(steps) ? `<div class="row between recov-row"><span>Steps today</span><b>${num(steps.n)}</b></div>` : ''}
           ${lastHealthSteps() ? `<button class="row between recov-row press" style="width:100%;text-align:left" data-a="${A(() => openStepCals(s))}"><span>Calories follow steps</span><b>${stepCalsLabel()} ${icon('chevR', 13)}</b></button>` : ''}
           ${wt ? `<div class="row between recov-row"><span>Weight · ${prettyDate(wt.date)}</span><b>${num(kgTo(wt.kg, u), 1)} ${wUnit(u)}</b></div>` : ''}
           ${lastWo ? `<div class="row between recov-row"><span>Workout · ${prettyDate(lastWo.date)}</span><b>${esc(lastWo.name)} · ${num(lastWo.minutes)} min</b></div>` : ''}
@@ -142,6 +143,3 @@ export function openHealth() {
   if (a && (!hs.key || Date.now() - hs.at > 3e4)) load(sh);
   return sh;
 }
-
-/** One line for the steps tile etc.: "from Apple Health" when the value came from the Shortcut. */
-export const fromHealth = rec => rec?.src === 'health';

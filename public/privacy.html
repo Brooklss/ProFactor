@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ProFactor: privacy</title>
+<style>
+:root { color-scheme: dark light; }
+body { margin: 0 auto; max-width: 640px; padding: 32px 20px 64px; font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #000; color: #fff; }
+h1 { font-size: 28px; line-height: 1.2; margin: 0 0 4px; } h2 { font-size: 19px; margin: 32px 0 6px; } p, ul { margin: 0 0 12px; color: #c9c9ce; } ul { padding-left: 20px; } a { color: inherit; } .when { color: #8d8d93; font-size: 14px; }
+@media (prefers-color-scheme: light) { body { background: #fff; color: #000; } p, ul { color: #3a3a40; } .when { color: #74747b; } }
+</style></head><body>
+<h1>Privacy</h1>
+<p class="when">ProFactor, last changed December 31, 2026</p>
+<p>ProFactor is a free food and training tracker made by one person for friends. It has no ads and no trackers, and it doesn’t sell or rent out anything about you.</p>
+
+<h2>What is saved</h2>
+<ul>
+<li>What you enter: your profile, food, weight, workouts, runs with their route, steps and settings. Without an account it stays in your browser. With an account it’s also saved on ProFactor’s server, so all your devices show the same.</li>
+<li>Your username, the name you chose and a scrambled form of your password. If you sign in with Google, also the number Google uses for your account. Your email address isn’t saved.</li>
+<li>Progress photos stay on your device.</li>
+</ul>
+
+<h2 id="google-health">Steps from Google Health</h2>
+<p>You can connect Google Health so your steps come in by themselves. Nothing is read before you tap Connect and allow it on Google’s page.</p>
+<ul>
+<li><b>What is read:</b> your total steps for each day, starting 30 days back. Google’s permission is called “activity and fitness data”, but ProFactor asks only for daily step totals.</li>
+<li><b>What it’s for:</b> showing your steps, adjusting your daily calories to them, and the points and standings of challenges.</li>
+<li><b>Who sees it:</b> you. In a challenge you join, its members see the points or step totals that count for it. Steps from Google Health are never sent to the AI features.</li>
+<li><b>How it’s kept:</b> the step totals are saved in your account. The permission from Google is stored encrypted, and everything travels over encrypted connections.</li>
+<li><b>How to stop:</b> Settings › Steps from your phone › Turn off. That deletes the permission from ProFactor and at Google. You can also remove it at <a href="https://myaccount.google.com/connections">myaccount.google.com/connections</a>. Days that already came in stay until you delete them.</li>
+</ul>
+<p>ProFactor’s use of information received from Google Health follows the <a href="https://developers.google.com/health/policies/health-api-developer-user-data-policy">Google Health API Developer and User Data Policy</a>, including the Limited Use requirements. The data isn’t sold, isn’t used for ads or credit decisions, and no person reads it unless you ask for help with it, or the law or a security problem requires it.</p>
+
+<h2>Who else is involved</h2>
+<ul>
+<li>Render runs the server and Turso stores its database.</li>
+<li>If you use the AI features, the meal photo or text, or a summary of your numbers without your name, goes to Google’s Gemini.</li>
+<li>Food searches and barcodes go to Open Food Facts and the US food database. Maps come from OpenFreeMap, the weather for a run from Open-Meteo, and exercise photos from GitHub and an image service.</li>
+<li>If you turn on notifications, they travel through Apple’s, Google’s or your browser’s own service.</li>
+<li>Friends see what you share: your workouts and wins if “Post to my feed” is on, and your standing in challenges you join.</li>
+</ul>
+
+<h2>Getting your data, or having it deleted</h2>
+<p>Settings › Data has a full export. To have your account and everything in it deleted, or to ask anything else, write to the person who invited you or open an issue at <a href="https://github.com/Brooklss/ProFactor/issues">github.com/Brooklss/ProFactor</a>. Issues there are public, so leave out personal details.</p>
+</body></html>

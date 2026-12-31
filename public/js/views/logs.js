@@ -1,6 +1,8 @@
 // Quick-log sheets: weight, body fat, measurements, water, steps, notes, check-in review, fasting.
 import { S, list, get, put, del, setSingle, add } from '../store.js';
 import { A, sheet, sheetHead, toast, icon, confirmBox, seg } from '../ui.js';
+import { stepSource, googleOn } from '../steps.js';
+import { openPhoneSteps, viaGoogle } from './steps.js';
 import { esc, num, r0, r1, today, prettyDate, kgTo, toKg, wUnit, mlTo, toMl, waterUnit, lenUnit, cmTo, toCm, mmss, timeStr, dayDiff, addDays } from '../util.js';
 import { goalNoteHTML } from './goal.js';
 import { buildCheckin, trendOn, latestCheckin, NKEYS, WATER_EVENTS, waterEvents, waterShiftKg, pauseEnd, waterNote } from '../calc.js';
@@ -58,7 +60,9 @@ export function openSteps(date = today()) {
   sheet(sh => `${sheetHead('Steps', sh)}<div class="pad">
     <div class="big-input"><input type="number" inputmode="numeric" value="${esc(st.n)}" data-in="${A(el => { st.n = el.value; })}"><span>steps</span></div>
     <button class="btn block mt" data-a="${A(() => { put('steps', date, { date, n: Math.max(0, Math.round(Number(st.n) || 0)) }); toast('Steps saved'); sh.close(); })}">Save</button>
-    <p class="muted small mt">${get('steps', date)?.src === 'health' ? 'This count came from Apple Health. The next import replaces it.' : 'Tip: steps can arrive from Apple Health every day. Set it up in Settings › Connect Apple Health.'}</p></div>`);
+    ${/health|part/.test(get('steps', date)?.src) ? `<p class="muted small mt">This count came from ${stepSource(get('steps', date))}. The next one replaces it.</p>`
+      : googleOn() ? '' : viaGoogle() ? `<button class="btn ghost block mt" data-a="${A(() => { sh.close(); openPhoneSteps(); })}">${icon('walk', 16)} Get steps from my phone</button>`
+        : '<p class="muted small mt">Tip: steps can arrive from Apple Health every day. Set it up in Settings › Connect Apple Health.</p>'}</div>`);
 }
 
 export const MEASURES = { waist: 'Waist', hips: 'Hips', chest: 'Chest', neck: 'Neck', arm: 'Arm', thigh: 'Thigh', calf: 'Calf' };

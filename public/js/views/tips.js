@@ -2,7 +2,8 @@
 import { S, getAuth, apiFetch } from '../store.js';
 import { A, icon, toast } from '../ui.js';
 import { esc, today, addDays, dateRange, avg, r0, r1 } from '../util.js';
-import { dayTotals, targetsOn, trendSeries, isLogged, stepsOn } from '../calc.js';
+import { dayTotals, targetsOn, baseTargetsOn, trendSeries, isLogged, stepsOn } from '../calc.js';
+import { googleOn } from '../steps.js';
 import { index, liftSets, liftVolume, prsFor, weekStart, blockOn } from '../lift.js';
 import { PHASES, phaseOf } from '../goals.js';
 
@@ -11,12 +12,16 @@ const st = { busy: false };
 const load = () => { try { const t = JSON.parse(localStorage.getItem(KEY) || 'null'); return t?.date === today() ? t : null; } catch { return null; } };
 const aiOn = () => { try { return !!JSON.parse(localStorage.getItem('pf:cfg') || '{}').ai; } catch { return false; } };
 
+// Google Health's rules: its steps, and the calories that follow them, don't go to the AI
+const avgSteps = days => r0(avg(days.filter(d => !S().steps[d]?.source).map(stepsOn).filter(Boolean)) || 0) || undefined;
+const targetFor = d => (googleOn() ? baseTargetsOn : targetsOn)(d);
+
 /** A compact, numbers-only picture of the last 14 days (nothing personal like names). */
 export function tipsSummary() {
   const s = S(), d = today();
   const days = dateRange(addDays(d, -14), addDays(d, -1));
   const logged = days.filter(isLogged);
-  const tg = targetsOn(d);
+  const tg = targetFor(d);
   const tot = logged.map(dayTotals);
   const tr = trendSeries();
   const wDays = days.filter(x => tr[x] != null);
@@ -31,7 +36,7 @@ export function tipsSummary() {
     proteinTargetHitDays: logged.filter(x => dayTotals(x).p >= targetsOn(x).p * 0.95).length,
     trendWeightKg: wDays.length > 1 ? { start: r1(tr[wDays[0]]), end: r1(tr[wDays.at(-1)]) } : null,
     strength: { workouts: lifts.length, workSets: lifts.reduce((a, l) => a + liftSets(l), 0), volumeKg: r0(lifts.reduce((a, l) => a + liftVolume(l), 0)), previous14DaysVolumeKg: r0(prevLifts.reduce((a, l) => a + liftVolume(l), 0)) },
-    cardioSessions: cardio.length, avgSteps: r0(avg(days.map(stepsOn).filter(Boolean)) || 0),
+    cardioSessions: cardio.length, avgSteps: avgSteps(days),
   };
 }
 
@@ -71,11 +76,11 @@ function weekNums(a, b) {
     trendWeightKg: wd.length > 1 ? { start: r1(tr[wd[0]]), end: r1(tr[wd.at(-1)]) } : null,
     workouts: lifts.length, workSets: lifts.reduce((x, l) => x + liftSets(l), 0), volumeKg: r0(lifts.reduce((x, l) => x + liftVolume(l), 0)),
     prs: lifts.reduce((x, l) => x + prsFor(l.id).length, 0), cardioSessions: cardio.length, cardioMinutes: r0(cardio.reduce((x, c) => x + (c.minutes || 0), 0)),
-    avgSteps: r0(avg(days.map(stepsOn).filter(Boolean)) || 0),
+    avgSteps: avgSteps(days),
   };
 }
 export function reviewSummary() {
-  const d = today(), tg = targetsOn(d);
+  const d = today(), tg = targetFor(d);
   return { goal: S().plan?.goal, goalType: PHASES[phaseOf(S().plan)]?.label, dailyTargets: { kcal: tg.cal, protein_g: tg.p }, last7Days: weekNums(addDays(d, -7), addDays(d, -1)), previous7Days: weekNums(addDays(d, -14), addDays(d, -8)) };
 }
 export function reviewHTML() {

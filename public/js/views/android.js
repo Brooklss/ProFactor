@@ -5,6 +5,8 @@ import { inApp, app, NEWEST } from '../native.js';
 import { phoneKind } from '../gps.js';
 
 export const wantsApp = () => !inApp && phoneKind(navigator.userAgent, navigator.maxTouchPoints) === 'android';
+/** This is an Android phone, in a browser or in the app. */
+export const onAndroid = () => inApp || wantsApp();
 export const oldApp = () => inApp && app.version < NEWEST;
 
 export function openAndroidApp() {

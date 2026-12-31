@@ -18,6 +18,7 @@ import { tipsHTML, reviewHTML } from './tips.js';
 import { nextActionHTML, shortcutsHTML } from './quick.js';
 import { recoveryCardHTML } from './body.js';
 import { healthCardHTML } from './health.js';
+import { stepSource } from '../steps.js';
 import { stepLineHTML } from './stepcal.js';
 const todayUI = { more: localStorage.getItem('pf:todayMore') === '1' };
 
@@ -86,7 +87,7 @@ export function renderToday() {
   const trackerTiles = () => `<div class="tiles">
     <div class="card tile" data-a="${A(() => openWater())}"><div class="label">${icon('drop', 15)} Water</div><div class="tile-v">${num(mlTo(water, u))}<small> / ${num(mlTo(wGoal, u))} ${waterUnit(u)}</small></div>
       ${miniBar(water, wGoal, 'var(--water)')}<button class="chip mt" style="align-self:flex-start" data-a="${A((el, e) => { e.stopPropagation(); addWater(d, u === 'metric' ? 250 : 236.6); })}">+ ${u === 'metric' ? '250 ml' : '8 oz'}</button></div>
-    <div class="card tile" data-a="${A(() => openSteps())}"><div class="label">${icon('walk', 15)} Steps</div><div class="tile-v">${num(steps)}<small> / ${num(sGoal)}</small></div>${miniBar(steps, sGoal, 'var(--ok)')}${st.steps?.[d]?.src === 'health' ? '<div class="tile-sub">from Apple Health</div>' : ''}</div>
+    <div class="card tile" data-a="${A(() => openSteps())}"><div class="label">${icon('walk', 15)} Steps</div><div class="tile-v">${num(steps)}<small> / ${num(sGoal)}</small></div>${miniBar(steps, sGoal, 'var(--ok)')}${/health|part/.test(st.steps?.[d]?.src) ? `<div class="tile-sub">from ${stepSource(st.steps[d])}</div>` : ''}</div>
     <div class="card tile" data-a="${A(openFasting)}"><div class="label">${icon('clock', 15)} Fasting</div>
       ${fast ? `<div class="tile-v" id="fast-tick">${mmss((Date.now() - fast.start) / 1000)}</div><div class="tile-sub">${fast.hours}h goal</div>` : `<div class="tile-v muted">Off</div><div class="tile-sub">Tap to start a fast</div>`}</div>
     ${(() => { const k = myStreaks(); return k.lifts || k.gw

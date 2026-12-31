@@ -12,6 +12,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { loadVapid, sendPush, patiently, awayCues, awayTimers } from './push.js';
 import { AI_PROMPT, AI_SYSTEM, GEM_SCHEMA, cleanAI } from './lib/food-ai.js';
 import { applyHealth, dayNutrition } from './lib/health.js';
+import { googleSteps } from './lib/ghealth.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // Settings can live in a .env file next to server.js (e.g. ANTHROPIC_API_KEY=...).
@@ -119,6 +120,14 @@ async function verifyGoogle(idToken) {
   return body;
 }
 const gTickets = new Map(); // ticket -> { sub, email, name, nonce, exp }
+// Steps from Google Health need a client secret, which signing in doesn't. Without one, the app doesn't offer them.
+const gSteps = process.env.GOOGLE_CLIENT_SECRET ? googleSteps({
+  id: GOOGLE_CLIENT_ID, secret: process.env.GOOGLE_CLIENT_SECRET.trim(), meta: {
+    get: k => db.prepare('SELECT value FROM meta WHERE key = ?').get(k)?.value || '',
+    set: (k, v) => db.prepare('INSERT OR REPLACE INTO meta (key, value) VALUES (?,?)').run(k, v),
+    del: k => db.prepare('DELETE FROM meta WHERE key = ?').run(k),
+  },
+}) : null;
 const readForm = req => new Promise((resolve, reject) => {
   let size = 0; const chunks = [];
   req.on('data', c => { size += c.length; if (size > 64e3) { reject(Object.assign(new Error('Body too large'), { status: 413 })); req.destroy(); } else chunks.push(c); });
@@ -943,7 +952,7 @@ async function api(req, res, url) {
   const m = req.method;
 
   if (p === '/api/ping') return json(res, 200, { ok: true, up: Math.round(process.uptime()) });
-  if (p === '/api/config') return json(res, 200, { ai: AI_ENABLED, aiKeys: GEMINI_KEYS.length, googleClientId: GOOGLE_CLIENT_ID, challengeTypes: CHALLENGE_TYPES, pushKey: VAPID.publicKey, version: (process.env.RENDER_GIT_COMMIT || 'local').slice(0, 7) });
+  if (p === '/api/config') return json(res, 200, { ai: AI_ENABLED, aiKeys: GEMINI_KEYS.length, googleClientId: GOOGLE_CLIENT_ID, googleSteps: !!gSteps, challengeTypes: CHALLENGE_TYPES, pushKey: VAPID.publicKey, version: (process.env.RENDER_GIT_COMMIT || 'local').slice(0, 7) });
 
   if (p === '/api/register' && m === 'POST') {
     if (!rateLimit('reg:' + ipOf(req), 10, 36e5)) return json(res, 429, { error: 'Too many attempts, try later' });
@@ -988,13 +997,14 @@ async function api(req, res, url) {
   }
 
   if (p === '/api/auth/google' && m === 'POST') {
-    // Google posts the ID token here (response_mode=form_post), then we send the browser back to the app
+    // Google posts the ID token (or, for steps, a code) here (response_mode=form_post), then we send the browser back to the app
     const f = await readForm(req), state = String(f.state || '').slice(0, 100);
     // the Android app signs in through the browser, so there the answer has to open the app again
     const back = hash => (state.startsWith('app.') ? toApp(res, hash) : redirect(res, '/' + hash));
     if (!rateLimit('gauth:' + ipOf(req), 30, 9e5)) return back('#gauth-error=' + encodeURIComponent('Too many attempts, try later'));
     if (f.error) return back('#gauth-error=' + encodeURIComponent(f.error === 'access_denied' ? 'Google sign-in was cancelled' : 'Google sign-in failed'));
     try {
+      if (f.code && gSteps) return back(`#gauth=${gSteps.ticket(String(f.code), state)}&state=${encodeURIComponent(state)}`);
       const g = await verifyGoogle(f.id_token);
       const ticket = newToken();
       gTickets.set(ticket, { sub: String(g.sub), email: g.email || '', name: g.name || g.given_name || '', nonce: g.nonce || '', exp: Date.now() + 10 * 6e4 });
@@ -1069,6 +1079,11 @@ async function api(req, res, url) {
     let key = m === 'GET' ? db.prepare('SELECT health_key FROM users WHERE id = ?').get(me.id)?.health_key : null;
     if (!key) key = setHealthKey(me.id);
     return json(res, 200, { key, last: healthLast(me.id) });
+  }
+
+  if (p === '/api/steps/google' && gSteps) {
+    if (m !== 'DELETE' && !rateLimit('gsteps:' + me.id, 90, 36e5)) return json(res, 429, { error: 'Too many requests, try again later' });
+    return json(res, ...await gSteps.route(me.id, m, url.searchParams.get('day') || '', m === 'POST' ? await readBody(req) : {}));
   }
 
   const pr = await pushRoutes(p, m, req, res, me);
@@ -1305,6 +1320,7 @@ const server = http.createServer(async (req, res) => {
   try {
     if (url.pathname.startsWith('/api/')) return await api(req, res, url);
     if (url.pathname === '/android') return redirect(res, APK);
+    if (url.pathname === '/privacy') return serveFile(res, path.join(PUBLIC, 'privacy.html'), 'no-cache', req);
     if (url.pathname === '/vendor/zxing.min.js') return serveFile(res, path.join(here, 'node_modules/@zxing/library/umd/index.min.js'), 'public, max-age=604800', req);
     let rel = decodeURIComponent(url.pathname);
     if (rel === '/' || !path.extname(rel)) rel = '/index.html';

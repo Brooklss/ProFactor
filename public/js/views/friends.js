@@ -6,6 +6,8 @@ import { exAva } from './lift.js';
 import { streakWeeks, e1rm, U } from '../lift.js';
 import { buzz } from '../fx.js';
 import { inApp, say } from '../native.js';
+import { connectGoogle, google } from '../steps.js';
+import { openPhoneSteps } from './steps.js';
 import { loggingStreak } from '../calc.js';
 import { flameSVG, openStreaks } from './streaks.js';
 
@@ -322,7 +324,10 @@ export function startGoogle(mode = 'login') {
   const rnd = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
   const g = { state: (inApp ? 'app.' : '') + rnd(), nonce: rnd(), mode, at: Date.now() };
   localStorage.setItem('pf:gauth', JSON.stringify(g));
-  const q = new URLSearchParams({ client_id: id, redirect_uri: location.origin + '/api/auth/google', response_type: 'id_token', scope: 'openid email profile', nonce: g.nonce, state: g.state, response_mode: 'form_post', prompt: 'select_account' });
+  const q = new URLSearchParams({ client_id: id, redirect_uri: location.origin + '/api/auth/google', state: g.state, response_mode: 'form_post',
+    // steps from Google Health: a lasting permission to read them, and nothing about who it is
+    ...(mode === 'steps' ? { response_type: 'code', scope: 'https://www.googleapis.com/auth/googlehealth.activity_and_fitness.readonly', access_type: 'offline', prompt: 'select_account consent' }
+      : { response_type: 'id_token', scope: 'openid email profile', nonce: g.nonce, prompt: 'select_account' }) });
   const url = 'https://accounts.google.com/o/oauth2/v2/auth?' + q;
   if (inApp) say('open', { url }); else location.href = url; // Google doesn't allow signing in inside an app's window
 }
@@ -333,11 +338,18 @@ export async function handleGoogleReturn() {
   const q = new URLSearchParams(h.slice(1));
   let g = null; try { g = JSON.parse(localStorage.getItem('pf:gauth') || 'null'); } catch { }
   localStorage.removeItem('pf:gauth');
-  history.replaceState(null, '', '#friends');
+  const steps = g?.mode === 'steps';
+  history.replaceState(null, '', steps ? '#today' : '#friends');
   window.dispatchEvent(new Event('hashchange'));
-  if (q.get('gauth-error')) { toast(q.get('gauth-error')); return; }
+  if (q.get('gauth-error')) { toast(steps ? 'Google Health wasn’t connected' : q.get('gauth-error')); return; }
   if (!g || g.state !== q.get('state') || Date.now() - g.at > 15 * 6e4) { toast('Google sign-in didn’t start on this device. Try again.'); return; }
   const ticket = q.get('gauth');
+  if (steps) {
+    toast('Getting your steps…');
+    await sync(); // first what other devices saved, so that nothing typed there is lost
+    try { await connectGoogle(ticket, g.state); toast(google.error ? 'Not connected yet' : 'Google Health connected'); } catch (e) { toast(e.message); }
+    openPhoneSteps(); return;
+  }
   const finish = body => apiFetch('/api/auth/google/finish', { method: 'POST', body: { ticket, nonce: g.nonce, ...body } });
   try {
     if (g.mode === 'link') {

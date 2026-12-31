@@ -18,3 +18,5 @@ services:
         sync: false
       - key: GEMINI_API_KEY
         sync: false
+      - key: GOOGLE_CLIENT_SECRET # steps from Google Health, see the README
+        sync: false

@@ -66,7 +66,7 @@ import java.util.List;
  */
 public class MainActivity extends Activity {
     private static final String TAG = "ProFactor", SITE = BuildConfig.SITE;
-    private static final int PICK = 1, LISTEN = 2, SAVE = 3;
+    private static final int PICK = 1, LISTEN = 2, SAVE = 3, STEPS = 4;
     @SuppressLint("StaticFieldLeak") private static MainActivity live;
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -76,7 +76,7 @@ public class MainActivity extends Activity {
     private JavaScriptReplyProxy page;
     private boolean ready, failed, wantGps;
     private String link; // to open once the page is up
-    private int listenId, saveId, pushId;
+    private int listenId, saveId, pushId, stepsId;
     private byte[] saveBytes;
     private ValueCallback<Uri[]> picking;
     private Uri photo;
@@ -237,6 +237,9 @@ public class MainActivity extends Activity {
             case "allowNotify": askNotify(() -> send(json("id", id, "notify", Notes.allowed(this)))); break;
             case "pushOn": askNotify(() -> pushOn(id, m.optString("key"))); break;
             case "pushOff": Push.forget(this); break;
+            case "steps": steps(id); break;
+            case "stepsOn": stepsOn(id, m.getString("way")); break;
+            case "stepsOff": Steps.off(this); steps(id); break;
             case "settings": settings(m.optString("page")); break;
             case "share": share(m); break;
             case "save": save(id, m); break;
@@ -257,6 +260,8 @@ public class MainActivity extends Activity {
     }
     private void toast(String text) { android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_LONG).show(); }
     private void settings(String which) {
+        Intent health = "steps".equals(which) ? Steps.settings(this) : null;
+        if (health != null) try { startActivity(health); return; } catch (ActivityNotFoundException | SecurityException e) { Log.w(TAG, "settings", e); }
         startActivity("location".equals(which) ? new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS) : new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", getPackageName(), null)));
     }
 
@@ -344,6 +349,20 @@ public class MainActivity extends Activity {
                 a.pushId = 0;
             } catch (JSONException e) { Log.w(TAG, "push", e); }
         });
+    }
+
+    // ---------- steps ----------
+    private void steps(int id) {
+        Steps.read(this, j -> { try { send(j.put("id", id).toString()); } catch (JSONException ignored) { /* the name is ours */ } });
+    }
+    private void stepsOn(int id, String way) {
+        Steps.want(this, way);
+        boolean connect = "connect".equals(way);
+        if (connect && Build.VERSION.SDK_INT < 34) {
+            stepsId = id;
+            try { startActivityForResult(Steps.question(this), STEPS); } catch (ActivityNotFoundException e) { steps(id); }
+        } else if (!connect && Build.VERSION.SDK_INT < 29) steps(id);
+        else permit(new String[]{connect ? Steps.READ : Manifest.permission.ACTIVITY_RECOGNITION}, () -> steps(id));
     }
 
     // ---------- files ----------
@@ -450,6 +469,8 @@ public class MainActivity extends Activity {
         } else if (code == LISTEN) {
             ArrayList<String> said = ok && d != null ? d.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS) : null;
             send(json("id", listenId, "text", said == null || said.isEmpty() ? "" : said.get(0)));
+        } else if (code == STEPS) {
+            steps(stepsId);
         } else if (code == SAVE) {
             boolean done = ok && d != null && write(d.getData(), saveBytes);
             saveBytes = null;

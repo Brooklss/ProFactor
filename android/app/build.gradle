@@ -8,8 +8,8 @@ android {
         applicationId = 'io.github.brooklss.profactor'
         minSdk = 26
         targetSdk = 35
-        versionCode = 1 // raise NEWEST in public/js/native.js with it
-        versionName = '1.0'
+        versionCode = 2 // raise NEWEST in public/js/native.js with it
+        versionName = '1.1'
     }
     signingConfigs {
         release { // the key is a secret of the GitHub repository (see README)
@@ -28,6 +28,7 @@ android {
         debug { // the tests: a server on this computer, reached through the cable (adb reverse)
             buildConfigField 'String', 'SITE', '"http://localhost:3000"'
         }
+        fake { initWith debug; applicationIdSuffix = '.fake' } // for the tests: writes steps, see src/fake
     }
     buildFeatures { buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
@@ -39,4 +40,9 @@ dependencies {
     // Web Push straight to the phone, the same kind browsers get, so the server needs nothing extra
     implementation 'org.unifiedpush.android:connector:3.3.6'
     implementation 'org.unifiedpush.android:embedded-fcm-distributor:3.1.0'
+    // steps, see Steps.kt
+    implementation 'androidx.health.connect:connect-client:1.1.0'
+    implementation 'com.google.android.gms:play-services-fitness:21.2.0'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2'
 }

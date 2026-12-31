@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only for the tests: a second app that writes steps into Health Connect, as a watch's app does. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.health.WRITE_STEPS" />
+    <application android:label="Fake watch" tools:replace="android:label">
+        <activity android:name=".MainActivity" tools:node="remove" />
+        <activity android:name=".Fake" android:exported="true" />
+    </application>
+</manifest>
